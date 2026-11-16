@@ -1,0 +1,14 @@
+{
+  "name": "@griddle/react",
+  "version": "0.0.0",
+  "description": "React bindings for Griddle pixel-art components.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.tsx",
+  "types": "./src/index.tsx",
+  "exports": { ".": "./src/index.tsx" },
+  "scripts": { "build": "tsc -b" },
+  "dependencies": { "@griddle/runtime": "workspace:*" },
+  "peerDependencies": { "react": ">=18" },
+  "devDependencies": { "@types/react": "18.3.12", "react": "18.3.1" }
+}

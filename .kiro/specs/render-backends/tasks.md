@@ -1,0 +1,22 @@
+# Implementation Plan: Render Backends
+
+- [ ] 1. Create `packages/render`; `Backend` interface, `DrawList`, `IndexAtlas` (shelf packer)
+  - _Requirements: R1.1, R2.1_
+- [ ] 2. WebGL2 sprite program (instanced, R8 index + LUT), single draw per artboard
+  - _Requirements: R3.1, R2.2_
+- [ ] 3. Nine-slice expansion cache + tile-mode UV math
+  - _Requirements: R3.2_
+- [ ] 4. Native FBO + integer-scale NEAREST present with fractional-DPR handling
+  - _Requirements: R3.3, R5.2_
+- [ ] 5. Post pass framework (ping-pong) + `registerPostPass`
+  - _Requirements: R4.1, R4.2_
+- [ ] 6. Canvas2D backend with `Uint32Array` passes and palette bitmap caches
+  - _Requirements: R1.2, R4.1_
+- [ ] 7. Atlas patching (1-texel paint) and LUT-only palette swap
+  - _Requirements: R2.2, R2.3_
+- [ ] 8. Context loss recovery
+  - _Requirements: R5.1_
+- [ ] 9. Golden-image tests in Chromium, Firefox and WebKit, both backends byte-identical
+  - _Requirements: R1.3_
+- [ ] 10. Bench + zero-allocation check
+  - _Requirements: R6.1, R6.2_

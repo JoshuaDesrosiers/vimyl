@@ -1,0 +1,22 @@
+# Implementation Plan: Editor Code Mode & Scripting
+
+- [ ] 1. Code mode shell with tabs; lazy-load the CodeMirror chunk
+  - _Requirements: R1.1, R4.2_
+- [ ] 2. CodeMirror theme from design tokens; TS mode
+  - _Requirements: R1.2_
+- [ ] 3. Lezer `.grd` grammar + highlighting (palette-tinted grids) + folding + autocomplete
+  - _Requirements: R1.2_
+- [ ] 4. Text ⇄ visual round trip (debounced parse, AST diff patches, minimal text edits)
+  - _Requirements: R1.3_
+- [ ] 5. ts.worker language service with @griddle/* typings
+  - _Requirements: R1.4, R1.5_
+- [ ] 6. build.worker (esbuild-wasm) + schema.worker with timeout
+  - _Requirements: R2.2, R3.1, R3.2_
+- [ ] 7. New script component flow + rename refactor
+  - _Requirements: R2.1, R2.4_
+- [ ] 8. Hot reload into the play frame
+  - _Requirements: R2.3_
+- [ ] 9. Problems panel with source-mapped runtime errors
+  - _Requirements: R2.5_
+- [ ] 10. Tests: round-trip property, E2E new-component journey, perf timing
+  - _Requirements: R4.1_

@@ -1,0 +1,26 @@
+# Implementation Plan: Editor Shell
+
+- [ ] 1. Theme tokens + primitives (Button, Seg, Tab/Tablist, Tree, Menu, Splitter) per design-system.md
+  - _Requirements: R1.1, R9.2_
+- [ ] 2. Layout shell + modes; persisted panel sizes
+  - _Requirements: R1.1, R1.2, R1.3, R1.4_
+- [ ] 3. Document store (signals) over the `.grd` AST; selection model
+  - _Requirements: R2.3_
+- [ ] 4. Command stack with typed ops; property test: random ops then full undo restores the AST
+  - _Requirements: R8.1_
+- [ ] 5. File IO: File System Access, zip fallback, IndexedDB autosave + recovery
+  - _Requirements: R2.1, R2.2, R2.4_
+- [ ] 6. Hierarchy tree: ARIA, keyboard, DnD reparent, context menu, virtualization
+  - _Requirements: R3.1–R3.5_
+- [ ] 7. Data panel with typed controls and reference-aware rename
+  - _Requirements: R4.1–R4.3_
+- [ ] 8. Inspector: artboard view, node sections, schema-driven ComponentSection, field controls, AddComponentMenu, multi-select
+  - _Requirements: R5.1–R5.6_
+- [ ] 9. Stage: runtime host, zoom/pan, grid, overlays, select/move/resize tools
+  - _Requirements: R6.1–R6.3_
+- [ ] 10. Play-in-editor iframe + protocol; live edits; keep changes
+  - _Requirements: R7.1–R7.3_
+- [ ] 11. Status bar + live-region announcements
+  - _Requirements: R9.2_
+- [ ] 12. E2E keyboard journeys + axe; latency and cold-load budgets in CI
+  - _Requirements: R9.1, R9.2_

@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Accessibility review for UI changes",
+  "description": "When editor UI or a11y runtime code changes, review it against the accessibility rules in quality-bar.md and design-system.md.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["apps/editor/src/**/*.tsx", "apps/editor/src/**/*.css", "packages/a11y/src/**/*.ts", "packages/fx/src/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "UI or effect code changed. Check the edited files against .kiro/steering/quality-bar.md (Accessibility) and design-system.md: keyboard operability and roving focus, visible focus, ARIA roles and accessible names (tree, tablist, menu, dialog), contrast of any new color against #000 (>= 4.5:1 text), color never the only signal, prefers-reduced-motion handling, and no flashing above 3 per second. If Playwright + axe tests exist, run them. List each issue as file:line, rule, fix."
+  }
+}

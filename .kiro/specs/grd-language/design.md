@@ -1,0 +1,125 @@
+# Design: Griddle Markup Language (.grd)
+
+## Overview
+Hand-written lexer + recursive-descent parser in `@griddle/lang`, producing a typed AST with spans and attached leading comments. Validation runs as a separate pass given a **component schema registry**: built-ins plus schemas extracted from user scripts. The printer emits canonical text.
+
+```
+source ─lex─▶ tokens ─parse─▶ AST + syntax diags ─validate(schemas)─▶ semantic diags
+                                   └──print──▶ canonical source
+```
+Sprite bodies are lexed in **grid mode**: each non-empty line is one raw row token, and `---` separates frames.
+
+## Example (abridged, see `examples/hud.grd`)
+```grd
+griddle 1
+
+palette sweetie {
+  .  transparent
+  k  #1a1c2c
+  w  #f4f4f4
+}
+
+sprite ghost 12x12 palette=sweetie fps=4 {
+  ....kkkk....
+  ...
+  ---
+  ...
+}
+nineslice panel { top 2 right 2 bottom 2 left 2 fill stretch }
+
+viewmodel Player {
+  hp: number = 72 range 0..100
+  isHurt: trigger
+}
+
+script "./scripts/PlayerController.ts"
+
+artboard Hud 96x64 bg=k {
+  camera main {
+    Camera { }
+    CameraShake { amplitude: 2 }
+    Scanlines { strength: 0.18 }
+    DitherVignette disabled { }
+    PaletteLock { palette: artboard }
+  }
+  rect floor at 0,54 size 96x10 fill=s {
+    RigidBody { body: fixed }
+    BoxCollider { width: 96  height: 10  friction: 0.8 }
+  }
+  sprite ghost at 10,42 {
+    PlayerController { }
+    RigidBody { }
+    BoxCollider { width: 10  height: 11  offsetX: 1  offsetY: 1 }
+    HitFlash { }
+  }
+  nineslice hp_bar: bar at 38,32 size 52x6 {
+    progress hp_fill: fill bind Player.hp / 100 {
+      DamageTrail { }
+    }
+  }
+}
+
+prefab Bat: bat {
+  RigidBody { body: kinematic }
+  BoxCollider { width: 7  height: 5  sensor: true }
+  Damager { }
+  SineMotion { }
+}
+```
+Empty `{ }` means "all defaults". The editor prints component blocks one per line, with fields separated by two spaces. Line breaks inside a block are allowed.
+
+## Grammar (EBNF, abridged)
+```ebnf
+file       = header , { comment | decl } ;
+decl       = palette | sprite | nineslice | viewmodel | script | artboard | prefab | timeline | machine ;
+script     = "script" , STRING ;
+viewmodel  = "viewmodel" , IDENT , "{" , { IDENT , ":" , vtype , [ "=" , literal ] , [ "range" , NUM , ".." , NUM ] } , "}" ;
+artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , "{" , { node } , "}" ;
+node       = nodeHead , [ "{" , { node | component } , "}" ] ;
+nodeHead   = "camera" IDENT
+           | "rect" IDENT "at" VEC "size" SIZE "fill" "=" PCHAR
+           | "sprite" IDENT "at" VEC
+           | "nineslice" IDENT ":" IDENT "at" VEC "size" SIZE
+           | "text" IDENT [ "at" VEC ] [ STRING ] { textOpt }
+           | "progress" IDENT ":" IDENT "bind" expr
+           | "group" IDENT ;
+component  = TYPEIDENT , [ "disabled" ] , "{" , { IDENT , ":" , value } , "}" ;   (* TYPEIDENT = PascalCase *)
+value      = NUM | "true" | "false" | IDENT | STRING | VEC | "[" , [ value , { "," , value } ] , "]" ;
+prefab     = "prefab" , TYPEIDENT , ":" , IDENT , "{" , { node | component } , "}" ;
+timeline   = "timeline" , IDENT , INT "f" , "fps" "=" INT , [ "loop" ] , "{" , { IDENT "." IDENT , { INT ":" value } } , "}" ;
+machine    = "machine" , TYPEIDENT , "{" , "initial" IDENT , { state | transition } , "}" ;
+state      = "state" , IDENT , "{" , { "play" IDENT } , "}" ;
+transition = ( IDENT | "*" ) , "->" , IDENT , ( "when" expr | "on" path | "after" "end" | "after" INT "ms" ) ;
+```
+Components are distinguished from nodes because node keywords are lowercase and component types are PascalCase. That keeps the grammar LL(1).
+
+## Component schema registry
+```ts
+type FieldType = "number" | "int" | "bool" | "text" | "enum" | "color" | "node" | "prefab" | "data" | "asset" | "vec2" | "list";
+interface FieldSchema { key: string; type: FieldType; default: Value; min?: number; max?: number; options?: string[]; of?: FieldType }
+interface ComponentSchema { type: string; category: string; fields: FieldSchema[]; source: "builtin" | { script: string } }
+validate(ast, registry: Map<string, ComponentSchema>): Diagnostic[]
+print(ast, registry?): string   // registry enables default-elision; without it, all present fields print
+```
+Schemas for user scripts are produced by `@griddle/core`'s `extractSchema()`, which reads `@field` metadata (see the `engine-components` spec).
+
+## AST highlights
+```ts
+interface ComponentNode { kind: "component"; type: string; disabled: boolean; fields: { key: string; value: Value; span: Span }[]; span: Span; comments: string[] }
+interface SceneNode { kind: "node"; nodeType: "camera" | "rect" | "sprite" | "nineslice" | "text" | "progress" | "group"; id: string; props: Record<string, Value>; children: SceneNode[]; components: ComponentNode[]; span: Span; comments: string[] }
+type Value = { t: "num"; v: number } | { t: "bool"; v: boolean } | { t: "ident"; v: string } | { t: "str"; v: string } | { t: "vec"; x: number; y: number } | { t: "list"; items: Value[] };
+```
+
+## Performance
+- The lexer works on char codes with no per-char string allocation. Tokens are stored in a struct-of-arrays (`Uint32Array` kinds/offsets).
+- Grid rows are kept as source slices until requested.
+- Benchmark: `bench/grd-parse.bench.ts` on a generated 1 MB file. Budget: ≤ 50 ms.
+
+## Testing strategy
+- Unit: every diagnostic; every node form; every value form.
+- Property (fast-check):
+  - arbitrary AST → `parse(print(ast)) ≅ ast`;
+  - printer idempotence;
+  - mutated sources never throw;
+  - for random schemas + values, default-elided print → parse → fill defaults gives the original values.
+- Example corpus: `examples/*.grd` parses and validates with zero errors.

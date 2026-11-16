@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Sync component schemas",
+  "description": "When a component class changes, re-extract its @field schema, validate example .grd files that use it, and update schema snapshots.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["examples/scripts/**/*.ts", "packages/fx/src/components/**/*.ts", "packages/physics/src/components/**/*.ts"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A component class was edited. Using @griddle/core extractSchema (once implemented), list the component's fields (key, type, default, min/max/options). Compare with the previous schema snapshot in the package's __snapshots__ folder. Then validate every examples/*.grd file that uses this component and report renamed/removed fields that would land in __extra, type changes that break existing values, and defaults that changed (which alters default elision when printing). Update the snapshot only when the change is intentional."
+  }
+}

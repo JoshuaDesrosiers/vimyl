@@ -1,0 +1,26 @@
+# Implementation Plan: Physics (Rapier)
+
+- [ ] 1. Create `packages/physics`; lazy `ensurePhysics()` with `@dimforge/rapier2d-compat`
+  - _Requirements: R1.1, R1.2, R1.3_
+- [ ] 2. Artboard physics settings (gravity, px-per-meter, step rate) + unit conversion helpers
+  - _Requirements: R2.1, R2.2_
+- [ ] 3. `RigidBody` component with the velocity/impulse/force/teleport API
+  - _Requirements: R3.1, R3.5_
+- [ ] 4. `BoxCollider`, `CircleCollider`, `CapsuleCollider` + collision layers/masks
+  - _Requirements: R3.2, R3.3_
+- [ ] 5. Joints as components with node references
+  - _Requirements: R3.4_
+- [ ] 6. World sync in `fixedUpdate`; pooled event draining and dispatch
+  - _Requirements: R4.1, R4.2_
+- [ ] 7. `grounded` contact test; `KinematicMover` helper
+  - _Requirements: R3.5, R5.3_
+- [ ] 8. Live field edits update the Rapier objects in place
+  - _Requirements: R3.6_
+- [ ] 9. Debug render lines for the editor overlay
+  - _Requirements: R6.1_
+- [ ] 10. Deterministic mode switch
+  - _Requirements: R6.2_
+- [ ] 11. Property tests (resting stability, no row skipping) + determinism hash test
+  - _Requirements: R5.1, R5.2, R6.2_
+- [ ] 12. Bench (200 bodies ≤ 1 ms); verify scenes without physics never fetch the wasm chunk
+  - _Requirements: R1.1_

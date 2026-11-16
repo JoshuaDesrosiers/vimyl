@@ -1,0 +1,23 @@
+{
+  "name": "griddle",
+  "private": true,
+  "version": "0.0.0",
+  "description": "A state-machine driven runtime and editor for pixel-art UI on the modern web.",
+  "author": "Joshua Desrosiers",
+  "license": "MIT",
+  "packageManager": "pnpm@9.14.2",
+  "scripts": {
+    "dev:editor": "pnpm --filter @griddle/editor dev",
+    "dev:demo": "pnpm --filter @griddle/demo dev",
+    "build": "pnpm -r build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -b"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "fast-check": "3.23.1",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8"
+  }
+}

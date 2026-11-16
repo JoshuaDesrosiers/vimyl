@@ -1,0 +1,75 @@
+---
+inclusion: fileMatch
+fileMatchPattern: ["apps/**", "design/**", "**/*.css"]
+---
+
+# Griddle Design System: 1-bit IDE with dark accents
+
+Visual reference: `design/mockup.html` (interactive). Views: `#paint`, `#camera`, `#prefab`, `#animate`, `#machine`, `#script`, `#grd`.
+When building `apps/editor`, match the mockup's layout, tokens and behavior. When the mockup and this doc disagree, this doc wins. Update both together.
+
+## Concept
+**A 1-bit structure with a dark-IDE accent layer.** Lines, borders, icons, selection and the canvas chrome are strictly black and white. A small set of dark-IDE accent colors is allowed **only for text and tab fills**: active tabs, section titles, types, categories and syntax. The user's art stays the most colorful thing on screen.
+
+## Tokens
+| Token | Value | Use |
+|---|---|---|
+| `--bk` | `#000` | backgrounds |
+| `--wh` | `#fff` | lines, text, icons, selection (inverted rows), primary button |
+| `--tab` | `#161a26` | active file, space, dock and code tab fill |
+| `--tab-hi` | `#1f2433` | active mode segment |
+| `--status` | `#0b0d14` | status bar fill |
+| `--acc` | `#7dcfff` | active tab text + underline, panel titles, references in code, camera category |
+| `--acc-purple` | `#c099ff` | code keywords, post-processing category |
+| `--acc-green` | `#a6e3a1` | strings, `text` type, script category, playing pip |
+| `--acc-orange` | `#ffb46b` | numbers, `number`/`int` types, physics category |
+| `--acc-pink` | `#ff7ab2` | `trigger` type, effects category |
+| `--acc-yellow` | `#f9e2af` | decorators (`@field`), behaviour category |
+| `--acc-blue` | `#8aadf4` | `bool` type |
+| `--muted` | `#7f849c` | comments, line numbers, idle pip |
+| `--d12/--d25/--d50` | dither SVG patterns | stage background, out-of-range frames, transparent swatches |
+
+- Every accent passes ≥ 4.5:1 on `#000`. Re-check any new accent before adding it.
+- Accents never color borders, icons, the selection highlight or the artboard frame.
+- Color is never the only signal. Categories carry text labels, field types carry glyphs (`#` number, `?` bool, `~` enum, `*` color, `@` reference, `$` data), and states carry names.
+
+## Type
+- **VT323** for body, values, code and inputs, at 19px.
+- **Silkscreen** for section headers, tabs, buttons and badges: 10–11px, uppercase, letter-spacing .06em.
+- Text inside artboards uses bitmap fonts only.
+
+## Geometry
+- 1px solid white lines. Dashed seams inside panels.
+- No border-radius, no blur, no gradients.
+- Hard white offset shadows: 2px on buttons, 3px on floating panels and state nodes, 6px behind the artboard.
+- **Selected list rows are inverted** (white background, black text). Active **tabs** use the `--tab` fill with an `--acc` underline.
+- Hover is a 1px dashed inset outline. Focus is a 1px dashed outline with a 2px offset. Never remove focus.
+
+## Layout
+```
+title bar 34px   [logo][file tabs ................................................ saved]
+toolbar 44px     [select artboard | pencil eraser fill | shape text nine bone camera | bind scripts play] .. [export] [DESIGN|ANIMATE|CODE]
+main             [left 264px | center | inspector 320px]
+status 26px      [pip run state · cursor · tool hint .............. frame ms · physics · native res]
+```
+- No profile, avatar, invite or agent UI anywhere.
+- **Left:** Hierarchy (ARIA tree; icons + a component count + a bound bolt) → Data (view models; type names colored) → Scripts (component files, "used Nx") → Animations → Assets (prefabs first, palette, sprites, fonts).
+- **Center:** space bar (zoom, fit, toggles for grid, colliders and post-fx) → stage (dithered; artboard label; contextual palette and source editor when painting; floating Hit/Play) → dock in Animate mode (Timeline, State machine) → code view in Code mode (tabs: `hud.grd` live plus each script).
+- **Inspector:**
+  - With nothing selected: Artboard, Palette preset, Physics world, Runtime stats.
+  - With a node or prefab: header → Transform / type sections → Data binding → **Components**.
+  - Each component is a collapsible section with an enable checkbox, its name, a colored category tag and a remove button. Its fields are generated from `@field` metadata.
+  - At the end, **+ Add component** opens a categorized menu (Physics, Effects, Behaviour, Camera, Post-processing, Scripts, New script component).
+
+## Code view
+Syntax colors: keywords purple, strings green, numbers orange, `@field` yellow, references/components cyan, comments muted italic, line numbers muted. Highlighting is **single-pass tokenization**; never chain regex replacements over HTML.
+
+## Canvas rules
+See `pixel-rendering.md`. Selection is marching ants (static under reduced motion). The collider overlay draws solid outlines for bodies and dashed ones for sensors.
+
+## Motion & accessibility
+- Frame-stepped motion only. No easing on pixel content or chrome.
+- `prefers-reduced-motion`: no marching ants, no blinking pip, no camera shake or flash strobing in preview.
+- Never flash content more than 3 times per second.
+- State changes are announced in a polite live region.
+- The hierarchy is a `tree`, tab strips are `tablist`s, and the add-component popup is a `menu`. Every control has an accessible name.

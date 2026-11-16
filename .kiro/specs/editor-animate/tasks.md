@@ -1,0 +1,26 @@
+# Implementation Plan: Editor Animate Mode
+
+- [ ] 1. Dock shell with Timeline/State machine tabs (tablist) and Play
+  - _Requirements: R3.1_
+- [ ] 2. Timeline track list + add-track menu from animatable properties
+  - _Requirements: R1.1_
+- [ ] 3. Canvas keyframe grid, ruler, scrub, hold spans, dithered out-of-range frames; virtualization
+  - _Requirements: R1.2, R1.5, R1.8_
+- [ ] 4. Key editing: add/select/move/delete/duplicate/box-select via commands
+  - _Requirements: R1.3_
+- [ ] 5. Auto-key record mode
+  - _Requirements: R1.4_
+- [ ] 6. Onion skin overlay
+  - _Requirements: R1.6_
+- [ ] 7. Keyboard model + ARIA grid announcements
+  - _Requirements: R1.7_
+- [ ] 8. State graph: nodes, drag layout persisted in `@editor` block, edge drawing, order badges
+  - _Requirements: R2.1, R2.2, R2.3_
+- [ ] 9. Condition popover with live validation and autocomplete
+  - _Requirements: R2.2, R2.5_
+- [ ] 10. Live highlight + inputs side panel
+  - _Requirements: R2.4_
+- [ ] 11. Accessible list view + keyboard graph navigation
+  - _Requirements: R2.6_
+- [ ] 12. Tests + scrub perf trace
+  - _Requirements: R4.1, R4.2_

@@ -1,0 +1,32 @@
+# Implementation Plan: Engine & Component System
+
+- [ ] 1. Create `packages/core` (package.json, tsconfig reference, vitest config entry)
+- [ ] 2. `Component` base class, `Time`, `input` (keyboard, gamepad, pointer → actions)
+  - _Requirements: R1.3, R1.4_
+- [ ] 3. `@field` decorator with `Symbol.metadata` polyfill; type inference from initializers
+  - _Requirements: R3.1, R3.2_
+- [ ] 4. `extractSchema()` (no lifecycle execution) + `ComponentSchema` shared with `@griddle/lang`
+  - _Requirements: R3.3_
+- [ ] 5. Scene graph with transform SoA, node API, deferred spawn/destroy
+  - _Requirements: R4.3_
+- [ ] 6. Registry with per-class hook bitmask and dense per-hook dispatch lists; enable/disable in O(1)
+  - _Requirements: R1.1, R1.2, R2.1, R7.2_
+- [ ] 7. Fixed-step loop with accumulator, catch-up cap, dt clamp, visibility pause
+  - _Requirements: R6.1_
+- [ ] 8. Reference field resolution (node, prefab, data, asset) at awake, with diagnostics
+  - _Requirements: R3.4_
+- [ ] 9. Serialization: default elision, `__extra` preservation, deserialize with coercion diagnostics
+  - _Requirements: R3.6_
+- [ ] 10. Prefabs with pooling; `spawn` overrides
+  - _Requirements: R4.1, R4.2_
+- [ ] 11. Timelines (hold keys), state machines, bindings with dirty tracking
+  - _Requirements: R6.2, R6.3_
+- [ ] 12. Dev-mode exception isolation with source-mapped diagnostics
+  - _Requirements: R2.3_
+- [ ] 13. Hot reload: schema diff, keep matching values, live field edits during play
+  - _Requirements: R3.5, R5.1_
+- [ ] 14. Property tests: serialization identity, hot-reload diff, dispatcher consistency
+  - _Requirements: R3.6, R5.1, R1.1_
+- [ ] 15. Benchmarks: dispatch (500 × 4 ≤ 0.5 ms) and zero-allocation heap test
+  - _Requirements: R7.1, R7.3_
+- [ ] 16. Port the mockup's scripts (`examples/scripts/*.ts`) and verify they run against the real API

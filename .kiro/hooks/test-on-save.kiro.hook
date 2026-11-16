@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Run package tests on save",
+  "description": "When package source changes, run the Vitest + fast-check suite for that package and fix failures caused by the change.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Package source was edited. Run `pnpm test` from the repo root. If a property-based test fails, print the shrunk counterexample from fast-check and explain which requirement in .kiro/specs it violates before proposing a fix. Only fix failures caused by the latest edit."
+  }
+}

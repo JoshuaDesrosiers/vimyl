@@ -1,0 +1,45 @@
+# Implementation Plan: Griddle Markup Language (.grd)
+
+- [ ] 1. AST, Value and Diagnostic types (`packages/lang/src/ast.ts`, `diagnostics.ts`)
+  - _Requirements: R7, R8, R13.1_
+- [ ] 2. Lexer
+  - [ ] 2.1 Char-code lexer with struct-of-arrays token storage; comments are kept as trivia
+    - _Requirements: R13.4, R13.5_
+  - [ ] 2.2 Grid mode for sprite bodies and `---` separators
+    - _Requirements: R3.1_
+  - [ ] 2.3 Unit tests for every token kind and error token
+- [ ] 3. Parser
+  - [ ] 3.1 Header, palette, sprite (grid + `from`), nineslice, viewmodel, script
+    - _Requirements: R1, R2.1, R3.1, R3.4, R4.1, R5.1, R6.1_
+  - [ ] 3.2 Artboard and node tree, with node forms and bodies
+    - _Requirements: R7_
+  - [ ] 3.3 Component blocks (`disabled`, all value forms) inside nodes and prefabs
+    - _Requirements: R8.1, R8.2, R8.6, R9.1_
+  - [ ] 3.4 Timelines, machines, expressions, template bindings
+    - _Requirements: R10.1, R11.1, R12.1, R12.2_
+  - [ ] 3.5 Error recovery: sync to `}` or a top-level keyword; never throw
+    - _Requirements: R13.2_
+- [ ] 4. Validator with a schema registry
+  - [ ] 4.1 Palette, sprite grid, nine-slice and viewmodel checks
+    - _Requirements: R2.2, R2.3, R3.2, R3.3, R4.2, R5.2_
+  - [ ] 4.2 Unique node ids; component type resolution against built-ins and scripts
+    - _Requirements: R6.2, R6.3, R7.4_
+  - [ ] 4.3 Field checks: unknown (warn), type mismatch, min/max, prefab/node/data references
+    - _Requirements: R8.4, R8.5, R9.2_
+  - [ ] 4.4 Timeline, machine and expression type checks
+    - _Requirements: R10.2, R11.2, R12.3_
+  - [ ] 4.5 Version check
+    - _Requirements: R1.3_
+- [ ] 5. Printer: canonical formatting, default elision with the registry, comment preservation
+  - _Requirements: R8.3, R13.3, R13.5_
+- [ ] 6. Property-based tests
+  - [ ] 6.1 Arbitrary AST generator (includes components, prefabs, machines)
+  - [ ] 6.2 Round-trip and printer idempotence
+    - _Requirements: R13.3_
+  - [ ] 6.3 Default-elision round-trip over random schemas
+    - _Requirements: R8.3_
+  - [ ] 6.4 Mutation fuzz: the parser never throws
+    - _Requirements: R13.2_
+- [ ] 7. Benchmark `bench/grd-parse.bench.ts` (1 MB ≤ 50 ms) wired into CI
+  - _Requirements: R13.4_
+- [ ] 8. `examples/hud.grd` parses and validates with zero errors (using built-in + extracted script schemas)

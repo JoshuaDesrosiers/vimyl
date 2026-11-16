@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "name": "Validate .grd on save",
+  "description": "When a .grd file is saved, check it against the Griddle Markup spec and report diagnostics with fixes.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": ["**/*.grd"]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A .grd file was just saved. Check it against .kiro/specs/grd-language/design.md: header, palette chars, every sprite row width and row count, nine-slice bounds, layer sprite references, input default types, and state machine references/reachability. If @griddle/lang is implemented, run `pnpm test -- examples` as well. Report each problem as `line:col — message — suggested fix`. Do not modify the file unless asked."
+  }
+}
