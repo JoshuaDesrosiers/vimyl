@@ -60,6 +60,18 @@ export function colliderShapes(file: FileNode, owner: string, registry: SchemaRe
   return out;
 }
 
+/**
+ * An onion skin: what a node looks like at another frame of the timeline, as a 1-bit silhouette. `mask` has one byte per pixel of
+ * `rect` (1 = opaque) for a sprite; `null` means the whole rectangle.
+ */
+export interface OnionGhost {
+  /** Where the node is drawn at that frame, in artboard pixels. */
+  rect: Rect;
+  mask: Uint8Array | null;
+  /** The frame minus the playhead: negative for previous frames, positive for next ones. */
+  offset: number;
+}
+
 /** Everything the painter draws. */
 export interface OverlayModel {
   view: View;
@@ -80,6 +92,8 @@ export interface OverlayModel {
   pixel?: Rect | null;
   /** The pixel selection, in artboard pixels (sprites only). */
   marquee?: Rect | null;
+  /** Onion skins of the selected node at neighbouring frames of the timeline (Animate mode). */
+  onion?: readonly OnionGhost[];
 }
 
 const DASH = 4;
@@ -127,6 +141,25 @@ function deviceRect(view: View, r: Rect): [number, number, number, number] {
 }
 
 /**
+ * Draws one onion skin as a Bayer 50% dither of whole artboard pixels in white: previous frames on the even squares of the
+ * checkerboard, next frames on the odd ones, so the two read apart without color.
+ */
+function paintGhost(ctx: Ctx2D, view: View, g: OnionGhost): void {
+  const { rect, mask } = g;
+  const parity = g.offset < 0 ? 0 : 1;
+  const z = view.zoom;
+  for (let y = 0; y < rect.h; y++) {
+    for (let x = 0; x < rect.w; x++) {
+      const ax = rect.x + x;
+      const ay = rect.y + y;
+      if (((ax + ay) & 1) !== parity) continue;
+      if (mask !== null && mask[y * rect.w + x] === 0) continue;
+      ctx.fillRect(ax * z, ay * z, z, z);
+    }
+  }
+}
+
+/**
  * Clears the overlay canvas and draws the model. Every coordinate is an integer.
  *
  * @example
@@ -144,6 +177,11 @@ export function paintOverlay(ctx: Ctx2D, m: OverlayModel): void {
     for (let x = 1; x < m.w; x++) ctx.fillRect(x * m.view.zoom, 0, 1, H);
     for (let y = 1; y < m.h; y++) ctx.fillRect(0, y * m.view.zoom, W, 1);
     ctx.globalAlpha = 1;
+  }
+
+  if (m.onion !== undefined && m.onion.length > 0) {
+    ctx.fillStyle = "#fff";
+    for (const g of m.onion) paintGhost(ctx, m.view, g);
   }
 
   for (const c of m.colliders) {

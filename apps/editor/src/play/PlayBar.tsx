@@ -1,5 +1,6 @@
 import { useEditor } from "../app/context";
 import { Button } from "../theme/Button";
+import { PixelIcon } from "../theme/PixelIcon";
 import { useSignalValue } from "../theme/use-signal";
 
 /**
@@ -33,7 +34,7 @@ export function PlayTool() {
   const state = useSignalValue(editor.play.state);
   return (
     <button type="button" className="tool" aria-pressed={state === "playing"} title="Play (Space)" aria-label={state === "playing" ? "Stop playing" : "Play"} disabled={state === "loading"} onClick={() => editor.run("togglePlay")}>
-      {state === "playing" ? "[]" : ">"}
+      <PixelIcon name={state === "playing" ? "stop" : "play"} />
     </button>
   );
 }

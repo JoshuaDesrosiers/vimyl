@@ -76,8 +76,8 @@ export function TitleBar() {
       <div className="logo">
         <Logo />
       </div>
-      <MenuButton label="File" entries={FILE_MENU} onPick={pick} className="ftab">
-        <span className="px">File</span>
+      <MenuButton label="File" entries={FILE_MENU} onPick={pick} className="ftab ftab-btn" wrapClassName="menu-wrap">
+        <span>File</span>
       </MenuButton>
       {tabs.length > 0 ? <Tabs label="Open files" tabs={tabs} selected={active?.path ?? ""} onSelect={(id) => project.activate(id)} /> : null}
       <div className="saved dim" data-testid="saved-state">

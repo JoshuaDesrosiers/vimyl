@@ -25,6 +25,18 @@ import { StageModel } from "./stage-model";
 import { handleAt, moveOps, nudge, resizable, resizeOps, resizeRect, topmostAt, type Handle, type Rect } from "./tools";
 import { artDelta, cssToArt, cssToArtExact, type View } from "./viewport";
 
+/** A paint press that came before the painting code was loaded, with the stroke that followed it. */
+interface PendingPress {
+  art: { x: number; y: number };
+  button: number;
+  shift: boolean;
+  alt: boolean;
+  /** Pixels the pointer moved over after the press. */
+  moves: { x: number; y: number }[];
+  /** The button was released before the code loaded. */
+  released: boolean;
+}
+
 /** A pointer event, reduced to what the controller reads. Coordinates are CSS pixels relative to the stage's top-left. */
 export interface StagePointer {
   x: number;
@@ -59,6 +71,8 @@ export class StageController {
   readonly model = new StageModel();
   /** Increments when the overlay must be painted again (a swap, a redraw, a selection or a view change). */
   readonly tick = signal(0);
+  /** Counts the times a rebuilt scene replaced the old one (the animate dock re-applies its pose and onion skins). */
+  readonly swaps = signal(0);
   readonly hover = signal<Rect | null>(null);
   /** The marching ants offset, in device pixels. */
   readonly phase = signal(0);
@@ -72,6 +86,8 @@ export class StageController {
   paint: PaintController | null = null;
   private paintKeys: PaintKeys | null = null;
   private paintLoading: Promise<void> | null = null;
+  /** A paint press (and the moves and release that followed it) that arrived while the painting code was loading; replayed once it is. */
+  private pendingPress: PendingPress | null = null;
 
   constructor(
     private readonly editor: Editor,
@@ -131,6 +147,7 @@ export class StageController {
     };
     host.onVisionRebuild = () => this.rebuildLater();
     host.onSwap = () => {
+      this.swaps.value = this.swaps.peek() + 1;
       const s = host.size();
       this.model.setArtboard(s.w, s.h);
       this.refreshAsset();
@@ -307,10 +324,31 @@ export class StageController {
     if (doc === null || owner === null) return [];
     const o = findOwner(doc.file.peek(), owner);
     if (o === null) return [];
-    return ids.flatMap((id) => {
+    const found = ids.flatMap((id) => {
       const n = findIn(rootsOf(o), id);
       return n === null ? [] : [n];
     });
+    return this.poseBase === null ? found : this.poseBase(found);
+  }
+
+  /**
+   * Set by the animate dock while auto-key is on: replaces the nodes a move or nudge starts from with copies that sit where the
+   * scene shows them now (the animated position at the playhead), so a drag moves the node from what the user sees.
+   */
+  poseBase: ((nodes: SceneNode[]) => SceneNode[]) | null = null;
+
+  /** Redraws the overlay (selection outlines follow nodes that a preview moves). */
+  refresh(): void {
+    this.bump();
+  }
+
+  /**
+   * Leaves the timeline pose: the scene is rebuilt from the document, so every node shows its own values again (the rest pose).
+   * The rebuild happens at most once per frame, like every other.
+   */
+  restorePose(): void {
+    this.host.clearScrub();
+    this.rebuildLater();
   }
 
   /** The rectangle that gets resize handles: the single selected node, when its form has a size. */
@@ -380,6 +418,7 @@ export class StageController {
         }
       }
       if (this.paint !== null && this.paint.running) this.paint.move([art]);
+      else if (this.pendingPress !== null && !this.pendingPress.released) this.pendingPress.moves.push(art);
       return;
     }
     const d = this.drag;
@@ -417,6 +456,7 @@ export class StageController {
 
   pointerUp(): void {
     if (this.paint !== null && this.paint.running) this.paint.end();
+    if (this.pendingPress !== null) this.pendingPress.released = true;
     const d = this.drag;
     this.drag = null;
     if (d === null || d.kind === "pan") return;
@@ -430,15 +470,26 @@ export class StageController {
 
   /** Whether a drag is in progress. */
   get dragging(): boolean {
-    return this.drag !== null || (this.paint !== null && this.paint.running);
+    return this.drag !== null || (this.paint !== null && this.paint.running) || (this.pendingPress !== null && !this.pendingPress.released);
   }
 
-  /** A press with a paint tool: paints the topmost paintable node under the pointer (selecting it), or says there is nothing to paint. */
+  /**
+   * A press with a paint tool: paints the topmost paintable node under the pointer (selecting it), or says there is nothing to paint.
+   * While the painting code is still loading the press is kept (with the moves and the release that follow) and replayed when it is
+   * ready, so a press right after choosing a tool is not lost.
+   */
   private paintDown(p: StagePointer): void {
-    const paint = this.paint;
-    // The painting code is still loading (a tool was chosen a moment ago): the press is not for nodes either, so it is dropped.
-    if (paint === null) return;
     const art = cssToArt(this.view, p.x, p.y);
+    const opts = { button: p.button, shift: p.shift, alt: p.alt === true };
+    if (this.paint === null) {
+      this.pendingPress = { art, ...opts, moves: [], released: false };
+      void this.loadPaint().then(() => this.replayPress());
+      return;
+    }
+    this.pressAt(this.paint, art, opts);
+  }
+
+  private pressAt(paint: PaintController, art: { x: number; y: number }, opts: { button: number; shift: boolean; alt: boolean }): void {
     const src = paint.sourceAt(art);
     if (src === null) {
       if (this.editor.tool.peek() === "marquee") this.editor.paint.selection.value = null;
@@ -446,9 +497,21 @@ export class StageController {
       return;
     }
     this.editor.paint.cursor.value = art;
-    paint.begin(src, art, { button: p.button, shift: p.shift, alt: p.alt === true });
+    paint.begin(src, art, opts);
   }
 
+  /** Plays back the press that waited for the painting code: the press, every pixel the pointer crossed, and the release. */
+  private replayPress(): void {
+    const pending = this.pendingPress;
+    this.pendingPress = null;
+    const paint = this.paint;
+    if (pending === null || paint === null) return;
+    // The world moved on while the code loaded: another tool, or the scene is playing. Then the press is no longer a paint press.
+    if (!this.painting || this.editor.play.state.peek() !== "stopped") return;
+    this.pressAt(paint, pending.art, pending);
+    if (paint.running && pending.moves.length > 0) paint.move(pending.moves);
+    if (pending.released && paint.running) paint.end();
+  }
   /**
    * Keys while a paint tool is active: arrows move the pixel cursor, Space paints, Enter confirms a selection. Returns true when the
    * key was used (then the caller stops it, so Space does not also toggle play).
@@ -497,7 +560,7 @@ export class StageController {
     if (this.model.colliders.peek() && doc !== null && owner !== null) {
       colliders = colliderShapes(doc.file.peek(), owner, this.editor.project.peek().registry.peek(), (id) => this.host.rectOf(id));
     }
-    return { view, w: a.w, h: a.h, selection: this.selectedRects(), handlesFor: ht === null ? null : ht.rect, hover: this.hover.peek(), grid: this.model.grid.peek(), colliders, phase: this.phase.peek(), pixel: this.pixelRect(), marquee: this.marqueeRect() };
+    return { view, w: a.w, h: a.h, selection: this.selectedRects(), handlesFor: ht === null ? null : ht.rect, hover: this.hover.peek(), grid: this.model.grid.peek(), colliders, phase: this.phase.peek(), pixel: this.pixelRect(), marquee: this.marqueeRect(), onion: this.editor.animate.ghosts.peek() };
   }
 
   /** The pixel under the pointer or the keyboard cursor, while a paint tool is active (and inside the artboard). */

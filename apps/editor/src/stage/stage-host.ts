@@ -4,7 +4,7 @@
  * it is ready, so the picture never goes blank; edits that can be patched in place are applied to the live scene instead.
  */
 import { NodeRects } from "@griddle/a11y";
-import { NF } from "@griddle/core";
+import { NF, scrubTimeline } from "@griddle/core";
 import { print, type Diagnostic, type FileNode } from "@griddle/lang";
 import { createBackend, frameOf, paintTarget, type BackendChoice, type PaintSurface } from "@griddle/render";
 import { tryMount, type BackendHooks, type MountOptions, type MountResult, type Player } from "@griddle/runtime";
@@ -18,6 +18,7 @@ import type { PaintAsset } from "../paint/paint-state";
 import type { AtlasSink } from "../paint/stroke";
 import { applyPatches, type LivePatch } from "./patches";
 import { PREVIEW_ROOT, type StageSource } from "./stage-file";
+import type { OnionGhost } from "./overlay";
 import type { Box, Rect } from "./tools";
 
 /** A node the renderer draws: visible and active. */
@@ -64,6 +65,8 @@ export class StageHost {
   private charIndexes = new Map<number, CharIndex>();
   private vision: VisionMode = "none";
   private visionBackend: VisionBackend | null = null;
+  /** The timeline pose the animate dock shows (timeline and frame), re-applied after every redraw and rebuild; `null` outside it. */
+  private scrubbed: { name: string; frame: number } | null = null;
 
   /** Diagnostics of the last mount. */
   diagnostics: readonly Diagnostic[] = [];
@@ -129,6 +132,7 @@ export class StageHost {
     old?.destroy();
     if (oldSurface !== null) this.deps.detach(oldSurface);
     this.applyPreset(preset, src.file);
+    if (this.scrubbed !== null) this.scrub(this.scrubbed.name, this.scrubbed.frame);
     this.report(0);
     this.onSwap?.();
     return true;
@@ -154,13 +158,94 @@ export class StageHost {
     return true;
   }
 
-  /** Draws the scene again (a patch, a preset or a resize) and reports the frame's cost. */
+  /** Draws the scene again (a patch, a preset or a resize) and reports the frame's cost. While a timeline pose is shown the pose stays. */
   redraw(): void {
     const p = this.current;
     if (p === null) return;
     const t0 = typeof performance !== "undefined" ? performance.now() : 0;
-    p.redraw();
+    const s = this.scrubbed;
+    if (s !== null && p.scene.timelines.has(s.name)) {
+      // Evaluate machines and bindings (an edit may have changed them), then lay the pose over the result.
+      p.scene.refresh();
+      scrubTimeline(p.scene, s.name, s.frame);
+      p.present();
+    } else p.redraw();
     this.report((typeof performance !== "undefined" ? performance.now() : 0) - t0);
+  }
+
+  /**
+   * Shows timeline `name` at `frame` on the paused scene (the animate dock's playhead): every track writes the value it holds there,
+   * then the scene is drawn without evaluating machines, which would overwrite the pose. The pose is kept across redraws and
+   * rebuilds until {@link clearScrub}. Returns false when the scene has no such timeline.
+   *
+   * @example
+   * host.scrub("idle_float", 4);
+   */
+  scrub(name: string, frame: number): boolean {
+    const p = this.current;
+    if (p === null) return false;
+    if (!p.scene.timelines.has(name)) {
+      this.scrubbed = null;
+      return false;
+    }
+    const t0 = typeof performance !== "undefined" ? performance.now() : 0;
+    this.scrubbed = { name, frame };
+    scrubTimeline(p.scene, name, frame);
+    p.present();
+    this.report((typeof performance !== "undefined" ? performance.now() : 0) - t0);
+    return true;
+  }
+
+  /** Stops keeping a timeline pose. The scene still shows it until it is rebuilt (the stage controller does that). */
+  clearScrub(): void {
+    this.scrubbed = null;
+  }
+
+  /** The timeline pose being kept, or `null`. */
+  get pose(): { name: string; frame: number } | null {
+    return this.scrubbed;
+  }
+
+  /**
+   * What node `id` looks like at each of `frames` of timeline `name`, for onion skins: its rectangle and, for a sprite, which pixels
+   * are opaque. Nothing is drawn; the scene ends in the pose of `restore` (the playhead). A hidden node, or one that is not in the
+   * scene, gives `null` for that frame.
+   *
+   * @example
+   * const ghosts = host.ghostsAt("idle_float", [2, 3], "ghost", 4);
+   */
+  ghostsAt(name: string, frames: readonly number[], id: string, restore: number): (OnionGhost | null)[] {
+    const p = this.current;
+    const out: (OnionGhost | null)[] = [];
+    if (p === null || this.rects === null || !p.scene.timelines.has(name)) return frames.map(() => null);
+    const scene = p.scene;
+    const n = scene.find(id);
+    for (const f of frames) {
+      if (n === null) {
+        out.push(null);
+        continue;
+      }
+      scrubTimeline(scene, name, f);
+      let shown = !n.pooled;
+      for (let a: typeof n | null = n; shown && a !== null && a !== scene.root; a = a.parent) shown = (scene.flags[a.slot]! & SHOWN) === SHOWN;
+      if (!shown || !this.rects.rectOf(n, this.scratch)) {
+        out.push(null);
+        continue;
+      }
+      const rect = { x: this.scratch[0]!, y: this.scratch[1]!, w: this.scratch[2]!, h: this.scratch[3]! };
+      let mask: Uint8Array | null = null;
+      const s = n.type === "sprite" ? p.assets.sprite(n.sprite) : undefined;
+      if (s !== undefined && s.w === rect.w && s.h === rect.h) {
+        const fr = frameOf(n.frame, s.frameCount);
+        const ox = s.frames[fr * 2]!;
+        const oy = s.frames[fr * 2 + 1]!;
+        mask = new Uint8Array(s.w * s.h);
+        for (let y = 0; y < s.h; y++) for (let x = 0; x < s.w; x++) mask[y * s.w + x] = p.assets.atlas.get(ox + x, oy + y) !== 0 ? 1 : 0;
+      }
+      out.push({ rect, mask, offset: f - restore });
+    }
+    scrubTimeline(scene, name, restore);
+    return out;
   }
 
   private report(ms: number): void {

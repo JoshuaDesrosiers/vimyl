@@ -41,7 +41,7 @@ export type CommandId =
 const TOOL_COMMANDS: Readonly<Record<string, CommandId>> = { v: "toolSelect", b: "toolPencil", e: "toolEraser", g: "toolFill", i: "toolPicker", l: "toolLine", r: "toolRect", m: "toolMarquee" };
 
 /** Roles whose own keyboard handling uses plain letters (type-to-select in a tree, menus, lists) or digits (sliders). */
-const LETTER_ROLES = new Set(["treeitem", "tree", "menuitem", "menuitemcheckbox", "menuitemradio", "menu", "option", "listbox", "tab", "slider", "separator", "textbox", "searchbox", "combobox", "spinbutton"]);
+const LETTER_ROLES = new Set(["treeitem", "tree", "menuitem", "menuitemcheckbox", "menuitemradio", "menu", "option", "listbox", "tab", "slider", "separator", "textbox", "searchbox", "combobox", "spinbutton", "grid", "gridcell"]);
 
 /** True when a plain letter or digit pressed in this target belongs to the control (type-to-select, a slider), not to a tool shortcut. */
 function ownsPlainKeys(target: EventTarget | null | undefined): boolean {
@@ -72,7 +72,7 @@ export function isInteractiveTarget(target: EventTarget | null | undefined, key:
   if (key === " " || key === "Enter") {
     if (tag === "BUTTON" || tag === "A" || tag === "SUMMARY") return true;
     const role = el.getAttribute?.("role");
-    if (role === "treeitem" || role === "menuitem" || role === "tab" || role === "separator" || role === "slider" || role === "option") return true;
+    if (role === "treeitem" || role === "menuitem" || role === "tab" || role === "separator" || role === "slider" || role === "option" || role === "grid" || role === "gridcell") return true;
   }
   return false;
 }

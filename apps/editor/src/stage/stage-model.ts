@@ -19,7 +19,7 @@ export class StageModel {
   readonly zoom = signal(6);
   readonly panX = signal(0);
   readonly panY = signal(0);
-  readonly grid = signal(true);
+  readonly grid = signal(false);
   readonly colliders = signal(false);
   readonly fx = signal(true);
   /** The stage's size in CSS pixels and the device pixel ratio. */

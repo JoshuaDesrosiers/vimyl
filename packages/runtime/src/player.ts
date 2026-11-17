@@ -285,6 +285,21 @@ export class Player<VM extends ViewModelTypes = ViewModelTypes> {
   }
 
   /**
+   * Draws the scene exactly as its nodes are now: no machines, timelines or bindings are evaluated first (unlike {@link redraw}).
+   * An editor calls it after it wrote node properties itself, such as the pose of a timeline at the frame under the playhead,
+   * which a machine would overwrite.
+   *
+   * @example
+   * scrubTimeline(player.scene, "idle_float", 4);
+   * player.present();
+   */
+  present(): void {
+    if (this.#destroyed) return;
+    this.#a11y?.update();
+    this.#draw();
+  }
+
+  /**
    * Pauses, then advances exactly one fixed step (1/60 s) and draws it.
    *
    * @example

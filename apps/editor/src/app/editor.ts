@@ -17,6 +17,7 @@ import { PaintState } from "../paint/paint-state";
 import type { StageController } from "../stage/stage-controller";
 import { PlaySession } from "../play/session";
 import { LiveData } from "./live-data";
+import { AnimateState } from "../animate/state";
 import { SpaceGesture } from "./space";
 import { announce } from "../theme/announce";
 import type { CommandId } from "./shortcuts";
@@ -91,6 +92,8 @@ export class Editor {
   readonly confirmation = signal<ConfirmSpec | null>(null);
   /** View model values while the scene plays. */
   readonly live = new LiveData();
+  /** Animate mode: the open timeline and playhead, auto-key, onion skins, the dock tab and the machine preview. */
+  readonly animate = new AnimateState();
   /** Component types whose inspector section is collapsed. */
   readonly collapsedSections = signal<ReadonlySet<string>>(new Set());
   /** Values copied from a component, ready to paste. */

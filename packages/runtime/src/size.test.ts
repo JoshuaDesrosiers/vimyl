@@ -13,9 +13,8 @@
  *
  * It prints the table, and asserts the totals against {@link BUDGET}. Rapier's wasm is a separate download and not counted.
  *
- * The entry does not fit the 25 kB of `quality-bar.md`: `@griddle/core` (14.2 kB) and `@griddle/render` (11.0 kB) alone measure
- * 25.2 kB, before the player's own code. The owner has not decided the new number, so nothing was cut to reach 25 kB (no feature,
- * diagnostic or accessibility code was removed). The constants below are the measured values plus 5% headroom.
+ * The budgets of `quality-bar.md` (owner decision 2026-11-17): the runtime entry (core, render, player) is at most 40 kB
+ * min+gz, and the lazy accessibility layer at most 12 kB. The other pieces keep the measured value plus 5% headroom.
  */
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -24,11 +23,12 @@ import { describe, expect, it } from "vitest";
 
 const here = (file: string): string => fileURLToPath(new URL(file, import.meta.url));
 
-/** Measured on this code base (see the table this test prints), plus 5%. */
-// TODO(owner): runtime budget pending decision (25 kB in quality-bar.md)
+/** `quality-bar.md` for the entry and the accessibility layer; the other values are measured on this code base (see the table this test prints), plus 5%. */
 const BUDGET = {
-  /** The code every player loads first: core engine + renderer + player. */
-  entryBytes: Math.ceil(31_784 * 1.05),
+  /** The code every player loads first: core engine + renderer + player. 40 kB min+gz. */
+  entryBytes: 40 * 1024,
+  /** The lazy accessibility layer (`attachA11y` + `Accessible`). 12 kB min+gz. */
+  a11yBytes: 12 * 1024,
   /** Every piece summed (entry, accessibility, all fx, all physics components, the `.grd` compiler), wasm excluded. */
   allBytes: Math.ceil(87_831 * 1.05),
   /** `<griddle-player>` on top of the entry. */
@@ -77,6 +77,7 @@ interface Row {
 interface Measured {
   rows: Row[];
   entry: number;
+  a11y: number;
   total: number;
   text: string;
 }
@@ -118,7 +119,7 @@ function measureAll(): Promise<Measured> {
     rows.push({ name: "<griddle-player> on top of the entry", gz: element.gz - entry.gz, min: element.min - entry.min });
 
     const total = rows.filter((r) => !r.name.startsWith("<griddle-player>")).reduce((n, r) => n + r.gz, 0);
-    return { rows, entry: entry.gz, total, text: entry.text };
+    return { rows, entry: entry.gz, a11y: a11y.gz, total, text: entry.text };
   })();
   return measured;
 }
@@ -131,11 +132,13 @@ describe("bundle size", () => {
       [
         "@griddle/runtime pieces (each its own download; Rapier wasm excluded; `+` rows are increments over the row above that is not indented):",
         ...lines,
-        `  entry (engine + renderer + player):  ${kb(m.entry)} kB min+gz (${m.entry} B)   budget ${kb(BUDGET.entryBytes)} kB   (quality-bar.md asks 25.00 kB)`,
+        `  entry (engine + renderer + player):  ${kb(m.entry)} kB min+gz (${m.entry} B)   budget ${kb(BUDGET.entryBytes)} kB   (quality-bar.md: 40.00 kB)`,
+        `  a11y layer (lazy):                   ${kb(m.a11y)} kB min+gz (${m.a11y} B)   budget ${kb(BUDGET.a11yBytes)} kB   (quality-bar.md: 12.00 kB)`,
         `  every piece summed:                  ${kb(m.total)} kB min+gz (${m.total} B)   budget ${kb(BUDGET.allBytes)} kB`,
       ].join("\n"),
     );
     expect(m.entry).toBeLessThanOrEqual(BUDGET.entryBytes);
+    expect(m.a11y).toBeLessThanOrEqual(BUDGET.a11yBytes);
     expect(m.total).toBeLessThanOrEqual(BUDGET.allBytes);
   }, 120_000);
 

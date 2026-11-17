@@ -96,7 +96,7 @@ describe("FrameHost", () => {
     s.sent.length = 0;
     s.host.handle({ t: "fire", path: "Player.isHurt" });
     s.t.loop.run(3);
-    expect(s.sent.filter((m) => m.t === "state")).toContainEqual({ t: "state", machine: "Hud_Logic", state: "hurt" });
+    expect(s.sent.filter((m) => m.t === "state")).toContainEqual({ t: "state", machine: "Hud_Logic", state: "hurt", transition: { from: "*", to: "hurt", kind: "on", nth: 0 } });
     s.host.dispose();
   });
 

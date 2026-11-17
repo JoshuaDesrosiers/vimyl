@@ -61,6 +61,11 @@ export class CommandStack {
   private cleanTop: Command | null = null;
   private gestureKey: string | null = null;
   private listeners: ((c: Change) => void)[] = [];
+  /**
+   * Rewrites the operations of every new command before they are applied (auto-key turns a property edit into keys). Undo and redo
+   * apply the recorded operations as they are and never go through it.
+   */
+  rewrite: ((ops: readonly Op[]) => readonly Op[]) | null = null;
 
   /** True when `undo()` would do something. */
   readonly canUndo: ReadonlySignal<boolean> = computed(() => (this.version.value, this.undoList.length > 0));
@@ -102,7 +107,7 @@ export class CommandStack {
    * A new command clears the redo list.
    */
   run(label: string, ops: readonly Op[], options: RunOptions = {}): boolean {
-    const r = applyOps(this.host.get(), ops, this.host.context());
+    const r = applyOps(this.host.get(), this.rewrite === null ? ops : this.rewrite(ops), this.host.context());
     if (r === null) return false;
     this.host.set(r.file);
     const key = options.coalesce ?? null;

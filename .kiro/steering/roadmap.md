@@ -17,7 +17,7 @@ Specs live in `.kiro/specs/<name>/` with `requirements.md` (EARS), `design.md` a
 | 7 | `runtime-player` | runtime, react | 2–6 | implemented |
 | 8 | `editor-shell` (layout, panels, modes, hierarchy, inspector generated from `@field`) | apps/editor | 1, 2, 7 | implemented |
 | 9 | `editor-paint` (in-place painting, source editor, palettes) | apps/editor | 8 | implemented |
-| 10 | `editor-animate` (timeline, state machine graph) | apps/editor | 8 | spec written |
+| 10 | `editor-animate` (timeline, state machine graph) | apps/editor | 8 | implemented |
 | 11 | `editor-scripts` (code view, esbuild-wasm worker, hot reload, new component) | apps/editor | 8 | spec written |
 | 12 | `export-targets` (ESM, React, web component, single-file HTML, GIF/spritesheet) | runtime | 7 | spec written |
 | 13 | `demo-showcase` (HUD + platformer from `examples/`) | apps/demo | 7 | spec written |

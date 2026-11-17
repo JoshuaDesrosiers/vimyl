@@ -17,6 +17,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { normalizeRoot } from "../normalize-root";
 
 /** The budgets. Measured on the build below and kept about 10% above it; raising one needs a reason in the pull request. */
 const BUDGET = {
@@ -31,8 +32,19 @@ const BUDGET = {
 const NETWORK = { bytesPerMs: 1_600_000 / 8 / 1000, rttMs: 150 };
 
 const here = dirname(fileURLToPath(import.meta.url));
-const editorDir = join(here, "..");
+const editorDir = normalizeRoot(join(here, ".."));
 let out = "";
+
+/** Builds the editor into `outDir` with the process started in `cwd`. Returns null on success, the error text when the build fails. */
+function viteBuild(cwd: string, outDir: string): string | null {
+  const viteBin = join(createRequire(join(editorDir, "package.json")).resolve("vite/package.json"), "..", "bin", "vite.js");
+  try {
+    execFileSync(process.execPath, [viteBin, "build", "--logLevel", "error", "--outDir", outDir, "--emptyOutDir"], { cwd, stdio: "pipe", env: { ...process.env, NODE_ENV: "production" } });
+    return null;
+  } catch (e) {
+    return String((e as { stderr?: Buffer }).stderr ?? e);
+  }
+}
 
 const gz = (path: string): number => gzipSync(readFileSync(path), { level: 9 }).length;
 
@@ -82,9 +94,9 @@ function firstLoad(root: string): { html: number; scripts: Map<string, number>; 
 
 describe("editor cold-load budget", () => {
   beforeAll(() => {
-    const viteBin = join(createRequire(join(editorDir, "package.json")).resolve("vite/package.json"), "..", "bin", "vite.js");
     out = mkdtempSync(join(tmpdir(), "griddle-bundle-"));
-    execFileSync(process.execPath, [viteBin, "build", "--logLevel", "error", "--outDir", out, "--emptyOutDir"], { cwd: editorDir, stdio: "pipe", env: { ...process.env, NODE_ENV: "production" } });
+    const failure = viteBuild(editorDir, out);
+    if (failure !== null) throw new Error(failure);
   }, 120_000);
 
   afterAll(() => {
@@ -124,4 +136,29 @@ describe("editor cold-load budget", () => {
     expect(play).not.toBe(index);
     expect(play).toMatch(/<script type="module"[^>]*src="[^"]+\.js"/);
   });
+});
+
+describe("the build does not depend on how the working directory is spelled", () => {
+  // Vite on Windows keys its HTML proxy modules by path string: `c:\...` and `C:\...` used to be two different modules.
+  it.skipIf(process.platform !== "win32")("builds when the process starts in a directory with a lower-case drive letter", () => {
+    const lower = editorDir.replace(/^[A-Z]:/, (d) => d.toLowerCase());
+    expect(lower).not.toBe(editorDir);
+    const dir = mkdtempSync(join(tmpdir(), "griddle-case-"));
+    try {
+      expect(viteBuild(lower, dir)).toBeNull();
+      expect(statSync(join(dir, "index.html")).isFile()).toBe(true);
+      expect(statSync(join(dir, "play.html")).isFile()).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("builds when the process starts in the normalized directory", () => {
+    const dir = mkdtempSync(join(tmpdir(), "griddle-case-"));
+    try {
+      expect(viteBuild(editorDir, dir)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120_000);
 });

@@ -60,7 +60,7 @@ status 26px      [pip run state · cursor · tool hint .............. frame ms �
 ```
 - No profile, avatar, invite or agent UI anywhere.
 - **Left:** Hierarchy (ARIA tree; icons + a component count + a bound bolt) → Data (view models; type names colored) → Scripts (component files, "used Nx") → Animations → Assets (prefabs first, palette, sprites, fonts).
-- **Center:** space bar (zoom, fit, toggles for grid, colliders and post-fx) → stage (diagonal-line background `--diag`; artboard label; contextual palette and source editor when painting; floating Hit/Play) → dock in Animate mode (Timeline, State machine) → code view in Code mode (tabs: `hud.grd` live plus each script).
+- **Center:** space bar (zoom, fit, toggles for grid (**off by default**), colliders and post-fx) → stage (diagonal-line background `--diag`; artboard label; contextual palette and source editor when painting; floating Hit/Play) → dock in Animate mode (Timeline, State machine) → code view in Code mode (tabs: `hud.grd` live plus each script).
 - **Inspector:**
   - With nothing selected: Artboard, Palette preset, Physics world, Runtime stats.
   - With a node or prefab: header → Transform / type sections → Data binding → **Components**.

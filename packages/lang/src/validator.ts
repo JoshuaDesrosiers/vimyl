@@ -51,7 +51,8 @@ const FORBIDDEN_PALETTE_CHARS = "{}#\"/";
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 const PASCAL = /^[A-Z][A-Za-z0-9_]*$/;
 
-type PropKind = "number" | "visible" | "str" | "char" | "sprite" | "align";
+/** What kind of value a timeline key of an animatable property holds. */
+export type PropKind = "number" | "visible" | "str" | "char" | "sprite" | "align";
 
 const COMMON_PROPS: Readonly<Record<string, PropKind>> = { x: "number", y: "number", visible: "visible" };
 const NODE_PROPS: Readonly<Record<NodeType, Readonly<Record<string, PropKind>>>> = {
@@ -63,6 +64,21 @@ const NODE_PROPS: Readonly<Record<NodeType, Readonly<Record<string, PropKind>>>>
   text: { text: "str", color: "char", align: "align" },
   progress: { value: "number", sprite: "sprite" },
 };
+
+/**
+ * The properties a timeline track of a node of this type can animate, with the kind of value each key holds: `x`, `y` and
+ * `visible` on every node, plus the ones of its form (`w`, `h`, `fill` on a rect, `frame` and `sprite` on a sprite, ...).
+ * This is the table the validator checks tracks against, so an editor that offers these never writes an invalid track.
+ *
+ * @example
+ * animatableProps("sprite"); // [{ prop: "x", kind: "number" }, ..., { prop: "frame", kind: "number" }, { prop: "sprite", kind: "sprite" }]
+ */
+export function animatableProps(nodeType: NodeType): { prop: string; kind: PropKind }[] {
+  const out: { prop: string; kind: PropKind }[] = [];
+  for (const [prop, kind] of Object.entries(COMMON_PROPS)) out.push({ prop, kind });
+  for (const [prop, kind] of Object.entries(NODE_PROPS[nodeType])) out.push({ prop, kind });
+  return out;
+}
 
 class Validator {
   diags: Diagnostic[] = [];

@@ -6,7 +6,7 @@
     "lib": ["ES2022", "ESNext.Decorators", "DOM", "DOM.Iterable"],
     "types": ["vite/client"]
   },
-  "include": ["src", "vite.config.ts"],
+  "include": ["src", "vite.config.ts", "normalize-root.ts"],
   "references": [
     { "path": "../../packages/lang" },
     { "path": "../../packages/core" },

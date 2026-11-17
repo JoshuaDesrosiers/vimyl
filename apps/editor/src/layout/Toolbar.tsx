@@ -1,13 +1,27 @@
 ﻿import type { ReactNode } from "react";
 import { useEditor } from "../app/context";
-import { PAINT_TOOLS, TOOL_LABELS, type PaintTool } from "../paint/tools";
+import { TOOL_LABELS, type PaintTool } from "../paint/tools";
 import { Button } from "../theme/Button";
+import { PixelIcon } from "../theme/PixelIcon";
 import { Seg } from "../theme/Seg";
+import type { IconName } from "../theme/icons";
 import { useSignalValue } from "../theme/use-signal";
 import type { Mode } from "./layout";
 
-/** The letter on each paint tool's button, which is also its shortcut. */
-const TOOL_GLYPH: Readonly<Record<PaintTool, string>> = { pencil: "B", eraser: "E", fill: "G", picker: "I", line: "L", rect: "R", marquee: "M" };
+/** The icon and shortcut letter of each paint tool. */
+const TOOL_ICON: Readonly<Record<PaintTool, { icon: IconName; key: string }>> = {
+  pencil: { icon: "pencil", key: "B" },
+  eraser: { icon: "eraser", key: "E" },
+  fill: { icon: "bucket", key: "G" },
+  picker: { icon: "picker", key: "I" },
+  line: { icon: "line", key: "L" },
+  rect: { icon: "rect", key: "R" },
+  marquee: { icon: "marquee", key: "M" },
+};
+
+/** The paint tools in the toolbar's groups: drawing, then shapes and selection. */
+const DRAW_TOOLS: readonly PaintTool[] = ["pencil", "eraser", "fill", "picker"];
+const SHAPE_TOOLS: readonly PaintTool[] = ["line", "rect", "marquee"];
 
 /**
  * The toolbar: tools on the left (select, the paint tools, the mirror and shape toggles), Export and the mode switch on the right.
@@ -20,27 +34,30 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
   const mirrorX = useSignalValue(editor.paint.mirrorX);
   const mirrorY = useSignalValue(editor.paint.mirrorY);
   const filled = useSignalValue(editor.paint.rectFilled);
+  const toolButton = (t: PaintTool) => (
+    <button key={t} type="button" className="tool" aria-pressed={tool === t} title={`${TOOL_LABELS[t]} (${TOOL_ICON[t].key})`} aria-label={`${TOOL_LABELS[t]} tool`} aria-keyshortcuts={TOOL_ICON[t].key} onClick={() => editor.setTool(t)}>
+      <PixelIcon name={TOOL_ICON[t].icon} />
+    </button>
+  );
   return (
     <section className="toolbar" aria-label="Toolbar">
-      <div role="group" aria-label="Tools" style={{ display: "flex", gap: 2 }}>
-        <button type="button" className="tool" aria-pressed={tool === "select"} title="Select (V)" aria-label="Select tool" onClick={() => (editor.tool.value = "select")}>
-          V
+      <div role="group" aria-label="Tools" style={{ display: "flex", gap: 2, alignItems: "center" }}>
+        <button type="button" className="tool" aria-pressed={tool === "select"} title="Select (V)" aria-label="Select tool" aria-keyshortcuts="V" onClick={() => (editor.tool.value = "select")}>
+          <PixelIcon name="select" />
         </button>
         <span className="tsep" aria-hidden="true" />
-        {PAINT_TOOLS.map((t) => (
-          <button key={t} type="button" className="tool" aria-pressed={tool === t} title={`${TOOL_LABELS[t]} (${TOOL_GLYPH[t]})`} aria-label={`${TOOL_LABELS[t]} tool`} onClick={() => editor.setTool(t)}>
-            {TOOL_GLYPH[t]}
-          </button>
-        ))}
+        {DRAW_TOOLS.map(toolButton)}
+        <span className="tsep" aria-hidden="true" />
+        {SHAPE_TOOLS.map(toolButton)}
         <span className="tsep" aria-hidden="true" />
         <button type="button" className="tool" aria-pressed={mirrorX} title="Mirror X: paint both sides" aria-label="Mirror X" onClick={() => (editor.paint.mirrorX.value = !mirrorX)}>
-          MX
+          <PixelIcon name="mirrorX" />
         </button>
         <button type="button" className="tool" aria-pressed={mirrorY} title="Mirror Y: paint top and bottom" aria-label="Mirror Y" onClick={() => (editor.paint.mirrorY.value = !mirrorY)}>
-          MY
+          <PixelIcon name="mirrorY" />
         </button>
         <button type="button" className="tool" aria-pressed={filled} title="Filled rectangles" aria-label="Filled rectangles" onClick={() => (editor.paint.rectFilled.value = !filled)}>
-          FR
+          <PixelIcon name="frame" />
         </button>
         <span className="tsep" aria-hidden="true" />
         {extra}

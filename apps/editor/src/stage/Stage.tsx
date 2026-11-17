@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useEditor } from "../app/context";
 import { TOOL_LABELS } from "../paint/tools";
 import { useSignalValue } from "../theme/use-signal";
@@ -90,6 +90,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
   const tool = useSignalValue(editor.tool);
   const pixelCursor = useSignalValue(editor.paint.cursor);
   const pixelSelection = useSignalValue(editor.paint.selection);
+  const onion = useSignalValue(editor.animate.ghosts);
 
   // Paint the overlay whenever anything it shows changed.
   useEffect(() => {
@@ -97,7 +98,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
     const ctx = c?.getContext("2d");
     if (c === null || c === undefined || ctx === null || ctx === undefined) return;
     paintOverlay(ctx, stage.overlayModel());
-  }, [stage, tick, view, art, grid, colliders, selection, preset, tool, pixelCursor, pixelSelection]);
+  }, [stage, tick, view, art, grid, colliders, selection, preset, tool, pixelCursor, pixelSelection, onion]);
 
   // Marching ants: frame-stepped, and still when the user prefers reduced motion.
   useEffect(() => {

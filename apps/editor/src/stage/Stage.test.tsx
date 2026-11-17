@@ -77,6 +77,10 @@ describe("Stage component", () => {
     const timers = vi.spyOn(window, "setInterval");
     const r = renderIn(editor, <Stage deps={noMount} />);
     flush(() => editor.stage.value!.model.setViewport(800, 500, 1));
+    // The grid is off until it is switched on (design-system.md).
+    expect(editor.stage.value!.model.grid.value).toBe(false);
+    expect(c.calls.filter((x) => x.startsWith("fill ")).length).toBeLessThan(100);
+    flush(() => editor.stage.value!.model.grid.value = true);
     const grid = c.calls.filter((x) => x.startsWith("fill ")).length;
     expect(grid).toBeGreaterThan(100);
     flush(() => editor.stage.value!.model.grid.value = false);
@@ -109,10 +113,10 @@ describe("Center and the space bar", () => {
     click([...r.container.querySelectorAll("button")].find((b) => b.textContent === "Fit")!);
     expect(zoom()).toBe("700%");
     const box = (label: string) => [...r.container.querySelectorAll("label")].find((l) => l.textContent === label)!.querySelector("input") as HTMLInputElement;
-    expect([box("grid").checked, box("colliders").checked, box("post-fx").checked]).toEqual([true, false, true]);
+    expect([box("grid").checked, box("colliders").checked, box("post-fx").checked]).toEqual([false, false, true]);
     click(box("colliders"));
     click(box("grid"));
-    expect([editor.stage.value!.model.colliders.value, editor.stage.value!.model.grid.value]).toEqual([true, false]);
+    expect([editor.stage.value!.model.colliders.value, editor.stage.value!.model.grid.value]).toEqual([true, true]);
     flush(() => editor.run("zoomIn"));
     expect(zoom()).toBe("800%");
     flush(() => editor.run("zoomFit"));
@@ -130,9 +134,14 @@ describe("Center and the space bar", () => {
     expect(r.container.querySelector(".dock")).toBeNull();
     flush(() => editor.setMode("animate"));
     expect(r.container.querySelector(".dock")).not.toBeNull();
+    // The animation editors are a lazy chunk: the dock is there at once, its tabs a moment later.
+    for (let i = 0; i < 400 && r.container.querySelector('.dock [role="tab"]') === null; i++) {
+      await settle();
+      await new Promise((res) => setTimeout(res, 25));
+    }
     expect(r.container.querySelector(".dock")!.textContent).toContain("idle_float");
-    click([...r.container.querySelectorAll('[role="tab"]')].find((t) => t.textContent === "State machine")!);
-    expect(r.container.querySelector(".dock")!.textContent).toContain("hurt -> idle");
+    click([...r.container.querySelectorAll('.dock [role="tab"]')].find((t) => t.textContent === "State machine")!);
+    expect(r.container.querySelector('.dock [aria-label^="State machine Hud_Logic"]')).not.toBeNull();
     const resize = r.container.querySelector('[aria-label="Resize dock"]') as HTMLElement;
     key(resize, "ArrowUp");
     expect(editor.layout.dock.value).toBe(256);

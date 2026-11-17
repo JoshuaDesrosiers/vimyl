@@ -23,7 +23,7 @@ Developers end up hand-writing animation, state logic, physics glue and data plu
 3. **Components (Unity-style).** Any node or prefab holds an ordered list of components. Users write their own component classes in TypeScript. `@field` properties are serialized into `.grd` and edited in the inspector with typed controls.
 4. **Built-in components:**
    - Physics (Rapier): RigidBody, BoxCollider, CircleCollider, joints.
-   - Effects: HitFlash, ParticleBurst, DamageTrail.
+   - Effects: HitFlash, ParticleBurst.
    - Behaviour: Lifetime, SineMotion.
    - Camera: Camera, CameraShake, CameraFollow.
    - Post-processing: Scanlines, DitherVignette, PaletteLock, Outline.
@@ -37,7 +37,7 @@ Developers end up hand-writing animation, state logic, physics glue and data plu
 ## Signature behaviors (demo these)
 - **Paint in place, re-skin instantly.** Paint over any sprite, nine-slice or fill on the artboard. Edits land on the source asset and update every instance.
 - **Palette presets.** One click re-colors the scene (a palette LUT swap at runtime).
-- **Damage trail bars.** The lost chunk turns red, holds, then shrinks.
+- **Damage trail bars (demo, built with a script).** The lost chunk turns red, holds, then shrinks. It is NOT a built-in component: `examples/scripts/DamageTrail.ts` drives `Player.trail`, which a second red progress node behind the hp bar is bound to — a showcase of scripts + data binding + nodes.
 - **Components with fields.** Write `@field speed = 48`, see it in the inspector, tweak it while playing.
 - **One file, widget or game.** The same `.grd` powers a HUD and a playable platformer with physics.
 

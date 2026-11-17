@@ -301,7 +301,7 @@ details.sec > summary .cname { overflow: hidden; text-overflow: ellipsis; white-
           <button class="btn sm" id="zoomIn" title="Zoom in">+</button>
           <button class="btn sm" id="zoomFit">Fit</button>
           <span class="tsep"></span>
-          <label><input type="checkbox" class="chk" id="gridT" checked> grid</label>
+          <label><input type="checkbox" class="chk" id="gridT"> grid</label>
           <label><input type="checkbox" class="chk" id="colT"> colliders</label>
           <label><input type="checkbox" class="chk" id="fxT" checked> post-fx</label>
         </div>
@@ -394,7 +394,7 @@ const CDEF = {
   CircleCollider:   { cat: "Physics", fields: [F("radius","int",4), F("restitution","number",0), F("sensor","bool",false)] },
   HitFlash:         { cat: "Effects", fields: [F("color","color","r"), F("frames","int",4)] },
   ParticleBurst:    { cat: "Effects", fields: [F("count","int",8), F("color","color","y"), F("speed","number",40), F("life","number",0.5)] },
-  DamageTrail:      { cat: "Effects", fields: [F("color","color","r"), F("hold","int",350), F("rate","number",45)] },
+  DamageTrail:      { cat: "Scripts", script: "DamageTrail.ts", fields: [F("hold","int",350), F("rate","number",45), F("player","data","Player")] },
   Lifetime:         { cat: "Behaviour", fields: [F("seconds","number",5), F("blinkLast","number",1)] },
   SineMotion:       { cat: "Behaviour", fields: [F("speedX","number",-30), F("amplitude","int",3), F("frequency","number",2)] },
   Camera:           { cat: "Camera", fields: [F("width","int",96), F("height","int",64), F("pixelSnap","bool",true), F("background","color","k")] },
@@ -539,6 +539,36 @@ export class Pickup extends Component {
   }
 }
 `,
+"DamageTrail.ts": `import { Component, field, type DataRef } from "@griddle/engine";
+
+/**
+ * Demo component (not built in): drives Player.trail, which a second progress
+ * node (hp_trail, red, behind hp_fill) is bound to. When hp drops, the trail
+ * holds for \`hold\` ms, then shrinks toward hp at \`rate\` percent per second.
+ */
+export class DamageTrail extends Component {
+  @field({ min: 0 }) hold = 350;                    // ms
+  @field({ min: 1 }) rate = 45;                     // % of the bar per second
+  @field({ type: "data" }) player!: DataRef<"Player">;
+
+  private lastHp = 0;
+  private droppedAt = 0;
+
+  start() {
+    this.lastHp = this.player.hp;
+    this.player.trail = this.player.hp;
+  }
+
+  update(dt: number) {
+    const hp = this.player.hp;
+    if (hp < this.lastHp) this.droppedAt = this.time.now;
+    this.lastHp = hp;
+    if (this.player.trail <= hp) this.player.trail = hp;           // heals snap
+    else if (this.time.now - this.droppedAt > this.hold)
+      this.player.trail = Math.max(hp, this.player.trail - this.rate * dt);
+  }
+}
+`,
 "Damager.ts": `import { Component, field, type Collision } from "@griddle/engine";
 import { HitFlash, CameraShake } from "@griddle/fx";
 import { PlayerController } from "./PlayerController";
@@ -680,7 +710,7 @@ function drawNine(ctx, img, [t, r, b, l], dx, dy, dw, dh, mode = "stretch") {
    ===================================================================== */
 const S = {
   mode: "design", tool: "select", sel: "ghost", color: "w", dock: "timeline", anim: "idle_float", codeFile: "PlayerController.ts",
-  palette: "sweetie", aeFrame: 0, playing: false, scrub: 0, grid: true, colliders: false, postfx: true,
+  palette: "sweetie", aeFrame: 0, playing: false, scrub: 0, grid: false, colliders: false, postfx: true,
   machine: { state: MACHINE.initial, entered: 0, last: null, lastAt: 0 }, triggers: new Set(), tlStart: 0,
 };
 /* engine stand-in: what @griddle/engine + rapier2d do at runtime */

@@ -1,6 +1,14 @@
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { normalizeRoot } from "./normalize-root";
+
+/**
+ * The editor's directory with one spelling (real path, upper-case drive letter). Vite's HTML proxy modules are keyed by path
+ * strings, so a build started from `c:\...` while Rollup resolves `C:\...` fails; the root and both inputs derive from this.
+ */
+const root = normalizeRoot(dirname(fileURLToPath(import.meta.url)));
 
 /**
  * Two pages: the editor (`index.html`) and the play frame (`play.html`), which the editor loads into
@@ -9,14 +17,15 @@ import react from "@vitejs/plugin-react";
  * Netlify and Cloudflare Pages; the dev and preview servers already do).
  */
 export default defineConfig({
+  root,
   plugins: [react()],
   build: {
     outDir: "dist/app",
     target: "es2022",
     rollupOptions: {
       input: {
-        index: fileURLToPath(new URL("./index.html", import.meta.url)),
-        play: fileURLToPath(new URL("./play.html", import.meta.url)),
+        index: join(root, "index.html"),
+        play: join(root, "play.html"),
       },
     },
   },

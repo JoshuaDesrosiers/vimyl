@@ -25,6 +25,8 @@ export interface MenuButtonProps {
   /** `above` opens the menu upward (the Add component button sits at the bottom of the inspector). */
   placement?: "below" | "above";
   className?: string;
+  /** Class of the element that wraps the button and its popup (a title bar makes it a flex item that fills the bar's height). */
+  wrapClassName?: string;
   /** Extra class of the popup (position overrides). */
   menuClassName?: string;
   disabled?: boolean;
@@ -37,7 +39,7 @@ export interface MenuButtonProps {
  * @example
  * <MenuButton label="File" entries={entries} onPick={run}>File</MenuButton>
  */
-export function MenuButton({ label, children, entries, onPick, searchable, placement = "below", className = "btn sm", menuClassName, disabled }: MenuButtonProps) {
+export function MenuButton({ label, children, entries, onPick, searchable, placement = "below", className = "btn sm", wrapClassName, menuClassName, disabled }: MenuButtonProps) {
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -48,7 +50,7 @@ export function MenuButton({ label, children, entries, onPick, searchable, place
   };
   useOutsideClose(wrap, open, () => setOpen(false));
   return (
-    <span ref={wrap} style={{ position: "relative", display: "inline-block" }}>
+    <span ref={wrap} className={wrapClassName} style={{ position: "relative", display: wrapClassName === undefined ? "inline-block" : undefined }}>
       <button ref={button} type="button" className={className} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} disabled={disabled} onClick={() => setOpen((o) => !o)}>
         {children}
       </button>

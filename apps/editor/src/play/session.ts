@@ -13,6 +13,7 @@ import type { Editor } from "../app/editor";
 import type { CommandId } from "../app/shortcuts";
 import type { Change } from "../commands/stack";
 import type { Doc } from "../model/doc";
+import { astIndexOf, type TransitionSig } from "../animate/machine-live";
 import { announce } from "../theme/announce";
 import { planSetValue } from "../panels/data-model";
 import { findViewModel } from "../model/tree";
@@ -209,6 +210,7 @@ export class PlaySession {
         next.set(m.machine, m.state);
         this.machines.value = next;
         this.editor.stats.value = { ...this.editor.stats.peek(), state: [...next].map(([a, b]) => `${a}: ${b}`).join(", ") };
+        this.reportToGraph(m.machine, m.state, m.transition ?? null);
         announce(`${m.machine}: ${m.state}`);
         break;
       }
@@ -299,7 +301,16 @@ export class PlaySession {
     }
     this.hasChanges.value = false;
     this.machines.value = new Map();
+    this.editor.animate.live.value = new Map();
     this.editor.stats.value = { ...this.editor.stats.peek(), state: "" };
     this.state.value = "stopped";
   }
-}
+
+  /** Tells the animate dock's graph which state a machine is in and the transition that got it there. */
+  private reportToGraph(machine: string, state: string, sig: TransitionSig | null): void {
+    const decl = this.editor.doc.peek()?.file.peek().decls.find((d) => d.kind === "machine" && d.name === machine);
+    const transition = decl !== undefined && decl.kind === "machine" ? astIndexOf(decl, sig) : -1;
+    const next = new Map(this.editor.animate.live.peek());
+    next.set(machine, { state, transition });
+    this.editor.animate.live.value = next;
+  }}

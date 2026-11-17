@@ -7,7 +7,8 @@
  * Operations that rewrite references across the file (renames) have `restoreFile` as their inverse, which puts the
  * previous AST back exactly.
  */
-import { ZERO_SPAN, valuesEqual, type ArtboardNode, type ComponentFieldNode, type ComponentNode, type DeclNode, type Expr, type FileNode, type PhysicsNode, type SceneNode, type SchemaRegistry, type Value, type ViewModelPropNode } from "@griddle/lang";
+import { ZERO_SPAN, valuesEqual, type ArtboardNode, type ComponentFieldNode, type ComponentNode, type DeclNode, type Expr, type FileNode, type MachineNode, type PhysicsNode, type SceneNode, type SchemaRegistry, type TimelineNode, type Value, type ViewModelPropNode } from "@griddle/lang";
+import type { KeyRef } from "../animate/timeline-model";
 import { renameNodeId, renameViewModelProp } from "./refs";
 import {
   componentAt,
@@ -60,7 +61,33 @@ export type Op =
   | { t: "removeVmProp"; vm: string; index: number }
   | { t: "replaceVmProp"; vm: string; index: number; prop: ViewModelPropNode }
   | { t: "renameVmProp"; vm: string; from: string; to: string }
+  /** Timeline edits (spec `editor-animate`). They address the timeline by name and are applied by `animate/timeline-model.ts`. */
+  | { t: "addTrack"; timeline: string; node: string; prop: string }
+  | { t: "removeTrack"; timeline: string; node: string; prop: string }
+  | { t: "setKey"; timeline: string; node: string; prop: string; frame: number; value: Value }
+  | { t: "moveKeys"; timeline: string; refs: readonly KeyRef[]; delta: number; copy?: boolean }
+  | { t: "deleteKeys"; timeline: string; refs: readonly KeyRef[] }
+  | { t: "setTimelineProps"; timeline: string; frames?: number; fps?: number; loop?: boolean }
+  /** Puts a whole timeline or machine back (the inverse of the edits above, and the way the machine graph edits). `name` is the one it replaces. */
+  | { t: "replaceTimeline"; name: string; value: TimelineNode }
+  | { t: "replaceMachine"; name: string; value: MachineNode }
   | { t: "restoreFile"; file: FileNode };
+
+/**
+ * Operations whose code lives in a lazily loaded editor. The animate dock registers the timeline operations when it loads, so the
+ * editor's first load does not carry them; an operation nobody registered does not apply.
+ */
+const EXTENSIONS = new Map<Op["t"], (file: FileNode, op: Op, ctx: OpContext) => OpResult | null>();
+
+/**
+ * Registers the handlers of operations defined outside this file. Called once by the module that defines them.
+ *
+ * @example
+ * registerOps({ setKey: (file, op) => ... });
+ */
+export function registerOps(handlers: { [K in Op["t"]]?: (file: FileNode, op: Extract<Op, { t: K }>, ctx: OpContext) => OpResult | null }): void {
+  for (const [k, h] of Object.entries(handlers)) EXTENSIONS.set(k as Op["t"], h as (file: FileNode, op: Op, ctx: OpContext) => OpResult | null);
+}
 
 /** What an operation needs besides the file: the component schemas, to know which fields reference nodes. */
 export interface OpContext {
@@ -289,8 +316,24 @@ export function applyOp(file: FileNode, op: Op, ctx: OpContext = { registry: EMP
     }
     case "restoreFile":
       return op.file === file ? null : { file: op.file, inverse: { t: "restoreFile", file } };
+    case "addTrack":
+    case "removeTrack":
+    case "setKey":
+    case "moveKeys":
+    case "deleteKeys":
+    case "setTimelineProps":
+    case "replaceTimeline":
+      // Defined by the animate dock (`animate/timeline-ops.ts`), which registers them when its code loads. Only that code makes them.
+      return EXTENSIONS.get(op.t)?.(file, op, ctx) ?? null;
+    case "replaceMachine": {
+      const at = file.decls.findIndex((d) => d.kind === "machine" && d.name === op.name);
+      const old = file.decls[at];
+      if (old === undefined || old.kind !== "machine" || old === op.value) return null;
+      return { file: withDecl(file, at, op.value), inverse: { t: "replaceMachine", name: op.value.name, value: old } };
+    }
   }
 }
+
 
 function indexOfChild(roots: readonly SceneNode[], parent: string | null, id: string): number {
   const list = parent === null ? roots : (findIn(roots, parent)?.children ?? []);

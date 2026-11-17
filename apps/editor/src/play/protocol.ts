@@ -9,6 +9,8 @@
  * ```
  * Messages from the frame are batched once per animation frame.
  */
+import type { TransitionSig } from "../animate/machine-live";
+import { isSig } from "../animate/machine-live";
 import type { LivePatch } from "../stage/patches";
 
 /** A view model value. */
@@ -40,7 +42,7 @@ export type ToFrame =
 export type FromFrame =
   | { t: "ready" }
   | { t: "loaded"; id: number; ok: boolean; diagnostics: WireDiagnostic[]; entities: number }
-  | { t: "state"; machine: string; state: string }
+  | { t: "state"; machine: string; state: string; transition?: TransitionSig }
   | { t: "data"; changes: [string, DataValue][] }
   | { t: "diag"; d: WireDiagnostic }
   | { t: "stats"; ms: number; ents: number }
@@ -148,7 +150,8 @@ export function parseFromFrame(x: unknown): FromFrame | null {
         : null;
     }
     case "state":
-      return isStr(own(x, "machine")) && isStr(own(x, "state")) ? { t: "state", machine: own(x, "machine") as string, state: own(x, "state") as string } : null;
+      if (!isStr(own(x, "machine")) || !isStr(own(x, "state"))) return null;
+      return { t: "state", machine: own(x, "machine") as string, state: own(x, "state") as string, ...(isSig(own(x, "transition")) ? { transition: own(x, "transition") as TransitionSig } : {}) };
     case "data": {
       const c = own(x, "changes");
       if (!Array.isArray(c)) return null;

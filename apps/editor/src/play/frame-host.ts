@@ -7,6 +7,7 @@
 import type { Scene } from "@griddle/core";
 import type { Diagnostic } from "@griddle/lang";
 import type { MountOptions, MountResult, Player } from "@griddle/runtime";
+import { sigOf } from "../animate/machine-live";
 import { applyPatches } from "../stage/patches";
 import { parseToFrame, type DataValue, type FromFrame, type ToFrame, type WireDiagnostic } from "./protocol";
 import { evaluateModule } from "./script-build";
@@ -169,7 +170,12 @@ export class FrameHost {
     }
     const p = result.player;
     this.player = p;
-    p.on("state", ({ machine, state }) => send({ t: "state", machine, state }));
+    p.on("state", ({ machine, state }) => {
+      // Which transition took the machine there, so the editor's graph can show it.
+      const runner = p.scene.machines.find((r) => r.machine.name === machine);
+      const transition = runner === undefined ? null : sigOf(runner.machine, runner.machine.lastTransition);
+      send({ t: "state", machine, state, ...(transition !== null ? { transition } : {}) });
+    });
     p.on("diagnostic", (d) => send({ t: "diag", d: { severity: d.severity === "error" ? "error" : d.severity === "warning" ? "warning" : "info", code: d.code, message: d.message, ...(d.nodeId !== undefined ? { where: d.nodeId } : {}) } }));
     let entities = 0;
     for (const n of p.scene.nodes) if (n !== null) entities++;
