@@ -39,6 +39,6 @@ player.settings;                       // a11y + game settings (a11y-runtime spe
 2. It SHALL be SSR-safe: it renders an empty sized container on the server and mounts on the client.
 
 ### R6: Performance & compatibility
-1. Core runtime ≤ 25 kB min+gz (size check in CI).
+1. Runtime entry (core, render, player) ≤ 40 kB min+gz and the lazy a11y layer ≤ 12 kB (size check in CI). Raised from 25 kB by owner decision on 2026-11-17.
 2. Must pass the cross-browser suite (Chromium, Firefox, WebKit, forced Canvas2D).
 3. Must work inside sandboxed iframes and without COOP/COEP.

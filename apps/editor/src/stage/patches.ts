@@ -6,7 +6,7 @@
  */
 import type { Scene } from "@griddle/core";
 import type { FileNode, SchemaRegistry, Value } from "@griddle/lang";
-import type { Op } from "../model/ops";
+import type { Op, PixelChange } from "../model/ops";
 import { componentAt } from "../model/tree";
 
 /** One in-place change of the scene. */
@@ -15,7 +15,11 @@ export type LivePatch =
   | { k: "size"; id: string; w: number; h: number }
   | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite"; value: string }
   | { k: "field"; id: string; type: string; key: string; value: Value }
-  | { k: "vm"; vm: string; prop: string; value: number | string | boolean };
+  | { k: "vm"; vm: string; prop: string; value: number | string | boolean }
+  | { k: "pixels"; sprite: string; frame: number; changes: readonly PixelChange[] };
+
+/** Writes changed texels of a sprite frame into the live atlas (`StageHost.paintPixels`). Returns false when the sprite or frame is not in the scene. */
+export type PixelPatcher = (sprite: string, frame: number, changes: readonly PixelChange[]) => boolean;
 
 /** What decides whether an operation can be patched. */
 export interface PatchContext {
@@ -66,6 +70,10 @@ export function patchesFor(ops: readonly Op[], ctx: PatchContext): LivePatch[] |
         out.push({ k: "vm", vm: op.vm, prop: op.prop.name, value: v.v });
         break;
       }
+      case "paintPixels":
+        // Texels of the shared atlas: every instance of the sprite, on every artboard, changes with it.
+        out.push({ k: "pixels", sprite: op.sprite, frame: op.frame, changes: op.changes });
+        break;
       default:
         return null;
     }
@@ -75,9 +83,9 @@ export function patchesFor(ops: readonly Op[], ctx: PatchContext): LivePatch[] |
 
 /**
  * Applies patches to a scene. Returns false when a target is missing (the scene is out of step with the document), so the
- * caller rebuilds. Field edits take effect with `scene.refresh()`.
+ * caller rebuilds. Field edits take effect with `scene.refresh()`. Pixel patches go through `pixels` (the atlas is not part of the scene).
  */
-export function applyPatches(scene: Scene, patches: readonly LivePatch[]): boolean {
+export function applyPatches(scene: Scene, patches: readonly LivePatch[], pixels?: PixelPatcher): boolean {
   let ok = true;
   for (const p of patches) {
     switch (p.k) {
@@ -115,6 +123,10 @@ export function applyPatches(scene: Scene, patches: readonly LivePatch[]): boole
       case "vm": {
         const vm = scene.viewModels.get(p.vm);
         if (vm === undefined || !vm.set(p.prop, p.value)) ok = false;
+        break;
+      }
+      case "pixels": {
+        if (pixels === undefined || !pixels(p.sprite, p.frame, p.changes)) ok = false;
         break;
       }
     }

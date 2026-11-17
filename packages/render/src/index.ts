@@ -29,6 +29,8 @@ export { backingSize, computeLayout, integerScale } from "./layout";
 export type { Layout } from "./layout";
 export { MAX_PIECES, NineSliceCache, PIECE_STRIDE, expandNineSlice } from "./nine-slice";
 export type { CachedSlice, NineSliceRule } from "./nine-slice";
+export { frameOf, mapAxis, paintTarget, stretchAxis } from "./paint-map";
+export type { PaintSurface, PaintTarget } from "./paint-map";
 export { DitherVignettePass, OutlinePass, PaletteLockPass, ScanlinesPass, getPostPass, postPassNames, registerPostPass } from "./post";
 export { TRANSPARENT, alpha, blue, green, luma, normalizeColor, packRGBA, parseColor, red } from "./color";
 export { BitmapFont } from "./font";

@@ -4,13 +4,24 @@
  * it is ready, so the picture never goes blank; edits that can be patched in place are applied to the live scene instead.
  */
 import { NodeRects } from "@griddle/a11y";
+import { NF } from "@griddle/core";
 import { print, type Diagnostic, type FileNode } from "@griddle/lang";
-import { tryMount, type MountOptions, type MountResult, type Player } from "@griddle/runtime";
+import { createBackend, frameOf, paintTarget, type BackendChoice, type PaintSurface } from "@griddle/render";
+import { tryMount, type BackendHooks, type MountOptions, type MountResult, type Player } from "@griddle/runtime";
 import { presetFor } from "../inspector/node-props";
+import type { PixelChange } from "../model/ops";
+import type { VisionBackend } from "../paint/colorblind";
+import type { VisionMode } from "../paint/vision";
 import { walk, findOwner, rootsOf } from "../model/tree";
+import { CharIndex } from "../paint/pixels";
+import type { PaintAsset } from "../paint/paint-state";
+import type { AtlasSink } from "../paint/stroke";
 import { applyPatches, type LivePatch } from "./patches";
 import { PREVIEW_ROOT, type StageSource } from "./stage-file";
 import type { Box, Rect } from "./tools";
+
+/** A node the renderer draws: visible and active. */
+const SHOWN = NF.visible | NF.activeInHierarchy;
 
 /** What the stage host needs from the page. Tests replace it with fakes. */
 export interface StageDeps {
@@ -50,11 +61,16 @@ export class StageHost {
   private generation = 0;
   private readonly scratch = new Int32Array(4);
   private disposed = false;
+  private charIndexes = new Map<number, CharIndex>();
+  private vision: VisionMode = "none";
+  private visionBackend: VisionBackend | null = null;
 
   /** Diagnostics of the last mount. */
   diagnostics: readonly Diagnostic[] = [];
   /** Called after a new player replaced the old one (the overlay then re-reads node rectangles). */
   onSwap: (() => void) | null = null;
+  /** Called when a mode is chosen on a stage whose backend has no preview wrapper yet: a rebuild installs it. */
+  onVisionRebuild: (() => void) | null = null;
   /** Called after every draw with the frame's numbers. */
   onFrame: ((r: StageReport) => void) | null = null;
 
@@ -80,7 +96,18 @@ export class StageHost {
     this.deps.attach(surface);
     const mount = this.deps.mount ?? ((t: HTMLElement, i: string, o: MountOptions) => tryMount(t, i, o));
     const text = print(src.file);
-    const r = await mount(surface, text, { autoplay: false, a11y: false, input: false, fit: "integer", dev: true, artboard: src.artboard, ...this.deps.mountOptions });
+    // The colorblind preview wraps whatever backend the player asks for (the page's, or a test's fake). Its code loads only when a mode is on.
+    const sim = this.vision === "none" ? null : await import("../paint/colorblind");
+    const given = this.deps.mountOptions?.host;
+    const make = given?.createBackend ?? ((canvas: HTMLCanvasElement, choice: BackendChoice, hooks: BackendHooks) => createBackend(canvas, { backend: choice, ...hooks }));
+    const host = {
+      ...given,
+      createBackend: (canvas: HTMLCanvasElement, choice: BackendChoice, hooks: BackendHooks) => {
+        const inner = make(canvas, choice, hooks);
+        return sim === null ? inner : new sim.VisionBackend(inner, this.vision);
+      },
+    };
+    const r = await mount(surface, text, { autoplay: false, a11y: false, input: false, fit: "integer", dev: true, artboard: src.artboard, ...this.deps.mountOptions, host });
     if (this.disposed || gen !== this.generation) {
       if (r.ok) r.player.destroy();
       this.deps.detach(surface);
@@ -96,6 +123,8 @@ export class StageHost {
     this.current = r.player;
     this.surface = surface;
     this.source = src;
+    this.visionBackend = sim !== null && r.player.backend instanceof sim.VisionBackend ? r.player.backend : null;
+    this.charIndexes = new Map();
     this.rects = new NodeRects(r.player.scene, r.player.assets);
     old?.destroy();
     if (oldSurface !== null) this.deps.detach(oldSurface);
@@ -105,12 +134,22 @@ export class StageHost {
     return true;
   }
 
+  /** Previews a color vision deficiency (or `none`) on the stage: the backend runs one more post pass before the upscale. Never saved. */
+  setVision(mode: VisionMode): void {
+    if (mode === this.vision) return;
+    this.vision = mode;
+    if (this.visionBackend !== null) {
+      this.visionBackend.mode = mode;
+      this.redraw();
+    } else if (mode !== "none") this.onVisionRebuild?.();
+  }
+
   /** Applies patches to the live scene and redraws. Returns false when the scene must be rebuilt instead. */
   apply(patches: readonly LivePatch[]): boolean {
     const p = this.current;
     if (p === null) return false;
     if (patches.length === 0) return true;
-    if (!applyPatches(p.scene, patches)) return false;
+    if (!applyPatches(p.scene, patches, (sprite, frame, changes) => this.paintPixels(sprite, frame, changes))) return false;
     this.redraw();
     return true;
   }
@@ -165,6 +204,133 @@ export class StageHost {
       if (r !== null) out.push({ id: n.id, ...r });
     });
     return out;
+  }
+
+  // ------------------------------------------------------------------ painting
+
+  /**
+   * What the node `id` draws right now, as the paint mapping needs it: the sprite it shows at this moment (a state machine may
+   * have swapped it), the frame, and where it is drawn. `null` for nodes that are not paintable (rect, text, group, camera), nodes
+   * that are hidden, and sprites that are not in the assets.
+   */
+  surfaceOf(id: string): PaintSurface | null {
+    const p = this.current;
+    if (p === null || this.rects === null) return null;
+    const scene = p.scene;
+    const n = scene.find(id);
+    if (n === null || (n.type !== "sprite" && n.type !== "nineslice" && n.type !== "progress")) return null;
+    for (let a: typeof n | null = n; a !== null && a !== scene.root; a = a.parent) {
+      if ((scene.flags[a.slot]! & SHOWN) !== SHOWN || a.pooled) return null;
+    }
+    const sprite = p.assets.sprite(n.sprite);
+    if (sprite === undefined || !this.rects.rectOf(n, this.scratch)) return null;
+    const x = this.scratch[0]!;
+    const y = this.scratch[1]!;
+    const w = this.scratch[2]!;
+    const h = this.scratch[3]!;
+    const base = { sprite: sprite.name, frameCount: sprite.frameCount, srcW: sprite.w, srcH: sprite.h, x, y, w, h };
+    if (n.type === "sprite") return { ...base, kind: "sprite", frame: n.frame, rule: null };
+    if (n.type === "nineslice") return { ...base, kind: "nineslice", frame: n.frame, rule: p.assets.nineSlices.get(n.sprite) ?? null };
+    // A progress fill draws the first frame over the filled part of its track.
+    return { ...base, kind: "progress", frame: 0, w: Math.round(w * n.value), rule: null };
+  }
+
+  /**
+   * The asset a node shows, for the source editor: its sprite (as displayed now, so a state machine's `fill_low` counts), frame and
+   * size. `null` for nodes that are not paintable. No visibility or layout needed: a hidden node's asset can still be painted.
+   */
+  assetOf(id: string): PaintAsset | null {
+    const p = this.current;
+    const n = p?.scene.find(id) ?? null;
+    if (p === null || n === null || (n.type !== "sprite" && n.type !== "nineslice" && n.type !== "progress")) return null;
+    const s = p.assets.sprite(n.sprite);
+    if (s === undefined) return null;
+    return {
+      node: id,
+      kind: n.type,
+      sprite: s.name,
+      frame: n.type === "progress" ? 0 : frameOf(n.frame, s.frameCount),
+      frameCount: s.frameCount,
+      w: s.w,
+      h: s.h,
+      rule: n.type === "nineslice" ? (p.assets.nineSlices.get(n.sprite) ?? null) : null,
+    };
+  }
+
+  /** The paintable nodes under an artboard pixel, topmost first, with the texel each one shows there. */
+  paintHitsAt(ax: number, ay: number): { id: string; surface: PaintSurface }[] {
+    const out: { id: string; surface: PaintSurface }[] = [];
+    const boxes = this.boxes();
+    for (let i = boxes.length - 1; i >= 0; i--) {
+      const b = boxes[i]!;
+      if (ax < b.x || ay < b.y || ax >= b.x + b.w || ay >= b.y + b.h) continue;
+      const surface = this.surfaceOf(b.id);
+      if (surface !== null && paintTarget(surface, ax, ay) !== null) out.push({ id: b.id, surface });
+    }
+    return out;
+  }
+
+  /** Character to atlas index for the palette a sprite draws with, or `null` when the sprite is not in the assets. */
+  charIndexOf(sprite: string): CharIndex | null {
+    const p = this.current;
+    const s = p?.assets.sprite(sprite);
+    if (p === null || s === undefined) return null;
+    let c = this.charIndexes.get(s.slot);
+    if (c === undefined) {
+      const pal = p.assets.palettes[s.slot];
+      if (pal === undefined) return null;
+      c = new CharIndex(pal);
+      this.charIndexes.set(s.slot, c);
+    }
+    return c;
+  }
+
+  /** Where a stroke on a sprite frame is written on screen: one atlas patch per flush, then the caller redraws. */
+  atlasSinkOf(sprite: string, frame: number): AtlasSink | null {
+    const p = this.current;
+    const s = p?.assets.sprite(sprite);
+    if (p === null || s === undefined || frame < 0 || frame >= s.frameCount) return null;
+    const ox = s.frames[frame * 2]!;
+    const oy = s.frames[frame * 2 + 1]!;
+    const backend = p.backend;
+    return { patch: (x, y, w, h, data) => backend.patchAtlas(ox + x, oy + y, w, h, data) };
+  }
+
+  /**
+   * Writes the texels of a document change (a committed stroke, an undo or a redo) into the live atlas as one patch. The texels
+   * that did not change are read back from the atlas copy, so the block can be one `texSubImage2D`. Returns false when the sprite
+   * or frame is not in the scene.
+   */
+  paintPixels(sprite: string, frame: number, changes: readonly PixelChange[]): boolean {
+    const p = this.current;
+    const s = p?.assets.sprite(sprite);
+    const index = this.charIndexOf(sprite);
+    if (p === null || s === undefined || index === null || frame < 0 || frame >= s.frameCount) return false;
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -1;
+    let y1 = -1;
+    for (const c of changes) {
+      if (c.x < 0 || c.y < 0 || c.x >= s.w || c.y >= s.h) continue;
+      if (c.x < x0) x0 = c.x;
+      if (c.y < y0) y0 = c.y;
+      if (c.x > x1) x1 = c.x;
+      if (c.y > y1) y1 = c.y;
+    }
+    if (x1 < x0) return true;
+    const w = x1 - x0 + 1;
+    const h = y1 - y0 + 1;
+    const ox = s.frames[frame * 2]! + x0;
+    const oy = s.frames[frame * 2 + 1]! + y0;
+    const atlas = p.assets.atlas;
+    const block = new Uint8Array(w * h);
+    for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) block[r * w + c] = atlas.get(ox + c, oy + r);
+    for (const c of changes) {
+      if (c.x < 0 || c.y < 0 || c.x >= s.w || c.y >= s.h) continue;
+      block[(c.y - y0) * w + (c.x - x0)] = index.of(c.ch.charCodeAt(0));
+    }
+    p.backend.patchAtlas(ox, oy, w, h, block);
+    return true;
   }
 
   /** Maps an id on the stage to an id in the document: the prefab preview's root stands for the prefab itself. */

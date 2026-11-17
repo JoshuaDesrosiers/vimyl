@@ -14,6 +14,8 @@ import type { Change } from "../commands/stack";
 import type { Doc } from "../model/doc";
 import { selKey, type SelItem } from "../model/selection";
 import { findIn, findOwner, rootsOf } from "../model/tree";
+import type { PaintKey, PaintKeys } from "../paint/keys";
+import type { PaintController, PaintHost } from "../paint/paint-controller";
 import { announce } from "../theme/announce";
 import { colliderShapes, type OverlayModel } from "./overlay";
 import { patchesFor } from "./patches";
@@ -30,6 +32,8 @@ export interface StagePointer {
   button: number;
   shift: boolean;
   ctrl: boolean;
+  /** Alt was held (copies when moving selected pixels). */
+  alt?: boolean;
 }
 
 type Drag =
@@ -64,6 +68,10 @@ export class StageController {
   private pending = false;
   private inflight: Promise<boolean> | null = null;
   private offDoc: (() => void) | null = null;
+  /** Painting: strokes, the pixel selection and the keyboard cursor. It loads the first time a paint tool is chosen (`loadPaint`). */
+  paint: PaintController | null = null;
+  private paintKeys: PaintKeys | null = null;
+  private paintLoading: Promise<void> | null = null;
 
   constructor(
     private readonly editor: Editor,
@@ -72,6 +80,47 @@ export class StageController {
     this.host = this.makeHost();
   }
 
+  /**
+   * Loads the painting code (the controller, the gestures, the keyboard painter) and makes the paint controller. It is not in the
+   * editor's first load: choosing a paint tool starts it, and it is cheap after that. Resolves when painting is ready.
+   */
+  loadPaint(): Promise<void> {
+    this.paintLoading ??= import("../paint/paint-core").then((m) => {
+      // The host can be replaced when the controller restarts, so the paint controller reads `this.host` on every call.
+      const paintHost: PaintHost = {
+        hitsAt: (ax, ay) => this.host.paintHitsAt(ax, ay),
+        charIndexOf: (sprite) => this.host.charIndexOf(sprite),
+        sinkOf: (sprite, frame) => this.host.atlasSinkOf(sprite, frame),
+        redraw: () => this.host.redraw(),
+        select: (id) => {
+          const item = this.itemFor(id);
+          const sel = this.editor.project.peek().selection;
+          if (item !== null && !(sel.items.peek().length === 1 && sel.has(item))) sel.set([item]);
+        },
+      };
+      const paint = new m.PaintController(this.editor, paintHost, this.deps.schedule);
+      this.paintKeys = new m.PaintKeys(paint, {
+        cursor: this.editor.paint.cursor,
+        size: () => this.model.artboard.peek(),
+        start: () => {
+          const ids = this.selectedIds();
+          const r = ids.length === 1 ? this.host.rectOf(ids[0]!) : null;
+          const a = this.model.artboard.peek();
+          return r !== null ? { x: r.x + (r.w >> 1), y: r.y + (r.h >> 1) } : { x: a.w >> 1, y: a.h >> 1 };
+        },
+        source: (p) => paint.sourceAt(p),
+        enabled: () => this.editor.play.state.peek() === "stopped",
+      });
+      this.paint = paint;
+      this.bump();
+    });
+    return this.paintLoading;
+  }
+
+  /** True while a paint tool is the active tool (the stage is then for pixels, not nodes), loaded or not. */
+  private get painting(): boolean {
+    return this.editor.tool.peek() !== "select";
+  }
   private stopped = false;
 
   private makeHost(): StageHost {
@@ -80,9 +129,11 @@ export class StageController {
       this.editor.stats.value = { ...this.editor.stats.peek(), ms: r.ms, entities: r.entities, backend: r.backend, scale: r.scale };
       this.bump();
     };
+    host.onVisionRebuild = () => this.rebuildLater();
     host.onSwap = () => {
       const s = host.size();
       this.model.setArtboard(s.w, s.h);
+      this.refreshAsset();
       this.bump();
     };
     return host;
@@ -127,8 +178,14 @@ export class StageController {
       const p = this.editor.preset.value;
       this.host.applyPreset(p);
     });
+    const offVision = effect(() => {
+      this.host.setVision(this.model.vision.value);
+    });
     const offSel = effect(() => {
       void this.editor.project.value.selection.items.value;
+      // A paint tool needs the painting code: load it now, so it is there when the pointer is.
+      if (this.editor.tool.value !== "select") void this.loadPaint();
+      this.refreshAsset();
       this.bump();
     });
     return () => {
@@ -136,6 +193,7 @@ export class StageController {
       offFx();
       offDoc();
       offPreset();
+      offVision();
       offSel();
       this.offDoc?.();
       this.offDoc = null;
@@ -184,7 +242,10 @@ export class StageController {
     if (owner === null) return;
     const patches = patchesFor(c.ops, { owner, file: doc.file.peek(), registry: this.editor.project.peek().registry.peek() });
     if (patches === null || !this.host.apply(patches)) this.rebuildLater();
-    else this.bump();
+    else {
+      this.refreshAsset();
+      this.bump();
+    }
   }
 
   // ------------------------------------------------------------------ commands
@@ -270,7 +331,12 @@ export class StageController {
       this.drag = { kind: "pan", startX: p.x, startY: p.y, panX: this.model.panX.peek(), panY: this.model.panY.peek() };
       return;
     }
-    if (p.button !== 0 || playing) return;
+    if (p.button !== 0 && !(p.button === 2 && this.painting)) return;
+    if (playing) return;
+    if (this.painting) {
+      this.paintDown(p);
+      return;
+    }
     const exact = cssToArtExact(this.view, p.x, p.y);
     const ht = this.handleTarget();
     if (ht !== null) {
@@ -304,6 +370,18 @@ export class StageController {
     const a = this.model.artboard.peek();
     const inside = art.x >= 0 && art.y >= 0 && art.x < a.w && art.y < a.h;
     this.editor.cursor.value = inside ? art : null;
+    if (this.painting && this.drag === null) {
+      // The pixel cursor follows the pointer; a running stroke gets every sample (the pointer's coalesced events come one by one).
+      if (inside) {
+        const c = this.editor.paint.cursor.peek();
+        if (c === null || c.x !== art.x || c.y !== art.y) {
+          this.editor.paint.cursor.value = art;
+          this.bump();
+        }
+      }
+      if (this.paint !== null && this.paint.running) this.paint.move([art]);
+      return;
+    }
     const d = this.drag;
     if (d === null) {
       const id = topmostAt(this.host.boxes(), art.x, art.y);
@@ -338,6 +416,7 @@ export class StageController {
   }
 
   pointerUp(): void {
+    if (this.paint !== null && this.paint.running) this.paint.end();
     const d = this.drag;
     this.drag = null;
     if (d === null || d.kind === "pan") return;
@@ -351,7 +430,36 @@ export class StageController {
 
   /** Whether a drag is in progress. */
   get dragging(): boolean {
-    return this.drag !== null;
+    return this.drag !== null || (this.paint !== null && this.paint.running);
+  }
+
+  /** A press with a paint tool: paints the topmost paintable node under the pointer (selecting it), or says there is nothing to paint. */
+  private paintDown(p: StagePointer): void {
+    const paint = this.paint;
+    // The painting code is still loading (a tool was chosen a moment ago): the press is not for nodes either, so it is dropped.
+    if (paint === null) return;
+    const art = cssToArt(this.view, p.x, p.y);
+    const src = paint.sourceAt(art);
+    if (src === null) {
+      if (this.editor.tool.peek() === "marquee") this.editor.paint.selection.value = null;
+      else announce("Nothing paintable here. Paint works on sprites, nine-slices and progress fills.");
+      return;
+    }
+    this.editor.paint.cursor.value = art;
+    paint.begin(src, art, { button: p.button, shift: p.shift, alt: p.alt === true });
+  }
+
+  /**
+   * Keys while a paint tool is active: arrows move the pixel cursor, Space paints, Enter confirms a selection. Returns true when the
+   * key was used (then the caller stops it, so Space does not also toggle play).
+   */
+  paintKeyDown(e: PaintKey): boolean {
+    return this.paintKeys !== null && this.paintKeys.keyDown(e);
+  }
+
+  /** Releasing Space ends the gesture it started. */
+  paintKeyUp(e: PaintKey): boolean {
+    return this.paintKeys !== null && this.paintKeys.keyUp(e);
   }
 
   /** Ctrl+wheel zoom around the pointer; returns true when the wheel was used for zooming. */
@@ -363,6 +471,7 @@ export class StageController {
 
   /** Arrow keys nudge the selection by one pixel (eight with Shift). Returns true when the key was used. */
   key(e: { key: string; shiftKey: boolean }): boolean {
+    if (this.painting) return false;
     const n = nudge(e.key, e.shiftKey);
     if (this.editor.play.state.peek() !== "stopped") return false;
     const doc = this.doc;
@@ -388,7 +497,39 @@ export class StageController {
     if (this.model.colliders.peek() && doc !== null && owner !== null) {
       colliders = colliderShapes(doc.file.peek(), owner, this.editor.project.peek().registry.peek(), (id) => this.host.rectOf(id));
     }
-    return { view, w: a.w, h: a.h, selection: this.selectedRects(), handlesFor: ht === null ? null : ht.rect, hover: this.hover.peek(), grid: this.model.grid.peek(), colliders, phase: this.phase.peek() };
+    return { view, w: a.w, h: a.h, selection: this.selectedRects(), handlesFor: ht === null ? null : ht.rect, hover: this.hover.peek(), grid: this.model.grid.peek(), colliders, phase: this.phase.peek(), pixel: this.pixelRect(), marquee: this.marqueeRect() };
+  }
+
+  /** The pixel under the pointer or the keyboard cursor, while a paint tool is active (and inside the artboard). */
+  private pixelRect(): Rect | null {
+    if (!this.painting || this.editor.play.state.peek() !== "stopped") return null;
+    const c = this.editor.paint.cursor.peek();
+    const a = this.model.artboard.peek();
+    return c === null || c.x < 0 || c.y < 0 || c.x >= a.w || c.y >= a.h ? null : { x: c.x, y: c.y, w: 1, h: 1 };
+  }
+
+  /**
+   * The pixel selection on the stage. Only a sprite is drawn 1:1, so only there does a rectangle of sprite pixels have a place on
+   * the artboard; for a nine-slice or a progress fill the source editor shows it.
+   */
+  private marqueeRect(): Rect | null {
+    const sel = this.editor.paint.selection.peek();
+    const asset = this.editor.paint.asset.peek();
+    if (sel === null || asset === null || asset.kind !== "sprite" || asset.sprite !== sel.sprite) return null;
+    const r = this.host.rectOf(asset.node);
+    return r === null ? null : { x: r.x + sel.rect.x, y: r.y + sel.rect.y, w: sel.rect.w, h: sel.rect.h };
+  }
+
+  /**
+   * Works out which asset the source editor shows: the sprite of the single selected node, as the stage displays it now (a state
+   * machine may have swapped a progress fill's sprite). Called when the selection, the tool, the scene or the document changes.
+   */
+  refreshAsset(): void {
+    const ids = this.selectedIds();
+    const next = ids.length === 1 ? this.host.assetOf(ids[0]!) : null;
+    const cur = this.editor.paint.asset.peek();
+    const same = cur === next || (cur !== null && next !== null && cur.node === next.node && cur.kind === next.kind && cur.sprite === next.sprite && cur.frame === next.frame && cur.frameCount === next.frameCount && cur.w === next.w && cur.h === next.h && cur.rule === next.rule);
+    if (!same) this.editor.paint.asset.value = next;
   }
 
   /** Advances the marching ants by one frame step. Call from a timer, never when the user prefers reduced motion. */

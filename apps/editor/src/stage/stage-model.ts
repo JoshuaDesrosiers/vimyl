@@ -3,6 +3,7 @@
  * artboard pixel. While the view is "fitted" it follows the stage size; zooming or panning by hand ends that until Fit.
  */
 import { batch, computed, signal, type ReadonlySignal } from "@preact/signals-react";
+import type { VisionMode } from "../paint/vision";
 import { boardCss, centerPan, clampZoom, fitZoom, panBy, stepZoom, zoomAround, zoomLabel, type View } from "./viewport";
 
 /**
@@ -27,6 +28,10 @@ export class StageModel {
   readonly artboard = signal({ w: 96, h: 64 });
   /** True while the view follows Fit. */
   readonly fitted = signal(true);
+  /** CSS pixels on the left of the stage that floating paint panels cover. Fit keeps the artboard out of them. */
+  readonly reserve = signal(0);
+  /** A color vision deficiency to preview, or `none`. An editor-only view: never saved, never exported. */
+  readonly vision = signal<VisionMode>("none");
 
   readonly view: ReadonlySignal<View> = computed(() => ({ zoom: this.zoom.value, panX: this.panX.value, panY: this.panY.value, dpr: this.viewport.value.dpr }));
   readonly label: ReadonlySignal<string> = computed(() => zoomLabel(this.zoom.value));
@@ -48,15 +53,35 @@ export class StageModel {
     if (this.fitted.peek()) this.fit();
   }
 
-  /** Fits the artboard in the stage at the largest whole zoom, centered. */
+  /**
+   * Sets how much of the stage's left side the floating paint panels cover (CSS pixels). A fitted view fits the rest; a view the
+   * user moved is pushed right, when the board still fits, so a panel never covers the artboard.
+   */
+  setReserve(left: number): void {
+    const r = Math.max(0, Math.round(left));
+    if (r === this.reserve.peek()) return;
+    this.reserve.value = r;
+    if (this.fitted.peek()) this.fit();
+    else this.keepClear();
+  }
+
+  private keepClear(): void {
+    const { w, dpr } = this.viewport.peek();
+    const r = Math.round(this.reserve.peek() * dpr);
+    const bw = this.artboard.peek().w * this.zoom.peek();
+    if (r > 0 && this.panX.peek() < r && r + bw <= w * dpr) this.panX.value = r;
+  }
+
+  /** Fits the artboard in the part of the stage the panels leave free, at the largest whole zoom, centered there. */
   fit(): void {
     const { w, h, dpr } = this.viewport.peek();
     const a = this.artboard.peek();
-    const z = fitZoom(w, h, a.w, a.h, dpr);
-    const c = centerPan(w, h, a.w, a.h, z, dpr);
+    const free = Math.max(0, w - this.reserve.peek());
+    const z = fitZoom(free, h, a.w, a.h, dpr);
+    const c = centerPan(free, h, a.w, a.h, z, dpr);
     batch(() => {
       this.zoom.value = z;
-      this.panX.value = c.panX;
+      this.panX.value = c.panX + Math.round(this.reserve.peek() * dpr);
       this.panY.value = c.panY;
       this.fitted.value = true;
     });

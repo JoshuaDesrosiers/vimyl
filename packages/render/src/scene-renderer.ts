@@ -20,6 +20,7 @@ import type { RenderAssets } from "./assets";
 import type { Backend, FrameTarget, PostPass } from "./backend";
 import { DrawList } from "./draw-list";
 import { NineSliceCache, type NineSliceRule } from "./nine-slice";
+import { frameOf } from "./paint-map";
 
 const SHOWN = NF.visible | NF.activeInHierarchy;
 /** The effects of a renderer without `@griddle/fx`: none. */
@@ -252,12 +253,4 @@ export class SceneRenderer {
       this.list.mask(tx + i * font.advance, ty, font.glyphW, font.glyphH, font.x + g * font.glyphW, font.y, slot, index);
     }
   }
-}
-
-/** `floor(frame)` wrapped into `0..count-1`. */
-function frameOf(frame: number, count: number): number {
-  if (count <= 1) return 0;
-  const f = Math.floor(frame);
-  if (!(f === f)) return 0;
-  return (((f % count) + count) % count) | 0;
 }

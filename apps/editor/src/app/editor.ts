@@ -4,10 +4,16 @@
  */
 import { computed, effect, signal, type ReadonlySignal } from "@preact/signals-react";
 import { Layout, type KeyValueStore, type Mode } from "../layout/layout";
+import type { Diagnostic } from "@griddle/lang";
+import { inlineImporter, type ImportRunner } from "../import/import-client";
+import type { ImportOptions } from "../import/types";
 import type { Doc } from "../model/doc";
 import type { Project } from "../model/project";
 import type { Session } from "../io/session";
 import type { ComponentClip } from "../inspector/multi";
+import { TOOL_LABELS, type PaintTool } from "../paint/tools";
+import { paintPaletteOf } from "../paint/palette-of";
+import { PaintState } from "../paint/paint-state";
 import type { StageController } from "../stage/stage-controller";
 import { PlaySession } from "../play/session";
 import { LiveData } from "./live-data";
@@ -47,8 +53,11 @@ export interface RuntimeStats {
   state: string;
 }
 
-/** The tools of the toolbar. Painting tools come with `editor-paint`. */
-export type Tool = "select";
+/** The tools of the toolbar: the select tool (nodes) and the paint tools (pixels). */
+export type Tool = "select" | PaintTool;
+
+/** The paint tool each tool command chooses. */
+const TOOL_OF_COMMAND = { toolPencil: "pencil", toolEraser: "eraser", toolFill: "fill", toolPicker: "picker", toolLine: "line", toolRect: "rect", toolMarquee: "marquee" } as const satisfies Record<string, PaintTool>;
 
 /**
  * The editor application state.
@@ -64,6 +73,8 @@ export class Editor {
   readonly project: ReadonlySignal<Project>;
   readonly doc: ReadonlySignal<Doc | null>;
   readonly tool = signal<Tool>("select");
+  /** Color, mirror, frame, cursor and selection of the paint tools. */
+  readonly paint = new PaintState();
   /** The stage controller, once the stage is on screen. */
   readonly stage = signal<StageController | null>(null);
   /** The Space key: pan with a drag, play with a tap. */
@@ -84,6 +95,12 @@ export class Editor {
   readonly collapsedSections = signal<ReadonlySet<string>>(new Set());
   /** Values copied from a component, ready to paste. */
   readonly clip = signal<ComponentClip | null>(null);
+  /** Runs imports of PNG and Aseprite files. A page gives it a worker (`browserImporter`); the default works on the calling thread. */
+  importer: ImportRunner = inlineImporter;
+  /** The problems and notes of the last import, shown under the Import button. */
+  readonly importNotes = signal<readonly Diagnostic[]>([]);
+  /** How the colors of an imported image become palette characters. */
+  readonly importPalette = signal<ImportOptions["palette"]>("auto");
   /** The Code mode tab: `null` is the `.grd` file, otherwise the path of a script. */
   readonly codeTab = signal<string | null>(null);
   /** Ids of the hierarchy nodes that are collapsed (everything else is expanded). */
@@ -126,6 +143,28 @@ export class Editor {
   openScript(path: string): void {
     this.codeTab.value = path.replace(/^\.\//, "");
     this.setMode("code");
+  }
+
+  /** Chooses a tool and says which. */
+  setTool(tool: Tool): void {
+    if (this.tool.peek() === tool) return;
+    this.tool.value = tool;
+    announce(`${tool === "select" ? "Select" : TOOL_LABELS[tool]} tool`);
+  }
+
+  /**
+   * Picks the paint color by number: 1 to 9 are the palette's opaque colors in order, 0 is the transparent one. Returns false
+   * when the palette has no such color.
+   */
+  pickColorNumber(n: number): boolean {
+    if (this.tool.peek() === "select") return false;
+    const pal = paintPaletteOf(this);
+    if (pal === null) return false;
+    const c = n === 0 ? pal.colors.find((x) => x.color === null) : pal.colors.filter((x) => x.color !== null)[n - 1];
+    if (c === undefined) return false;
+    this.paint.color.value = c.char;
+    announce(`Color ${c.char} ${c.color ?? "transparent"}`);
+    return true;
   }
 
   setMode(mode: Mode): void {
@@ -182,6 +221,30 @@ export class Editor {
         break;
       case "modeCode":
         this.setMode("code");
+        break;
+      case "toolSelect":
+        this.setTool("select");
+        break;
+      case "toolPencil":
+      case "toolEraser":
+      case "toolFill":
+      case "toolPicker":
+      case "toolLine":
+      case "toolRect":
+      case "toolMarquee":
+        this.setTool(TOOL_OF_COMMAND[cmd]);
+        break;
+      case "color0":
+      case "color1":
+      case "color2":
+      case "color3":
+      case "color4":
+      case "color5":
+      case "color6":
+      case "color7":
+      case "color8":
+      case "color9":
+        this.pickColorNumber(Number(cmd.slice(5)));
         break;
       default:
         for (const h of this.handlers.slice()) if (h(cmd)) return;

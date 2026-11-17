@@ -27,7 +27,8 @@ When building `apps/editor`, match the mockup's layout, tokens and behavior. Whe
 | `--acc-yellow` | `#f9e2af` | decorators (`@field`), behaviour category |
 | `--acc-blue` | `#8aadf4` | `bool` type |
 | `--muted` | `#7f849c` | comments, line numbers, idle pip |
-| `--d12/--d25/--d50` | dither SVG patterns | stage background, out-of-range frames, transparent swatches |
+| `--diag` | 1px diagonal parallel lines (`/`), 8px apart, white at 40% alpha, SVG pattern | **stage (under-canvas) background** |
+| `--d12/--d25/--d50` | dither SVG patterns | out-of-range timeline frames, transparent swatches (not the stage) |
 
 - Every accent passes ≥ 4.5:1 on `#000`. Re-check any new accent before adding it.
 - Accents never color borders, icons, the selection highlight or the artboard frame.
@@ -45,6 +46,11 @@ When building `apps/editor`, match the mockup's layout, tokens and behavior. Whe
 - **Selected list rows are inverted** (white background, black text). Active **tabs** use the `--tab` fill with an `--acc` underline.
 - Hover is a 1px dashed inset outline. Focus is a 1px dashed outline with a 2px offset. Never remove focus.
 
+## Toolbar & title bar fidelity
+- **Tool icons are pixel-art icons**, never letters. Use the 9×9 one-bit grids from `ICONS` in `design/mockup.html` (select, board, pencil, eraser, bucket, rect, text, nine, bone, camera, bind, script, play) and draw new ones in the same style for tools the mockup lacks (picker, line, marquee/select-pixels, mirror X, mirror Y, frame). Render them crisp (canvas or SVG with `shape-rendering: crispEdges`, integer scale 2), white on black, inverted when pressed, with the shortcut in the tooltip and an `aria-label`.
+- **Title bar:** every item (logo, File menu button, file tabs, saved state) is vertically centered in the 34px bar with consistent 14px horizontal padding; the File button is a proper title-bar button aligned with the tabs, not floating at the top edge.
+- Compare against `design/mockup.html` screenshots; layout, spacing and iconography should match closely.
+
 ## Layout
 ```
 title bar 34px   [logo][file tabs ................................................ saved]
@@ -54,7 +60,7 @@ status 26px      [pip run state · cursor · tool hint .............. frame ms �
 ```
 - No profile, avatar, invite or agent UI anywhere.
 - **Left:** Hierarchy (ARIA tree; icons + a component count + a bound bolt) → Data (view models; type names colored) → Scripts (component files, "used Nx") → Animations → Assets (prefabs first, palette, sprites, fonts).
-- **Center:** space bar (zoom, fit, toggles for grid, colliders and post-fx) → stage (dithered; artboard label; contextual palette and source editor when painting; floating Hit/Play) → dock in Animate mode (Timeline, State machine) → code view in Code mode (tabs: `hud.grd` live plus each script).
+- **Center:** space bar (zoom, fit, toggles for grid, colliders and post-fx) → stage (diagonal-line background `--diag`; artboard label; contextual palette and source editor when painting; floating Hit/Play) → dock in Animate mode (Timeline, State machine) → code view in Code mode (tabs: `hud.grd` live plus each script).
 - **Inspector:**
   - With nothing selected: Artboard, Palette preset, Physics world, Runtime stats.
   - With a node or prefab: header → Transform / type sections → Data binding → **Components**.

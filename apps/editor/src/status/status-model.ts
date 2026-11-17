@@ -5,6 +5,8 @@
 import type { ArtboardNode, Diagnostic, FileNode, SchemaRegistry } from "@griddle/lang";
 import { findOwner, rootsOf, walk } from "../model/tree";
 import type { Mode } from "../layout/layout";
+import type { Tool } from "../app/editor";
+import type { PaintTool } from "../paint/tools";
 import type { PlayState } from "../play/session";
 
 /** The run state in words: `stopped`, `loading the scene`, or `playing` with the machine states and the entity count. */
@@ -62,10 +64,22 @@ export function cursorLabel(c: { x: number; y: number } | null): string {
   return c === null ? "x -  y -" : `x ${c.x}  y ${c.y}`;
 }
 
+/** What each paint tool does, for the status bar. Every one says how to use it from the keyboard too. */
+export const PAINT_HINTS: Readonly<Record<PaintTool, string>> = {
+  pencil: "B pencil: paints the source asset in place, right-click erases, Shift+click draws a line, arrows move the pixel cursor, Space paints",
+  eraser: "E eraser: clears pixels of the source asset in place, arrows move the pixel cursor, Space erases",
+  fill: "G fill: fills the region of one color, right-click clears it, Space fills at the pixel cursor",
+  picker: "I picker: takes the color under the pointer, Space picks at the pixel cursor",
+  line: "L line: drag from one pixel to another, hold Space and press arrows for the keyboard",
+  rect: "R rectangle: drag for an outline, the FR toggle fills it, hold Space and press arrows for the keyboard",
+  marquee: "M select pixels: drag to select, drag inside to move (Alt copies), Space starts and Enter confirms, Ctrl+C X V copy, cut, paste",
+};
+
 /** What the current tool and mode let you do. */
-export function toolHint(mode: Mode, playing: boolean): string {
+export function toolHint(mode: Mode, playing: boolean, tool: Tool = "select"): string {
   if (playing) return "playing: Esc stops, edits apply live and are dropped on Stop unless you keep them";
   if (mode === "code") return "code view: source is read-only here";
   if (mode === "animate") return "animate: timelines and machines of the file";
+  if (tool !== "select") return PAINT_HINTS[tool];
   return "select: click to select, drag to move, Shift adds, arrows nudge, Ctrl+wheel zooms";
 }

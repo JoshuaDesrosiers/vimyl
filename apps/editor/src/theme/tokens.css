@@ -215,3 +215,19 @@ pre.src .n { color: var(--acc-orange); }
   .center { min-height: 520px; }
   .toolbar { flex-wrap: wrap; padding: 4px 8px; }
 }
+
+/* ---------- paint panels (editor-paint) ---------- */
+.paint-dock { position: absolute; left: 12px; top: 34px; width: 216px; display: grid; gap: 10px; z-index: 5; max-height: calc(100% - 46px); overflow: auto; padding: 0 4px 4px 0; }
+.ctx-palette, .asset-ed { background: var(--bk); border: 1px solid var(--wh); box-shadow: 3px 3px 0 var(--wh); padding: 6px; }
+.ctx-palette { display: grid; gap: 6px; }
+.ctx-swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+.psw { width: 24px; height: 24px; border: 1px solid var(--wh); padding: 0; cursor: pointer; display: inline-grid; place-items: center; font: 19px/1 var(--font-ui); flex: none; }
+.psw[aria-pressed="true"] { outline: 2px solid var(--wh); outline-offset: 1px; }
+.psw.clear { background: var(--bk) var(--d50); background-size: 2px 2px; color: var(--wh); }
+.ctx-row { display: flex; gap: 4px; align-items: center; }
+.ctx-row select { min-width: 0; }
+.asset-ed { display: grid; gap: 6px; justify-items: start; }
+.asset-ed .ae-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.asset-ed canvas { cursor: crosshair; }
+.asset-ed .ae-f { display: flex; gap: 4px; flex-wrap: wrap; }
+.asset-ed .ae-f .btn[aria-pressed="true"] { background: var(--wh); color: var(--bk); }

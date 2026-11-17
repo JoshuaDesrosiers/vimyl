@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { newScriptComponent } from "../app/actions";
 import { useEditor } from "../app/context";
+import { ImportControls } from "../import/ImportControls";
 import { useComputedValue, useSignalValue } from "../theme/use-signal";
 import { animRows, assetRows, scriptRows } from "./lists";
 
@@ -92,6 +93,7 @@ export function AssetsPanel() {
         Assets <span className="meta">{rows.length}</span>
       </summary>
       <div className="sec-body">
+        <ImportControls />
         <ul role="list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {sorted.map((r) => {
             const editable = r.kind === "prefab";

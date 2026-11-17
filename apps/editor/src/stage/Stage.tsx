@@ -1,7 +1,9 @@
 ﻿import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
 import { useEditor } from "../app/context";
+import { TOOL_LABELS } from "../paint/tools";
 import { useSignalValue } from "../theme/use-signal";
 import { paintOverlay } from "./overlay";
+import { pointerSamples, type CoalescingEvent } from "./pointer-samples";
 import { StageController, type ControllerDeps, type StagePointer } from "./stage-controller";
 
 /** What a test may replace in how the stage mounts the runtime. */
@@ -85,6 +87,9 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
   const problem = useSignalValue(stage.problem);
   const owner = useSignalValue(project.activeOwner);
   const preset = useSignalValue(editor.preset);
+  const tool = useSignalValue(editor.tool);
+  const pixelCursor = useSignalValue(editor.paint.cursor);
+  const pixelSelection = useSignalValue(editor.paint.selection);
 
   // Paint the overlay whenever anything it shows changed.
   useEffect(() => {
@@ -92,7 +97,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
     const ctx = c?.getContext("2d");
     if (c === null || c === undefined || ctx === null || ctx === undefined) return;
     paintOverlay(ctx, stage.overlayModel());
-  }, [stage, tick, view, art, grid, colliders, selection, preset]);
+  }, [stage, tick, view, art, grid, colliders, selection, preset, tool, pixelCursor, pixelSelection]);
 
   // Marching ants: frame-stepped, and still when the user prefers reduced motion.
   useEffect(() => {
@@ -105,7 +110,12 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
     const r = viewRef.current!.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
-  const pointer = (e: PointerEvent): StagePointer => ({ ...local(e), button: e.button, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey });
+  const pointer = (e: PointerEvent): StagePointer => ({ ...local(e), button: e.button, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
+  // A fast stroke arrives as several pointer samples per event; each one extends the stroke so no pixel between them is skipped.
+  const onMove = (e: PointerEvent<HTMLDivElement>) => {
+    const r = viewRef.current!.getBoundingClientRect();
+    for (const c of pointerSamples(e.nativeEvent as CoalescingEvent)) stage.pointerMove({ x: c.clientX - r.left, y: c.clientY - r.top, button: e.button, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey });
+  };
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     viewRef.current?.focus();
@@ -117,10 +127,24 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
     if (stage.wheel({ ...local(e), button: 0, shift: false, ctrl: true }, e.deltaY, e.ctrlKey || e.metaKey)) e.preventDefault();
   };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    // With a paint tool the stage keeps the keys: arrows move the pixel cursor and Space paints instead of playing.
+    if (stage.paintKeyDown(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (stage.key(e)) e.preventDefault();
   };
+  const onKeyUp = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (stage.paintKeyUp(e)) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  };
 
-  const label = `Stage: artboard ${owner ?? ""}, ${art.w} by ${art.h} pixels. Arrow keys move the selection one pixel, Shift moves eight.`;
+  const label = `Stage: artboard ${owner ?? ""}, ${art.w} by ${art.h} pixels. ${
+    tool === "select" ? "Arrow keys move the selection one pixel, Shift moves eight." : `${TOOL_LABELS[tool]} tool: arrow keys move the pixel cursor, Space paints, Shift moves eight.`
+  }`;
   return (
     <div
       id="stage-panel"
@@ -129,9 +153,9 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       role="group"
       aria-label={label}
       tabIndex={0}
-      style={{ touchAction: "none", cursor: editor.space.active ? "grab" : "default" }}
+      style={{ touchAction: "none", cursor: editor.space.active ? "grab" : tool === "select" ? "default" : "crosshair" }}
       onPointerDown={onDown}
-      onPointerMove={(e) => stage.pointerMove(pointer(e))}
+      onPointerMove={onMove}
       onPointerUp={() => stage.pointerUp()}
       onPointerCancel={() => stage.pointerUp()}
       onPointerLeave={() => {
@@ -139,6 +163,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       }}
       onWheel={onWheel}
       onKeyDown={onKey}
+      onKeyUp={onKeyUp}
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="stage-board" style={{ left: board.left, top: board.top, width: board.width, height: board.height }} data-testid="stage-board">

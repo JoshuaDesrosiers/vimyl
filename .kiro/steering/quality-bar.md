@@ -18,7 +18,8 @@ Build real, working items. No stubs left behind, no "TODO: optimize later".
 ### Budgets (enforced by `pnpm bench` and size checks in CI)
 | What | Budget |
 |---|---|
-| `@griddle/runtime` core (renderer, timelines, machines, bindings, components) | ≤ 25 kB min+gz |
+| `@griddle/runtime` entry (core engine, renderer, player) | ≤ 40 kB min+gz (owner decision 2026-11-17; was 25 kB) |
+| `@griddle/a11y` layer (lazy-loaded) | ≤ 12 kB min+gz |
 | `@griddle/physics` (Rapier wrapper, excluding wasm) | ≤ 6 kB min+gz; wasm lazy-loaded only if the scene has physics components |
 | Frame CPU per artboard (96×64, 50 nodes, 4 post passes) | ≤ 1.5 ms on a mid-range phone, ≤ 0.3 ms desktop |
 | Steady-state allocations per frame | **0** (verify with a heap snapshot test) |

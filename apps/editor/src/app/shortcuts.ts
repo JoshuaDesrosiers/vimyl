@@ -17,7 +17,39 @@ export type CommandId =
   | "modeCode"
   | "zoomIn"
   | "zoomOut"
-  | "zoomFit";
+  | "zoomFit"
+  | "toolSelect"
+  | "toolPencil"
+  | "toolEraser"
+  | "toolFill"
+  | "toolPicker"
+  | "toolLine"
+  | "toolRect"
+  | "toolMarquee"
+  | "color0"
+  | "color1"
+  | "color2"
+  | "color3"
+  | "color4"
+  | "color5"
+  | "color6"
+  | "color7"
+  | "color8"
+  | "color9";
+
+/** The tool each plain letter chooses (design: V select, B pencil, E eraser, G fill, I picker, L line, R rectangle, M select pixels). */
+const TOOL_COMMANDS: Readonly<Record<string, CommandId>> = { v: "toolSelect", b: "toolPencil", e: "toolEraser", g: "toolFill", i: "toolPicker", l: "toolLine", r: "toolRect", m: "toolMarquee" };
+
+/** Roles whose own keyboard handling uses plain letters (type-to-select in a tree, menus, lists) or digits (sliders). */
+const LETTER_ROLES = new Set(["treeitem", "tree", "menuitem", "menuitemcheckbox", "menuitemradio", "menu", "option", "listbox", "tab", "slider", "separator", "textbox", "searchbox", "combobox", "spinbutton"]);
+
+/** True when a plain letter or digit pressed in this target belongs to the control (type-to-select, a slider), not to a tool shortcut. */
+function ownsPlainKeys(target: EventTarget | null | undefined): boolean {
+  const el = target as { getAttribute?(n: string): string | null; closest?(s: string): unknown } | null | undefined;
+  if (el === null || el === undefined || el.getAttribute === undefined) return false;
+  const role = el.getAttribute("role");
+  return role !== null && LETTER_ROLES.has(role);
+}
 
 /** The fields of a keyboard event the mapping reads. */
 export interface KeyLike {
@@ -75,6 +107,11 @@ export function shortcutFor(e: KeyLike): CommandId | null {
   if (isInteractiveTarget(e.target, e.key)) return null;
   if (k === " ") return "togglePlay";
   if (k === "Escape") return "stop";
+  if (!e.shiftKey && !ownsPlainKeys(e.target)) {
+    const tool = TOOL_COMMANDS[k];
+    if (tool !== undefined) return tool;
+    if (k.length === 1 && k >= "0" && k <= "9") return `color${k}` as CommandId;
+  }
   return null;
 }
 

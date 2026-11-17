@@ -4,6 +4,7 @@ import { safeStore } from "../layout/layout";
 import { Project } from "../model/project";
 import { browserPlayDeps } from "../play/browser";
 import { announce } from "../theme/announce";
+import { browserImporter } from "../import/import-client";
 import { Editor } from "./editor";
 import { sampleFiles } from "./sample";
 
@@ -19,6 +20,7 @@ export function createEditor(w: Window & typeof globalThis): Editor {
   const session = new Session(Project.fromFiles("hud", sampleFiles()), env);
   const editor = new Editor(session, safeStore(w));
   editor.play.configure(browserPlayDeps());
+  editor.importer = browserImporter();
   void session.start();
   const onHide = () => {
     if (w.document.visibilityState === "hidden") void session.flushDraft();

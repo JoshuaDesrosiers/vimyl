@@ -1,4 +1,6 @@
 ﻿import { useEditor } from "../app/context";
+import { VISION_LABELS, VISION_MODES, type VisionMode } from "../paint/vision";
+import { announce } from "../theme/announce";
 import { Button } from "../theme/Button";
 import { useSignalValue } from "../theme/use-signal";
 import type { StageModel } from "./stage-model";
@@ -18,6 +20,7 @@ function Controls({ m }: { m: StageModel }) {
   const grid = useSignalValue(m.grid);
   const colliders = useSignalValue(m.colliders);
   const fx = useSignalValue(m.fx);
+  const vision = useSignalValue(m.vision);
   return (
     <>
       <Button small aria-label="Zoom out" title="Zoom out (Ctrl+-)" onClick={() => m.zoomStep(-1)}>
@@ -34,6 +37,26 @@ function Controls({ m }: { m: StageModel }) {
       <Toggle label="grid" checked={grid} onChange={(v) => (m.grid.value = v)} />
       <Toggle label="colliders" checked={colliders} onChange={(v) => (m.colliders.value = v)} />
       <Toggle label="post-fx" checked={fx} onChange={(v) => (m.fx.value = v)} />
+      <label title="Preview the stage as someone with a color vision deficiency sees it. Only in the editor: it is never saved or exported.">
+        vision
+        <select
+          className="inp"
+          style={{ width: 128 }}
+          aria-label="Color vision preview"
+          value={vision}
+          onChange={(e) => {
+            const mode = e.currentTarget.value as VisionMode;
+            m.vision.value = mode;
+            announce(mode === "none" ? "Color vision preview off" : `Previewing ${VISION_LABELS[mode]}`);
+          }}
+        >
+          {VISION_MODES.map((v) => (
+            <option key={v} value={v}>
+              {VISION_LABELS[v]}
+            </option>
+          ))}
+        </select>
+      </label>
     </>
   );
 }

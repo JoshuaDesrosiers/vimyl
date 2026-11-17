@@ -76,6 +76,10 @@ export interface OverlayModel {
   colliders: readonly ColliderShape[];
   /** Marching ants offset in device pixels. Always 0 when the user asked for reduced motion. */
   phase: number;
+  /** The pixel under the pointer or the keyboard cursor while a paint tool is active. */
+  pixel?: Rect | null;
+  /** The pixel selection, in artboard pixels (sprites only). */
+  marquee?: Rect | null;
 }
 
 const DASH = 4;
@@ -162,6 +166,19 @@ export function paintOverlay(ctx: Ctx2D, m: OverlayModel): void {
   for (const r of m.selection) {
     const [x0, y0, x1, y1] = deviceRect(m.view, r);
     dashedBox(ctx, x0, y0, x1, y1, m.phase);
+  }
+
+  if (m.marquee != null) {
+    const [x0, y0, x1, y1] = deviceRect(m.view, m.marquee);
+    solid(ctx, x0 - 1, y0 - 1, x1 + 1, y1 + 1, "#000");
+    dashedBox(ctx, x0, y0, x1, y1, m.phase);
+  }
+
+  if (m.pixel != null) {
+    // A black ring around a white one, so the cursor shows on light and dark art alike, and never a fill (the art stays visible).
+    const [x0, y0, x1, y1] = deviceRect(m.view, m.pixel);
+    solid(ctx, x0 - 1, y0 - 1, x1 + 1, y1 + 1, "#000");
+    solid(ctx, x0, y0, x1, y1, "#fff");
   }
 
   if (m.handlesFor !== null) {
