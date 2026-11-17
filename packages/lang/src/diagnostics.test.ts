@@ -170,6 +170,8 @@ const CASES: Case[] = [
   { code: "grd/expr-type", src: ART('  text t bind «1 + "a"') },
   { code: "grd/expr-trigger", src: ART("  text t bind «V.t") },
   { code: "grd/bind-type", src: ART("  progress f: s bind «V.name") },
+  { code: "grd/expr-unknown-node", src: `${ART("")}machine M {\n  initial a\n  state a { }\n  a -> a when «nope.hovered\n}\n` },
+  { code: "grd/expr-input-context", src: ART("  text t bind «g.pressed") },
 ];
 
 describe("diagnostics: one case per code", () => {

@@ -76,6 +76,8 @@
 ### R11: State machines
 1. `machine <Name> { initial <s>  state <s> { play <timeline> ... }  <from|*> -> <to> (when <expr> | on <trigger> | after end | after <n>ms) }` SHALL be supported.
 2. The validator SHALL check references, warn on unreachable states, and require exactly one `initial`.
+3. A `when` condition MAY read the interaction state of an artboard node with `<node_id>.hovered`, `<node_id>.pressed` or `<node_id>.focused` (added by `runtime-player`, which feeds the values from the pointer and from assistive technology). Each is a boolean and combines with `and`, `or`, `not` and comparisons like any other path. A view model that has the same name as the node id wins (`Menu.hovered` is the view model property when a view model `Menu` is declared).
+4. The validator SHALL emit an error (`grd/expr-unknown-node`) when the node id is not a node of any artboard, and an error (`grd/expr-input-context`) when such a path is used anywhere but a machine `when` condition (bindings, templates). A node input is not a trigger: `on <node>.pressed` is `grd/machine-unknown-trigger`.
 
 ### R12: Expressions and bindings
 1. Expressions SHALL support literals, `ViewModel.prop` paths, arithmetic, comparisons, `and/or/not` and parentheses. No calls.

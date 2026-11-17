@@ -47,3 +47,5 @@
   - _Requirements: R7.5_
 - [x] 10. Artboard `label="..."` attribute (added by `a11y-runtime`): AST `ArtboardNode.label`, parser, printer, arbitrary + tests
   - _Requirements: R7.1_
+- [x] 11. Node input conditions in machine `when` (added by `runtime-player`): `NODE_INPUTS`, validator (`grd/expr-unknown-node`, `grd/expr-input-context`), parse/print round trip, properties and tests
+  - _Requirements: R11.3, R11.4_

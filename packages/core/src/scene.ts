@@ -25,7 +25,7 @@ import { resolveRefs } from "./refs";
 import type { SourceMapLookup } from "./source-map";
 import { Time } from "./time";
 import { applyTimeline, type Timeline } from "./timeline";
-import type { AssetResolver, Collision, CoreDiagnostic, Ctor, PhysicsBody } from "./types";
+import type { AssetResolver, Collision, CoreDiagnostic, Ctor, NodeInputSource, PhysicsBody } from "./types";
 import type { ViewModelInstance } from "./viewmodel";
 import type { PrefabImpl } from "./prefab";
 import { liveFromValue } from "./values";
@@ -101,6 +101,10 @@ ull and report raw stacks.
   onDiagnostic: ((d: CoreDiagnostic) => void) | null = null;
   /** Called when a state machine changes state (for live-region announcements). */
   onStateChange: ((machine: string, state: string) => void) | null = null;
+  /** Called by {@link Scene.emit}: how a script talks to the host page (`player.on("event", ...)`). */
+  onEvent: ((name: string, payload: unknown) => void) | null = null;
+  /** Interaction state of the nodes, read by `when node.hovered` conditions. `null` reads as nothing hovered, pressed or focused. */
+  nodeInputs: NodeInputSource | null = null;
 
   /** Artboard size in px. */
   readonly width: number;
@@ -224,6 +228,16 @@ ull and report raw stacks.
     const f = new Uint8Array(cap);
     f.set(this.flags);
     this.flags = f;
+  }
+
+  /**
+   * Sends a named event to the host (`player.on("event", ...)`). Does nothing when nobody listens.
+   *
+   * @example
+   * this.scene.emit("level-complete", { score: 120 });
+   */
+  emit(name: string, payload?: unknown): void {
+    if (this.onEvent !== null) this.onEvent(name, payload);
   }
 
   /** Finds a node registered by id (artboard nodes and the camera), or `null`. */

@@ -95,6 +95,21 @@ transition = ( IDENT | "*" ) , "->" , IDENT , ( "when" expr | "on" path | "after
 ```
 Components are distinguished from nodes because node keywords are lowercase and component types are PascalCase. That keeps the grammar LL(1).
 
+### Node input conditions (added by `runtime-player`)
+A machine's `when` expression may read what the pointer and assistive technology are doing to a node:
+
+```grd
+machine Menu_Logic {
+  initial idle
+  state idle { play idle_float }
+  state glow { play hover_glow }
+  idle -> glow when start_btn.hovered or start_btn.focused
+  glow -> idle when not (start_btn.hovered or start_btn.focused)
+  *    -> press when start_btn.pressed
+}
+```
+`<node_id>.hovered`, `<node_id>.pressed` and `<node_id>.focused` are ordinary two-segment paths in the grammar (`path = IDENT { "." IDENT }`), so the parser and printer needed no change. What gives them a meaning is the validator: in a machine `when`, a path whose second segment is one of `NODE_INPUTS` (exported by `@griddle/lang`) and whose first segment is not a declared view model is a boolean read of that node. The node must exist in some artboard (`grd/expr-unknown-node`) and the form is not allowed in bindings or templates (`grd/expr-input-context`), because bindings recompute only when a view model property changes and a pointer is not one. The values come from `NodeInputs` of `@griddle/a11y` (see `runtime-player`); a scene without a player reads `false`.
+
 A `sprite` node names the sprite it draws with `: <sprite>`, like `nineslice` and `progress`. When the `: <sprite>` part is omitted, the id is the sprite name (`sprite ghost at 10,42` is shorthand for `sprite ghost: ghost at 10,42`). The AST always stores the resolved name in `props.sprite`, and the printer writes the shorthand when it equals the id. Several nodes can therefore share one sprite: `sprite ghost_a: ghost at 10,42` and `sprite ghost_b: ghost at 40,42`.
 
 The `physics` block is the artboard's physics world (spec `physics-rapier`). It is not a node and not a component: it appears at most once, only directly in an artboard, and the printer writes it first. `layers` is bracketed so a layer can have any name, even `scale` or `rate`.

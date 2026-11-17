@@ -345,6 +345,18 @@ export interface StateNode {
 /** The `from` of a transition that applies in every state. */
 export const ANY_STATE = "*";
 
+/**
+ * The interaction states of a node a machine `when` condition can read: `start_btn.hovered`, `start_btn.pressed`,
+ * `start_btn.focused`. They are ordinary two-segment paths to the parser; the validator and the engine give them their meaning.
+ *
+ * @example
+ * (NODE_INPUTS as readonly string[]).includes("hovered"); // true
+ */
+export const NODE_INPUTS = ["hovered", "pressed", "focused"] as const;
+
+/** One of {@link NODE_INPUTS}. */
+export type NodeInputName = (typeof NODE_INPUTS)[number];
+
 /** What makes a transition fire. */
 export type TransitionTrigger =
   | { kind: "when"; expr: Expr }

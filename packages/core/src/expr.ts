@@ -21,6 +21,8 @@ export type Evaluator = () => VmValue;
 /** Resolves paths while compiling. */
 export interface PathResolver {
   resolve(path: PathExprNode): PathDep | null;
+  /** Compiles a path that is not a view model property (a node input such as `btn.hovered`), or returns `null`. */
+  input?(path: PathExprNode): Evaluator | null;
 }
 
 function num(v: VmValue): number {
@@ -57,6 +59,8 @@ export function compileExpr(expr: Expr, ctx: PathResolver, deps: PathDep[]): Eva
       return () => v;
     }
     case "path": {
+      const read = ctx.input?.(expr);
+      if (read) return read;
       const dep = ctx.resolve(expr);
       if (dep === null) return () => 0;
       if (!deps.some((d) => d.vm === dep.vm && d.index === dep.index)) deps.push(dep);

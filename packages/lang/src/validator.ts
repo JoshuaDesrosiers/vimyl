@@ -22,7 +22,7 @@ import type {
   Value,
   ViewModelNode,
 } from "./ast";
-import { ANY_STATE } from "./ast";
+import { ANY_STATE, NODE_INPUTS } from "./ast";
 import { diag, type Diagnostic, type Severity, type Span } from "./diagnostics";
 import type { ComponentSchema, FieldSchema, SchemaRegistry } from "./schema";
 import { normalizeScriptPath } from "./schema";
@@ -79,6 +79,10 @@ class Validator {
   scripts = new Set<string>();
   /** Node id -> node types it has anywhere in the file (for timeline property checks). */
   nodeTypes = new Map<string, Set<NodeType>>();
+  /** Ids of the nodes of artboards (not of prefabs): what a machine condition can read id.hovered of. */
+  artboardIds = new Set<string>();
+  /** True while a machine when condition is checked: the only place a node input path is allowed. */
+  inCondition = false;
 
   constructor(
     readonly file: FileNode,
@@ -230,12 +234,20 @@ class Validator {
         }
         case "artboard":
           this.collectNodes(d.nodes);
+          this.collectArtboardIds(d.nodes);
           break;
         case "machine":
           break;
       }
     }
     // artboard and machine duplicates are reported where they are checked
+  }
+
+  collectArtboardIds(nodes: readonly SceneNode[]): void {
+    for (const n of nodes) {
+      this.artboardIds.add(n.id);
+      this.collectArtboardIds(n.children);
+    }
   }
 
   collectNodes(nodes: readonly SceneNode[]): void {
@@ -912,7 +924,9 @@ class Validator {
       const trig = t.trigger;
       switch (trig.kind) {
         case "when": {
+          this.inCondition = true;
           const type = this.typeOf(trig.expr);
+          this.inCondition = false;
           if (type !== "error" && type !== "bool") {
             this.error("grd/expr-type", `\`when\` needs a true/false condition, found ${type}`, trig.expr.span, "compare it, for example `Player.hp < 25`");
           }
@@ -979,7 +993,7 @@ class Validator {
       case "str":
         return "text";
       case "path":
-        return this.pathType(e.segments, e.span);
+        return this.pathType(e.segments, e.span, this.inCondition);
       case "template": {
         for (const part of e.parts) {
           if (part.kind === "path") this.pathType(part.path.segments, e.span);
@@ -1034,7 +1048,24 @@ class Validator {
     return "error";
   }
 
-  pathType(segments: readonly string[], span: Span): ExprType {
+  pathType(segments: readonly string[], span: Span, inCondition = false): ExprType {
+    const input = this.nodeInputPath(segments);
+    if (input !== null && (inCondition || this.artboardIds.has(input.node))) {
+      if (!inCondition) {
+        this.error(
+          "grd/expr-input-context",
+          `\`${segments.join(".")}\` reads the pointer state of a node, which only a machine \`when\` condition can do`,
+          span,
+          "bindings recompute when a view model property changes; copy the state into a property from a script, or use it in `idle -> glow when " + segments.join(".") + "`",
+        );
+        return "error";
+      }
+      if (!this.artboardIds.has(input.node)) {
+        this.error("grd/expr-unknown-node", `node \`${input.node}\` is not in any artboard, so it has no \`${input.name}\` state`, span, nearby(input.node, this.artboardIds, "nodes"));
+        return "error";
+      }
+      return "bool";
+    }
     if (segments.length !== 2) {
       this.error("grd/expr-unknown-path", `\`${segments.join(".")}\` is not a Model.prop path`, span, "write it as `ViewModel.property`");
       return "error";
@@ -1064,6 +1095,14 @@ class Validator {
       return "error";
     }
     return prop.type;
+  }
+
+  /** `node.hovered` and friends: a two-segment path whose second segment is a node input and whose first is no declared view model. */
+  nodeInputPath(segments: readonly string[]): { node: string; name: string } | null {
+    if (segments.length !== 2) return null;
+    const name = segments[1]!;
+    if (!(NODE_INPUTS as readonly string[]).includes(name) || this.viewModels.has(segments[0]!)) return null;
+    return { node: segments[0]!, name };
   }
 }
 

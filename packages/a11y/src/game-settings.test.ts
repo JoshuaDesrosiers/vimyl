@@ -118,6 +118,24 @@ describe("hold-to-toggle (R4.2)", () => {
     wrapped.dispose();
   });
 
+  it("one listener serving two event types is removed from both (`InputState.attach` uses one for pointerup and pointercancel)", () => {
+    const s = settings();
+    const target = new FakeTarget();
+    const wrapped = holdToToggleTarget(target, s);
+    const fn = (): void => undefined;
+    wrapped.addEventListener("pointerup", fn);
+    wrapped.addEventListener("pointercancel", fn);
+    expect(target.count).toBe(2);
+    wrapped.removeEventListener("pointerup", fn);
+    wrapped.removeEventListener("pointercancel", fn);
+    expect(target.count).toBe(0);
+    const input = new InputState();
+    const detach = input.attach(holdToToggleTarget(target, s));
+    expect(target.count).toBeGreaterThan(0);
+    detach();
+    expect(target.count).toBe(0);
+  });
+
   it("property: a latched axis is always one direction: the side of the keys that are latched", () => {
     const key = fc.constantFrom("ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Space");
     fc.assert(

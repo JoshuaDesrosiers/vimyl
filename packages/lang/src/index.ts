@@ -15,7 +15,7 @@
 export { GRD_VERSION } from "./version";
 export { DIAGNOSTIC_CODES, ZERO_SPAN, diag, formatDiagnostic, hasErrors } from "./diagnostics";
 export type { Diagnostic, DiagnosticCode, Severity, Span } from "./diagnostics";
-export { ANY_STATE, NODE_TYPES, stripSpans } from "./ast";
+export { ANY_STATE, NODE_INPUTS, NODE_TYPES, stripSpans } from "./ast";
 export type * from "./ast";
 export { TK, TOKEN_NAMES, lex, lineColAt, tokenText } from "./lexer";
 export type { TokenKind, TokenStream } from "./lexer";

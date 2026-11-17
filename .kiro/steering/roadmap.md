@@ -14,7 +14,7 @@ Specs live in `.kiro/specs/<name>/` with `requirements.md` (EARS), `design.md` a
 | 4 | `physics-rapier` | physics | 2 | implemented |
 | 5 | `fx-post-camera` | fx, render | 2, 3 | implemented |
 | 6 | `a11y-runtime` | a11y, runtime | 2, 3 | implemented |
-| 7 | `runtime-player` | runtime, react | 2–6 | spec written |
+| 7 | `runtime-player` | runtime, react | 2–6 | implemented |
 | 8 | `editor-shell` (layout, panels, modes, hierarchy, inspector generated from `@field`) | apps/editor | 1, 2, 7 | spec written |
 | 9 | `editor-paint` (in-place painting, source editor, palettes) | apps/editor | 8 | spec written |
 | 10 | `editor-animate` (timeline, state machine graph) | apps/editor | 8 | spec written |

@@ -30,6 +30,7 @@ export type {
   Ctor,
   DataRef,
   LooseData,
+  NodeInputSource,
   PhysicsBody,
   Prefab,
   SpawnOptions,

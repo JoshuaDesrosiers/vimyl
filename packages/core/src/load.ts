@@ -6,9 +6,9 @@
  * `scene.diagnostics`); loading never throws for bad content.
  */
 import type { ArtboardNode, FileNode, MachineNode, TimelineNode, Value } from "@griddle/lang";
-import { ANY_STATE, ZERO_SPAN } from "@griddle/lang";
+import { ANY_STATE, NODE_INPUTS, ZERO_SPAN, type PathExprNode } from "@griddle/lang";
 import { buildNode, scenePathResolver } from "./build";
-import { compileExpr } from "./expr";
+import { compileExpr, type PathResolver } from "./expr";
 import { MachineRunner, TRIGGER, createMachine, type Machine, type Transition } from "./machine";
 import { PrefabImpl } from "./prefab";
 import { propAccessor, rawOf, type PropValue } from "./props";
@@ -72,6 +72,34 @@ function compileTimeline(scene: Scene, t: TimelineNode): Timeline {
   return { name: t.name, frames: Math.max(1, t.frames), fps: Math.max(1, t.fps), loop: t.loop, tracks };
 }
 
+/**
+ * `node.hovered`, `node.pressed` and `node.focused` in a machine condition: reads the scene's `nodeInputs` each tick.
+ * Returns `null` for any other path, and for a path whose first segment is a view model (the property wins).
+ */
+function nodeInput(scene: Scene, path: PathExprNode): (() => boolean) | null {
+  const [id, name] = path.segments;
+  if (path.segments.length !== 2 || id === undefined || scene.viewModels.has(id)) return null;
+  const which = (NODE_INPUTS as readonly string[]).indexOf(name!);
+  if (which < 0) return null;
+  const node = scene.ids.get(id);
+  if (node === undefined) {
+    scene.report({
+      severity: "warning",
+      code: "core/unknown-path",
+      message: `a machine condition reads \`${path.segments.join(".")}\`, but \`${id}\` is not a node of this artboard, so it is always false`,
+      span: path.span,
+    });
+    return () => false;
+  }
+  const slot = node.slot;
+  // A freed slot can be reused by another node: only the node itself counts.
+  return () => {
+    const src = scene.nodeInputs;
+    if (src === null || scene.nodes[slot] !== node) return false;
+    return which === 0 ? src.hovered(slot) : which === 1 ? src.pressed(slot) : src.focused(slot);
+  };
+}
+
 function compileMachine(scene: Scene, m: MachineNode): Machine | null {
   if (m.states.length === 0) {
     scene.report({ severity: "warning", code: "core/unknown-timeline", message: `machine \`${m.name}\` has no states`, span: m.span });
@@ -90,6 +118,7 @@ function compileMachine(scene: Scene, m: MachineNode): Machine | null {
     return list;
   });
   const resolver = scenePathResolver(scene, scene.root);
+  const conditions: PathResolver = { resolve: (p) => resolver.resolve(p), input: (p) => nodeInput(scene, p) };
   const transitions: Transition[] = [];
   for (const t of m.transitions) {
     const from = t.from === ANY_STATE ? -1 : stateIndex(t.from);
@@ -104,7 +133,7 @@ function compileMachine(scene: Scene, m: MachineNode): Machine | null {
         break;
       }
       case "when":
-        transitions.push({ from, to, kind: TRIGGER.when, source: null, when: compileExpr(trig.expr, resolver, []), ms: 0 });
+        transitions.push({ from, to, kind: TRIGGER.when, source: null, when: compileExpr(trig.expr, conditions, []), ms: 0 });
         break;
       case "afterEnd":
         transitions.push({ from, to, kind: TRIGGER.afterEnd, source: null, when: null, ms: 0 });

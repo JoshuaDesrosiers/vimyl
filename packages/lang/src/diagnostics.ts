@@ -145,6 +145,8 @@ export const DIAGNOSTIC_CODES = [
   "grd/expr-unknown-path",
   "grd/expr-type",
   "grd/expr-trigger",
+  "grd/expr-unknown-node",
+  "grd/expr-input-context",
   "grd/bind-type",
 ] as const;
 

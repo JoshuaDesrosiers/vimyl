@@ -31,7 +31,8 @@ export interface ToggleTarget extends EventTargetLike {
  */
 export function holdToToggleTarget(target: EventTargetLike, settings: Pick<A11ySettings, "holdToToggle" | "toggleActions" | "axisOf" | "bindingOf" | "subscribe">): ToggleTarget {
   const latched = new Set<string>();
-  const wrapped = new Map<Listener, Listener>();
+  // By event type, then listener: one listener may serve two types (`pointerup` and `pointercancel`), and each needs its own wrapper removed.
+  const wrapped = new Map<string, Map<Listener, Listener>>();
   const keyups: Listener[] = [];
 
   /** The keys on the other side of the axis `code` belongs to, or `null` when `code` does not latch. */
@@ -88,14 +89,16 @@ export function holdToToggleTarget(target: EventTargetLike, settings: Pick<A11yS
     latched,
     addEventListener(type, listener) {
       const w = wrap(type, listener);
-      wrapped.set(listener, w);
+      let byListener = wrapped.get(type);
+      if (byListener === undefined) wrapped.set(type, (byListener = new Map()));
+      byListener.set(listener, w);
       if (type === "keyup") keyups.push(listener);
       target.addEventListener(type, w);
     },
     removeEventListener(type, listener) {
-      const w = wrapped.get(listener);
+      const w = wrapped.get(type)?.get(listener);
       if (w === undefined) return;
-      wrapped.delete(listener);
+      wrapped.get(type)!.delete(listener);
       if (type === "keyup") {
         const i = keyups.indexOf(listener);
         if (i >= 0) keyups.splice(i, 1);

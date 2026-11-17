@@ -1,6 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "lib": ["ES2022", "ESNext.Decorators", "DOM", "DOM.Iterable"] },
   "include": ["src"],
-  "references": [{ "path": "../lang" }]
+  "references": [
+    { "path": "../lang" },
+    { "path": "../core" },
+    { "path": "../render" },
+    { "path": "../physics" },
+    { "path": "../fx" },
+    { "path": "../a11y" }
+  ]
 }
