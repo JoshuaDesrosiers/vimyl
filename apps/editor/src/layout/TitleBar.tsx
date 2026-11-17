@@ -1,4 +1,4 @@
-﻿import { useEditor } from "../app/context";
+import { useEditor } from "../app/context";
 import type { MenuEntry } from "../theme/Menu";
 import { MenuButton } from "../theme/MenuButton";
 import { Tabs, type TabItem } from "../theme/Tabs";
@@ -8,6 +8,7 @@ const FILE_MENU: MenuEntry[] = [
   { kind: "item", id: "new", label: "New project" },
   { kind: "item", id: "open", label: "Open…", hint: "Ctrl+O" },
   { kind: "separator" },
+  { kind: "item", id: "newScript", label: "New script component" },
   { kind: "item", id: "save", label: "Save", hint: "Ctrl+S" },
   { kind: "item", id: "saveAs", label: "Save as…", hint: "Ctrl+Shift+S" },
   { kind: "item", id: "zip", label: "Download .zip" },
@@ -58,6 +59,9 @@ export function TitleBar() {
         break;
       case "open":
         editor.run("open");
+        break;
+      case "newScript":
+        editor.run("newScript");
         break;
       case "save":
         editor.run("save");

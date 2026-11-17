@@ -1,4 +1,4 @@
-﻿import { readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import * as native from "esbuild";
 import { describe, expect, it, vi } from "vitest";
 import * as engine from "@griddle/core";
@@ -14,11 +14,11 @@ const require = (id: string): unknown => ({ "@griddle/engine": engine, "@griddle
 
 describe("compileScripts", () => {
   it("compiles the example scripts so that evaluating them gives the same schemas as the hand-written fixture", async () => {
-    const files = new Map(["PlayerController", "Spawner", "Pickup", "Damager"].map((n) => [`scripts/${n}.ts`, example(n)]));
+    const files = new Map(["PlayerController", "Spawner", "Pickup", "Damager", "DamageTrail"].map((n) => [`scripts/${n}.ts`, example(n)]));
     const r = await compileScripts(esbuild, files);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(Object.keys(r.modules).sort()).toEqual(["scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
+    expect(Object.keys(r.modules).sort()).toEqual(["scripts/DamageTrail.ts", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
     const schemas = Object.values(r.modules).flatMap((code) => engine.extractSchema(evaluateModule(code, require) as never, { category: "Scripts" }));
     for (const want of EXAMPLE_SCRIPT_SCHEMAS) {
       const got = schemas.find((s) => s.type === want.type)!;

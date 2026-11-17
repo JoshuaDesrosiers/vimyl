@@ -76,13 +76,14 @@ export interface AssetRow {
   detail: string;
 }
 
-/** Order of the Assets section: prefabs first, then palettes, sprites, nine-slice rules, imported images and fonts. */
+/** Order of the Assets section: prefabs first, then palettes, sprites, nine-slice rules, declared fonts, imported images and font files. */
 export function assetRows(file: FileNode, imported: Iterable<string>): AssetRow[] {
   const rows: AssetRow[] = [];
   for (const d of file.decls) if (d.kind === "prefab") rows.push({ kind: "prefab", name: d.name, detail: `${d.components.length} components` });
   for (const d of file.decls) if (d.kind === "palette") rows.push({ kind: "palette", name: d.name, detail: `${d.entries.length} colors` });
   for (const d of file.decls) if (d.kind === "sprite") rows.push({ kind: "sprite", name: d.name, detail: `${d.width}x${d.height}${d.frames.length > 1 ? `, ${d.frames.length} frames` : ""}` });
   for (const d of file.decls) if (d.kind === "nineslice") rows.push({ kind: "nineslice", name: d.sprite, detail: `${d.top} ${d.right} ${d.bottom} ${d.left}` });
+  for (const d of file.decls) if (d.kind === "font") rows.push({ kind: "font", name: d.name, detail: `${d.width}x${d.height}, ${d.glyphs.length} glyphs` });
   for (const path of imported) {
     const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase();
     rows.push({ kind: ["ttf", "woff", "woff2"].includes(ext) ? "font" : "image", name: path, detail: ext });

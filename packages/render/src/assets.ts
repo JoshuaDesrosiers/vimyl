@@ -43,8 +43,10 @@ export interface RenderAssetsData {
   palettes: PaletteData[];
   sprites: SpriteData[];
   nineSlices: NineSliceData[];
-  /** The default text font. */
+  /** The default text font (`mite`). */
   font: FontData;
+  /** The fonts the file declares, by `font` declaration order. Absent in older bundles. */
+  fonts?: FontData[];
   /** Packed background color per artboard name. Missing or `0` means transparent. */
   backgrounds: Record<string, number>;
   /** `slot << 8 | index` of the brightest color of the first palette: the default text color. */
@@ -88,6 +90,8 @@ export class RenderAssets {
   readonly sprites: readonly SpriteEntry[];
   readonly nineSlices = new Map<string, NineSliceRule>();
   readonly font: BitmapFont;
+  /** Every font by name: the built-in `mite` (also {@link font}) and the ones the file declares. */
+  readonly fonts = new Map<string, BitmapFont>();
   readonly backgrounds: Readonly<Record<string, number>>;
 
   #spriteByName = new Map<string, SpriteEntry>();
@@ -105,7 +109,8 @@ export class RenderAssets {
     this.atlas.data.set(data.atlas.index.subarray(0, this.atlas.data.length));
     this.palettes = data.palettes;
     this.backgrounds = data.backgrounds;
-    this.font = new BitmapFont(data.font);
+    for (const f of [data.font, ...(data.fonts ?? [])]) this.fonts.set(f.name, new BitmapFont(f));
+    this.font = this.fonts.get(data.font.name)!;
     const slots = Math.max(1, data.palettes.length);
     this.lut = new Uint32Array(slots * LUT_WIDTH);
     for (let s = 0; s < data.palettes.length; s++) this.lut.set(data.palettes[s]!.rgba.subarray(0, LUT_WIDTH), s * LUT_WIDTH);
@@ -124,15 +129,20 @@ export class RenderAssets {
     const sprites: SpriteEntry[] = [];
     for (let i = 0; i < data.sprites.length; i++) {
       const s = data.sprites[i]!;
-      const e: SpriteEntry = { id: i, name: s.name, w: s.w, h: s.h, fps: s.fps, slot: s.slot, frameCount: s.frames.length >> 1, frames: s.frames };
+      const e: SpriteEntry = { ...s, id: i, frameCount: s.frames.length >> 1 };
       sprites.push(e);
       this.#spriteByName.set(s.name, e);
     }
     this.sprites = sprites;
-    for (const n of data.nineSlices) this.nineSlices.set(n.sprite, { top: n.top, right: n.right, bottom: n.bottom, left: n.left, tile: n.tile });
+    for (const { sprite, ...rule } of data.nineSlices) this.nineSlices.set(sprite, rule);
 
     this.defaultColor = data.defaultColor;
     this.darkest = data.darkest;
+  }
+
+  /** The bitmap font a text node names. `""`, `mite` and a name no font has give the built-in font. */
+  fontOf(name: string): BitmapFont {
+    return this.fonts.get(name) ?? this.font;
   }
 
   /** The sprite called `name`, or `undefined`. */

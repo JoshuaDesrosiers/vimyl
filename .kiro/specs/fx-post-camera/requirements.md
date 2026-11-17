@@ -1,14 +1,14 @@
 # Requirements: Effects, Behaviours, Cameras & Post-processing
 
 ## Introduction
-`@griddle/fx` provides the built-in components that give scenes game feel: effects (HitFlash, ParticleBurst, DamageTrail), behaviours (Lifetime, SineMotion), cameras (Camera, CameraShake, CameraFollow) and post-processing (Scanlines, DitherVignette, PaletteLock, Outline). All of them are ordinary `@field` components, and all respect the accessibility rules in `quality-bar.md`.
+`@griddle/fx` provides the built-in components that give scenes game feel: effects (HitFlash, ParticleBurst), behaviours (Lifetime, SineMotion), cameras (Camera, CameraShake, CameraFollow) and post-processing (Scanlines, DitherVignette, PaletteLock, Outline). All of them are ordinary `@field` components, and all respect the accessibility rules in `quality-bar.md`.
 
 ## Requirements
 
 ### R1: Effects
 1. `HitFlash { color, frames }` SHALL tint the node's sprite solid in a palette color for `frames` (max 10) frames when `play()` is called. Repeated calls within 334 ms SHALL NOT start a new flash (≤ 3 flashes/s).
 2. `ParticleBurst { count, color, speed, life, gravity }` SHALL emit 1×1 palette-colored particles from a pooled buffer when `play()` is called. Particles SHALL render at whole pixels.
-3. `DamageTrail { color, hold, rate }` on a progress node SHALL show the lost segment in `color`, hold for `hold` ms, then shrink toward the value at `rate` units/s. Increases SHALL snap the trail to the value.
+3. (Removed.) `DamageTrail` is not a built-in component: the demo builds it as a script (`examples/scripts/DamageTrail.ts`) plus a second progress node bound to `Player.trail`. See the design notes.
 
 ### R2: Behaviours
 1. `Lifetime { seconds, blinkLast }` SHALL destroy its node after `seconds`. It blinks during the last `blinkLast` seconds at ≤ 4 Hz, with no blink under reduced motion.

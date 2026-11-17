@@ -32,7 +32,7 @@ artboard A 96x64 bg=k label="Alloc" {
   camera main { Camera { }  Scanlines { strength: 0.2 } }
   rect start_btn at 4,40 size 30x12 fill=w { Accessible { role: button  label: "Start" } }
   nineslice hp_bar: bar at 38,32 size 52x6 {
-    progress hp_fill: fill bind Hud.hp / 100 { Accessible { role: progressbar  label: "Health" }  DamageTrail { } }
+    progress hp_fill: fill bind Hud.hp / 100 { Accessible { role: progressbar  label: "Health" } }
   }
   text score at 28,43 "SCORE" color=w
   sprite gem at 10,10 { SineMotion { } }
@@ -87,7 +87,7 @@ describe("the player allocates nothing in steady state", () => {
     player.destroy();
   }, 120_000);
 
-  it("a page that writes view model values every frame (the React / web component path): clamping, bindings, the damage trail", async () => {
+  it("a page that writes view model values every frame (the React / web component path): clamping, bindings", async () => {
     const { t, player } = await start();
     const hud = player.data("Hud") as { hp: number; score: number };
     let i = 0;

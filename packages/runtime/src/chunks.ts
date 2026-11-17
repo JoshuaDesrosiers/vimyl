@@ -51,7 +51,6 @@ export function resetChunks(): void {
 export const FX_CHUNKS: Readonly<Record<string, Loader>> = {
   HitFlash: () => import("@griddle/fx/hit-flash"),
   ParticleBurst: () => import("@griddle/fx/particle-burst"),
-  DamageTrail: () => import("@griddle/fx/damage-trail"),
   Lifetime: () => import("@griddle/fx/lifetime"),
   SineMotion: () => import("@griddle/fx/sine-motion"),
   Camera: () => import("@griddle/fx/camera"),

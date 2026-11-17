@@ -54,9 +54,9 @@ describe("GriddleBundle (task 1)", () => {
     expect(hud).toMatchObject({ name: "Hud", width: 96, height: 64, label: expect.stringContaining("Ghost HUD") });
     expect(hud.uses.physics).toBe(true);
     expect(hud.uses.a11y).toBe(true);
-    expect(hud.uses.fx).toEqual(expect.arrayContaining(["Camera", "CameraShake", "DamageTrail", "HitFlash", "Lifetime", "ParticleBurst", "Scanlines"]));
+    expect(hud.uses.fx).toEqual(expect.arrayContaining(["Camera", "CameraShake", "HitFlash", "Lifetime", "ParticleBurst", "Scanlines"]));
     expect(hud.uses.fx).not.toContain("RigidBody");
-    expect(b.scripts).toEqual(["./scripts/PlayerController.ts", "./scripts/Spawner.ts", "./scripts/Pickup.ts", "./scripts/Damager.ts"]);
+    expect(b.scripts).toEqual(["./scripts/PlayerController.ts", "./scripts/Spawner.ts", "./scripts/Pickup.ts", "./scripts/Damager.ts", "./scripts/DamageTrail.ts"]);
     // Palettes, sprites and scripts are not in the scene part; the schemas of every component in use are.
     expect(new Set(b.file.decls.map((d) => d.kind))).toEqual(new Set(["artboard", "viewmodel", "prefab", "timeline", "machine"]));
     expect(b.schemas.map((s) => s.type)).toEqual(expect.arrayContaining(["RigidBody", "HitFlash", "Accessible", "PlayerController", "Spawner"]));
@@ -103,6 +103,38 @@ describe("GriddleBundle (task 1)", () => {
       ),
       { numRuns: 60 },
     );
+  });
+
+  it("declared fonts travel in the assets (not in the scene), text keeps its font= and size=, and a damaged font is refused", () => {
+    const src = `griddle 1
+palette p {
+  . transparent
+  w #ffffff
+}
+font tiny 2x2 palette=p {
+  --- "A"
+  w.
+  ww
+}
+artboard A 16x8 {
+  text t at 0,0 "A" font=tiny size=2
+}
+`;
+    const r = compileSource(src);
+    expect(r.ok, r.diagnostics.map(formatDiagnostic).join("\n")).toBe(true);
+    if (!r.ok) return;
+    const fonts = r.bundle.assets.fonts!;
+    expect(fonts).toHaveLength(1);
+    expect(fonts[0]).toMatchObject({ name: "tiny", chars: "A", glyphW: 2, glyphH: 2, advance: 3 });
+    expect(r.bundle.assets.font.name).toBe("mite");
+    expect(r.bundle.file.decls.map((d) => d.kind)).toEqual(["artboard"]);
+    const node = (r.bundle.file.decls[0] as { nodes: { props: Record<string, unknown> }[] }).nodes[0]!;
+    expect(node.props).toMatchObject({ font: { t: "ident", v: "tiny" }, size: { t: "num", v: 2 } });
+    const back = decodeBundle(encodeBundle(r.bundle));
+    expect(back.ok && back.bundle).toEqual(r.bundle);
+    const bad = structuredClone(r.bundle);
+    (bad.assets as { fonts: unknown }).fonts = [{ name: "x" }];
+    expect(checkBundle(bad).ok).toBe(false);
   });
 
   it("a bundle with -0, NaN-free numbers and unusual strings in its scene survives", () => {
@@ -229,7 +261,7 @@ describe("load() (task 2)", () => {
   it("a missing script module is a warning that the compiled bundle carries along, not an error", async () => {
     const r = await load(hudSource, { scripts: {} });
     expect(r.ok).toBe(true);
-    if (r.ok) expect(r.diagnostics.filter((d) => d.code === "runtime/script-missing")).toHaveLength(4);
+    if (r.ok) expect(r.diagnostics.filter((d) => d.code === "runtime/script-missing")).toHaveLength(5);
   });
 
   it("property: load() never rejects, whatever the input", async () => {

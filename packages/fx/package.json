@@ -1,7 +1,7 @@
 {
   "name": "@griddle/fx",
   "version": "0.0.0",
-  "description": "Effects, behaviours, cameras and post-processing components for Griddle: HitFlash, ParticleBurst, DamageTrail, Lifetime, SineMotion, Camera, CameraFollow, CameraShake, Scanlines, DitherVignette, PaletteLock, Outline.",
+  "description": "Effects, behaviours, cameras and post-processing components for Griddle: HitFlash, ParticleBurst, Lifetime, SineMotion, Camera, CameraFollow, CameraShake, Scanlines, DitherVignette, PaletteLock, Outline.",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",
@@ -10,7 +10,6 @@
     ".": "./src/index.ts",
     "./hit-flash": "./src/hit-flash.ts",
     "./particle-burst": "./src/particle-burst.ts",
-    "./damage-trail": "./src/damage-trail.ts",
     "./lifetime": "./src/lifetime.ts",
     "./sine-motion": "./src/sine-motion.ts",
     "./camera": "./src/camera.ts",

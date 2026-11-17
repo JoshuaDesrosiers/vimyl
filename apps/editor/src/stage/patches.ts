@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Turning document operations into patches of the running scene. The editor never reloads the scene for an edit it can apply
  * in place: moving or resizing a node, changing its text or look, setting a component field, setting a view model default.
  * Everything else (adding, removing and moving nodes, enabling components, changing the artboard) returns `null` and the
@@ -7,13 +7,14 @@
 import type { Scene } from "@griddle/core";
 import type { FileNode, SchemaRegistry, Value } from "@griddle/lang";
 import type { Op, PixelChange } from "../model/ops";
-import { componentAt } from "../model/tree";
+import { componentAt, findNode, type NodeAddr } from "../model/tree";
 
 /** One in-place change of the scene. */
 export type LivePatch =
   | { k: "pos"; id: string; x: number; y: number }
   | { k: "size"; id: string; w: number; h: number }
-  | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite"; value: string }
+  | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite" | "font"; value: string }
+  | { k: "tsize"; id: string; size: number }
   | { k: "field"; id: string; type: string; key: string; value: Value }
   | { k: "vm"; vm: string; prop: string; value: number | string | boolean }
   | { k: "pixels"; sprite: string; frame: number; changes: readonly PixelChange[] };
@@ -30,7 +31,10 @@ export interface PatchContext {
   registry: SchemaRegistry;
 }
 
-const STR_PROPS = new Set(["text", "fill", "color", "align", "sprite"]);
+/** Whether the node is a text node (the only form with `font=` and `size=`). */
+const isText = (file: FileNode, at: NodeAddr): boolean => findNode(file, at)?.nodeType === "text";
+
+const STR_PROPS = new Set(["text", "fill", "color", "align", "sprite", "font"]);
 
 /**
  * The patches for a list of applied operations, or `null` when the scene must be rebuilt. An empty list means nothing visible changed.
@@ -49,6 +53,10 @@ export function patchesFor(ops: readonly Op[], ctx: PatchContext): LivePatch[] |
         if (op.key === "at" && v !== null && v.t === "vec") out.push({ k: "pos", id: op.node.id, x: v.x, y: v.y });
         else if (op.key === "size" && v !== null && v.t === "vec") out.push({ k: "size", id: op.node.id, w: v.x, h: v.y });
         else if (STR_PROPS.has(op.key) && v !== null && (v.t === "str" || v.t === "ident")) out.push({ k: "str", id: op.node.id, prop: op.key as "text", value: v.v });
+        // `font=` and `size=` are removed from the file when they go back to the default: the scene gets the default too.
+        else if (op.key === "font" && v === null && isText(ctx.file, op.node)) out.push({ k: "str", id: op.node.id, prop: "font", value: "" });
+        else if (op.key === "size" && v !== null && v.t === "num") out.push({ k: "tsize", id: op.node.id, size: v.v });
+        else if (op.key === "size" && v === null && isText(ctx.file, op.node)) out.push({ k: "tsize", id: op.node.id, size: 1 });
         else return null;
         break;
       }
@@ -111,6 +119,12 @@ export function applyPatches(scene: Scene, patches: readonly LivePatch[], pixels
         const n = scene.find(p.id);
         if (n === null) ok = false;
         else n[p.prop] = p.value;
+        break;
+      }
+      case "tsize": {
+        const n = scene.find(p.id);
+        if (n === null) ok = false;
+        else n.fontSize = p.size;
         break;
       }
       case "field": {

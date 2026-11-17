@@ -69,8 +69,11 @@ export function ArtboardInspector({ file, owner }: { file: FileNode; owner: stri
         <span className="px">Artboard</span>
         <span>{name}</span>
       </div>
-      <section className="sec" aria-label="Artboard settings">
-        <div className="sec-body" style={{ paddingTop: 6 }}>
+      <details className="sec" open>
+        <summary>
+          <span className="px">Size and look</span>
+        </summary>
+        <div className="sec-body">
           <Row label="size" glyph="#">
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
               <NumberField label="width" prefix="w" int min={1} max={512} value={board.width} onChange={(n) => art({ width: n }, "Set artboard width", "artboard.width")} onGesture={gesture("artboard.width")} />
@@ -84,9 +87,13 @@ export function ArtboardInspector({ file, owner }: { file: FileNode; owner: stri
             <input className="inp" aria-label="Accessible label" placeholder="what screen readers say" value={board.label ?? ""} onChange={(e) => art({ label: e.currentTarget.value }, "Set label", "artboard.label")} />
           </Row>
         </div>
-      </section>
+      </details>
 
-      <div className="comps-h"><span className="px">Palette preset</span></div>
+      <details className="sec" open>
+        <summary>
+          <span className="px">Palette preset</span>
+        </summary>
+        <div className="sec-body">
       <div className="prop one">
         <span className="lbl">preset</span>
         <select
@@ -105,11 +112,16 @@ export function ArtboardInspector({ file, owner }: { file: FileNode; owner: stri
         </select>
       </div>
       <p className="dim" style={{ padding: "0 10px", margin: "2px 0 6px" }}>A preview only: it swaps the palette in the running scene and is not saved.</p>
+        </div>
+      </details>
 
       {found !== null ? (
         <>
-          <div className="comps-h"><span className="px">Physics world</span></div>
-          <div className="sec-body" style={{ paddingTop: 4 }}>
+          <details className="sec" open>
+            <summary>
+              <span className="px">Physics world</span>
+            </summary>
+            <div className="sec-body">
             <Row label="gravity" glyph="#">
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                 <NumberField label="gravity x" prefix="x" value={phys.gravityX} step={10} onChange={(x) => physics({ gravity: { x, y: phys.gravityY } }, "Set gravity", "physics.gravity")} onGesture={gesture("physics.gravity")} />
@@ -135,18 +147,23 @@ export function ArtboardInspector({ file, owner }: { file: FileNode; owner: stri
             <Row label="deterministic" glyph="?">
               <FieldControl fs={{ key: "deterministic", type: "bool", default: { t: "bool", v: false } }} value={{ t: "bool", v: phys.deterministic }} mixed={false} ctx={ctx} label="deterministic" onChange={(v) => physics({ deterministic: v.t === "bool" ? v.v : false }, "Set deterministic physics")} />
             </Row>
-          </div>
+            </div>
+          </details>
         </>
       ) : null}
 
-      <div className="comps-h"><span className="px">Runtime stats</span></div>
-      <div className="sec-body" aria-label="Runtime stats" role="group">
+      <details className="sec" open>
+        <summary>
+          <span className="px">Runtime stats</span>
+        </summary>
+        <div className="sec-body" aria-label="Runtime stats" role="group">
         <Stat label="frame" value={`${stats.ms.toFixed(2)} ms`} />
         <Stat label="entities" value={String(stats.entities)} />
         <Stat label="backend" value={stats.backend} />
         <Stat label="native" value={`${board.width}x${board.height}, scale ${stats.scale}`} />
         {stats.state !== "" ? <Stat label="state" value={stats.state} /> : null}
-      </div>
+        </div>
+      </details>
     </div>
   );
 }

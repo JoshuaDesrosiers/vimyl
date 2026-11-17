@@ -46,7 +46,7 @@ describe("golden scenes of the fx components on the Canvas2D backend", () => {
 
   it("the scenes are not blank, and the effects change the picture", () => {
     for (const n of FX_SCENE_NAMES) expect(new Set(render(n)).size).toBeGreaterThan(3);
-    // The same scene with nothing played: no tint, no particles, no trail.
+    // The same scene with nothing played: no tint, no particles.
     const s = loadFx(FX_SCENES.effects!.source);
     for (let i = 0; i < 15; i++) s.scene.advance(1 / 60);
     expect(hashPixels(pixelsOf(s))).not.toBe(hashPixels(render("effects")));

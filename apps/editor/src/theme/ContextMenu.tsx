@@ -1,6 +1,7 @@
 import { useRef } from "react";
-import { Menu, type MenuEntry } from "./Menu";
-import { useOutsideClose } from "./MenuButton";
+import type { MenuEntry } from "./Menu";
+import { menuChunk, useOutsideClose } from "./MenuButton";
+import { useLoaded } from "./loadable";
 
 /** Props of {@link ContextMenu}. */
 export interface ContextMenuProps {
@@ -24,9 +25,11 @@ export interface ContextMenuProps {
 export function ContextMenu({ label, x, y, entries, searchable, onPick, onClose }: ContextMenuProps) {
   const ref = useRef<HTMLDivElement>(null);
   useOutsideClose(ref, true, onClose);
+  const menu = useLoaded(menuChunk, false);
+  if (menu === null) return null;
   return (
     <div ref={ref} style={{ position: "fixed", left: Math.max(0, Math.min(x, (typeof window === "undefined" ? 1e5 : window.innerWidth) - 220)), top: Math.max(0, y), zIndex: 40 }}>
-      <Menu label={label} entries={entries} searchable={searchable} onPick={onPick} onClose={onClose} className="float" style={{ position: "static", minWidth: 200, maxHeight: 420 }} />
+      <menu.Menu label={label} entries={entries} searchable={searchable} onPick={onPick} onClose={onClose} className="float" style={{ position: "static", minWidth: 200, maxHeight: 420 }} />
     </div>
   );
 }

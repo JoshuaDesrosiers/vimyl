@@ -1,7 +1,10 @@
 import { useMemo } from "react";
 import { newScriptComponent } from "../app/actions";
 import { useEditor } from "../app/context";
-import { ImportControls } from "../import/ImportControls";
+import { loadable, useLoaded } from "../theme/loadable";
+
+/** The Import control is not on the path of the first frame: it loads when the browser is idle. */
+export const importControlsChunk = loadable(() => import("../import/ImportControls"));
 import { useComputedValue, useSignalValue } from "../theme/use-signal";
 import { animRows, assetRows, scriptRows } from "./lists";
 
@@ -79,6 +82,7 @@ export function AnimationsPanel() {
 /** The Assets section: prefabs first, then palettes, sprites, nine-slice rules and imported files. Choosing a prefab edits it. */
 export function AssetsPanel() {
   const editor = useEditor();
+  const importControls = useLoaded(importControlsChunk);
   const project = useSignalValue(editor.project);
   const rows = useComputedValue(() => {
     const doc = project.activeDoc.value;
@@ -93,7 +97,7 @@ export function AssetsPanel() {
         Assets <span className="meta">{rows.length}</span>
       </summary>
       <div className="sec-body">
-        <ImportControls />
+        {importControls !== null ? <importControls.ImportControls /> : null}
         <ul role="list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {sorted.map((r) => {
             const editable = r.kind === "prefab";

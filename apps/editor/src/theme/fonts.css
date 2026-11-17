@@ -1,0 +1,38 @@
+﻿/*
+ * The editor's two fonts. The first load carries a subset of each (`fonts/*-ui.woff2`, made by `scripts/subset-fonts.py`: ASCII and
+ * a few punctuation marks). The full Latin faces of @fontsource are declared first with their own `unicode-range`; a face that
+ * comes later wins for the characters it covers, so the full file is downloaded only when a text uses a character outside the
+ * subset (a project named "Cafe" with an accent). Same outlines, same hinting: nothing looks different.
+ */
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../../node_modules/@fontsource/vt323/files/vt323-latin-400-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "VT323";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./fonts/vt323-ui.woff2) format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00B7, U+2013-2014, U+2018-201D, U+2022, U+2026;
+}
+@font-face {
+  font-family: "Silkscreen";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(../../node_modules/@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Silkscreen";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url(./fonts/silkscreen-ui.woff2) format("woff2");
+  unicode-range: U+0020-007E, U+00A0, U+00B7, U+2013-2014, U+2018-201D, U+2022, U+2026;
+}

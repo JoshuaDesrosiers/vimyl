@@ -49,3 +49,5 @@
   - _Requirements: R7.1_
 - [x] 11. Node input conditions in machine `when` (added by `runtime-player`): `NODE_INPUTS`, validator (`grd/expr-unknown-node`, `grd/expr-input-context`), parse/print round trip, properties and tests
   - _Requirements: R11.3, R11.4_
+- [x] 12. Bitmap fonts and text size (owner round-2 feedback): `font` declaration (`FontNode`/`GlyphNode`, grid-mode lexing, `--- "A"` glyph lines), text `font=` and `size=` options, validator (`grd/unknown-font`, `grd/text-size`, `grd/font-*`, `grd/glyph-*`), printer, arbitraries, `fonts.test.ts`
+  - _Requirements: R3b, R7.2_

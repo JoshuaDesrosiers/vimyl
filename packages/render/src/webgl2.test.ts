@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IndexAtlas } from "./atlas";
+import { ShelfAtlas } from "./atlas-packer";
 import { LUT_WIDTH, type PostPass } from "./backend";
 import { DrawList } from "./draw-list";
 import { DitherVignettePass, OutlinePass, PaletteLockPass, ScanlinesPass, getPostPass, registerPostPass } from "./post";
@@ -8,7 +8,7 @@ import { FakeGL, Res, fakeWebGL2 } from "./test-fakes";
 
 function setup(options = {}) {
   const f = fakeWebGL2(options);
-  const atlas = new IndexAtlas(32, 32);
+  const atlas = new ShelfAtlas(32, 32);
   atlas.add(2, 2, Uint8Array.of(1, 2, 0, 1));
   const lut = new Uint32Array(LUT_WIDTH);
   lut.set([0, 0xff0000ff, 0xff00ff00]);

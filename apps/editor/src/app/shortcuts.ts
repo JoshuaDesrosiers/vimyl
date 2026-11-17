@@ -7,6 +7,7 @@
 export type CommandId =
   | "save"
   | "saveAs"
+  | "newScript"
   | "open"
   | "undo"
   | "redo"
@@ -113,6 +114,23 @@ export function shortcutFor(e: KeyLike): CommandId | null {
     if (k.length === 1 && k >= "0" && k <= "9") return `color${k}` as CommandId;
   }
   return null;
+}
+
+/** The commands of Ctrl and `+`, `-`, `0`: they zoom the stage, and only while the stage has the keyboard. */
+const STAGE_ZOOM: ReadonlySet<CommandId> = new Set<CommandId>(["zoomIn", "zoomOut", "zoomFit"]);
+
+/**
+ * Whether the editor takes this command for the key press, given where it happened. Ctrl and `+`/`-`/`0` zoom the stage when the
+ * stage (or something inside it) has focus; everywhere else they are the browser's page zoom and the editor must not cancel
+ * them (WCAG 1.4.4: the page has to stay zoomable by keyboard up to 200%).
+ *
+ * @example
+ * takesCommand("zoomIn", document.body); // false: the browser zooms the page
+ */
+export function takesCommand(cmd: CommandId, target: EventTarget | null | undefined): boolean {
+  if (!STAGE_ZOOM.has(cmd)) return true;
+  const el = target as { closest?(s: string): unknown } | null | undefined;
+  return typeof el?.closest === "function" && el.closest("#stage-panel") !== null;
 }
 
 /** Whether Ctrl+Z and Ctrl+Y in this target belong to the field's own text undo (do not take them over). */

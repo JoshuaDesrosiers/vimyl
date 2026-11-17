@@ -1,4 +1,4 @@
-﻿import { readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import * as native from "esbuild";
 import { describe, expect, it } from "vitest";
 import * as engine from "@griddle/core";
@@ -35,7 +35,7 @@ async function setup(extra: { scripts?: Record<string, string>; source?: string 
     mountOptions: t.options(),
     now: () => time,
   });
-  const files = new Map<string, string>(["PlayerController", "Spawner", "Pickup", "Damager"].map((n) => [`scripts/${n}.ts`, example(n)]));
+  const files = new Map<string, string>(["PlayerController", "Spawner", "Pickup", "Damager", "DamageTrail"].map((n) => [`scripts/${n}.ts`, example(n)]));
   for (const [p, s] of Object.entries(extra.scripts ?? {})) files.set(p, s);
   const built = await compileScripts({ transform: native.transform as never }, files);
   if (!built.ok) throw new Error(built.diagnostics.map((d) => d.message).join("\n"));
@@ -61,7 +61,7 @@ describe("FrameHost", () => {
     expect(loaded.ok).toBe(true);
     expect(loaded.entities).toBeGreaterThan(10);
     const data = s.last("data")!;
-    expect(Object.fromEntries(data.changes)).toEqual({ "Player.name": "BOO!", "Player.hp": 72, "Player.score": 120 });
+    expect(Object.fromEntries(data.changes)).toEqual({ "Player.name": "BOO!", "Player.hp": 72, "Player.trail": 72, "Player.score": 120 });
     // The scripts really ran: the example's component classes exist on the nodes.
     const player = s.t.container;
     expect(player).toBeDefined();
@@ -150,5 +150,84 @@ describe("FrameHost", () => {
     s.host.handle({ t: "load", id: 9, source: "", artboard: "", scripts: {} });
     await new Promise((r) => setTimeout(r, 20));
     expect(s.sent.some((m) => m.t === "loaded" && m.id === 9)).toBe(false);
+  });
+});
+
+describe("FrameHost: hot reload and mapped errors (spec editor-scripts R2.3, R2.5)", () => {
+  const RISER = `import { Component, field, type DataRef } from "@griddle/engine";
+export class Ticker extends Component {
+  @field({ type: "data" }) player!: DataRef<"Player">;
+  @field({ min: 0 }) step = 1;
+  @field() label = "old";
+  update() { this.player.score = this.player.score + this.step; }
+}
+`;
+  const withTicker = (source: string): string => source.replace('script "./scripts/Damager.ts"', 'script "./scripts/Damager.ts"\nscript "./scripts/Ticker.ts"').replace("sprite moon at 6,6", "sprite moon at 6,6 {\n    Ticker { step: 5 }\n  }");
+
+  async function compileOne(path: string, text: string): Promise<string> {
+    const r = await compileScripts({ transform: native.transform as never }, new Map([[path, text]]));
+    if (!r.ok) throw new Error(r.diagnostics.map((d) => d.message).join("\n"));
+    return r.modules[path]!;
+  }
+  const settle = async (s: Awaited<ReturnType<typeof setup>>, frames = 4): Promise<void> => {
+    s.t.loop.run(frames);
+    s.tick(300);
+    await new Promise((r) => setTimeout(r, 0));
+  };
+
+  it("swaps the class while the scene plays: new behaviour, and instances keep the values whose key and type still match", async () => {
+    const s = await setup({ scripts: { "scripts/Ticker.ts": RISER }, source: withTicker(HUD_TEXT) });
+    await s.load();
+    expect(s.last("loaded")!.ok).toBe(true);
+    s.host.handle({ t: "play" });
+    await settle(s);
+    const score = (): number => Number(Object.fromEntries(s.last("data")!.changes)["Player.score"]);
+    const before = score();
+    expect(before).toBeGreaterThan(120);
+    // A new version: the step is read from `step` (still 5 from the file) and doubled; the `label` field is gone, `bonus` is new.
+    const next = RISER.replace("this.score + this.step", "x").replace("this.player.score + this.step", "this.player.score + this.step * 2").replace('@field() label = "old";', "@field() bonus = 7;");
+    s.host.handle({ t: "module", file: "scripts/Ticker.ts", code: await compileOne("scripts/Ticker.ts", next) });
+    await settle(s, 6);
+    const info = [...s.sent].reverse().find((m) => m.t === "diag" && m.d.code === "script/reloaded");
+    expect(info).toBeDefined();
+    expect((info as Extract<FromFrame, { t: "diag" }>).d.message).toMatch(/Ticker.ts reloaded: 1 instance updated/);
+    const after = score();
+    expect(after).toBeGreaterThan(before);
+    // 5 per frame before, 10 per frame after: the kept `step: 5` is doubled by the new code.
+    const gained = after - before;
+    expect(gained % 10).toBe(0);
+    expect(s.sent.filter((m) => m.t === "diag" && m.d.severity === "error")).toEqual([]);
+  });
+
+  it("a script that does not evaluate keeps the old code and reports the error", async () => {
+    const s = await setup({ scripts: { "scripts/Ticker.ts": RISER }, source: withTicker(HUD_TEXT) });
+    await s.load();
+    s.host.handle({ t: "play" });
+    await settle(s);
+    s.host.handle({ t: "module", file: "scripts/Ticker.ts", code: 'throw new Error("broken on load");' });
+    await settle(s);
+    const d = [...s.sent].reverse().find((m) => m.t === "diag" && m.d.code === "script/reload-failed") as Extract<FromFrame, { t: "diag" }> | undefined;
+    expect(d?.d.message).toContain("broken on load");
+    expect(d?.d.path).toBe("scripts/Ticker.ts");
+  });
+
+  it("a runtime error names the script, line and column of the TypeScript the user wrote", async () => {
+    const BAD = `import { Component } from "@griddle/engine";
+export class Ticker extends Component {
+  update() {
+    const nothing = undefined as unknown as { x: number };
+    this.node.x = nothing.x;
+  }
+}
+`;
+    const s = await setup({ scripts: { "scripts/Ticker.ts": BAD }, source: withTicker(HUD_TEXT) });
+    await s.load();
+    s.host.handle({ t: "play" });
+    await settle(s);
+    const err = s.sent.find((m) => m.t === "diag" && m.d.code === "core/script-error") as Extract<FromFrame, { t: "diag" }> | undefined;
+    expect(err, JSON.stringify(s.sent.filter((m) => m.t === "diag"))).toBeDefined();
+    expect(err!.d).toMatchObject({ path: "scripts/Ticker.ts", line: 5 });
+    expect(err!.d.col).toBeGreaterThan(10);
+    expect(err!.d.stack).toContain("scripts/Ticker.ts:5");
   });
 });

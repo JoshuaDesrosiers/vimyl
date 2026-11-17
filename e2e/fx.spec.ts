@@ -2,7 +2,7 @@
  * Effects and post-processing in real browsers (spec `fx-post-camera`, tasks 7 and 8, requirements R4.3, R5.2).
  *
  * Every golden scene of `packages/fx/src/test-scenes.ts` renders on the WebGL2 backend and on the Canvas2D backend with the post
- * passes the fx components hand over (tints, particles, damage trail, shake, follow, scanlines, dither vignette, palette lock,
+ * passes the fx components hand over (tints, particles, shake, follow, scanlines, dither vignette, palette lock,
  * outline). Both native-resolution buffers must be byte-identical to each other and to the hash in
  * `packages/fx/test/golden/expected.json` (which the Node run in `golden.test.ts` produces with its CPU rasterizer).
  * The reduced-motion tests drive the browser's own `prefers-reduced-motion` through Playwright's media emulation.

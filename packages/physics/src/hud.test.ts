@@ -19,7 +19,7 @@ vi.mock("@griddle/fx", () => import("../../core/src/example-fakes"));
 
 type Mod = Record<string, unknown>;
 const importScript = (name: string): Promise<Mod> => import(/* @vite-ignore */ `../../../examples/scripts/${name}.ts`) as Promise<Mod>;
-const SCRIPTS = ["PlayerController", "Spawner", "Pickup", "Damager"] as const;
+const SCRIPTS = ["PlayerController", "Spawner", "Pickup", "Damager", "DamageTrail"] as const;
 const scripts = new Map<string, Mod>();
 for (const n of SCRIPTS) scripts.set(n, await importScript(n));
 const hudSource = readFileSync(new URL("../../../examples/hud.grd", import.meta.url), "utf8");

@@ -55,7 +55,7 @@ describe("PlaySession", () => {
     const s = setup();
     expect(await s.play.start()).toBe(true);
     expect(s.play.state.value).toBe("playing");
-    expect([...s.built[0]!.keys()].sort()).toEqual(["scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
+    expect([...s.built[0]!.keys()].sort()).toEqual(["scripts/DamageTrail.ts", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
     const load = s.transport.posted.find((m) => m.t === "load")!;
     expect(load).toMatchObject({ t: "load", artboard: "Hud", scripts: OK.ok ? OK.modules : {} });
     expect(load.t === "load" && load.source.includes("artboard Hud 96x64")).toBe(true);
@@ -198,5 +198,28 @@ describe("PlaySession", () => {
     const h = hudEditor();
     expect(await h.editor.play.start()).toBe(false);
     expect(liveMessage.value).toContain("Cannot play");
+  });
+});
+
+describe("PlaySession: hot reload (R2.3)", () => {
+  it("sends the compiled code of every script that was rebuilt while playing, and stops when the scene stops", async () => {
+    const s = setup();
+    await s.play.start();
+    s.transport.posted.length = 0;
+    s.editor.emitScriptsBuilt({ changed: ["scripts/Pickup.ts", "scripts/Spawner.ts"], modules: { "scripts/Pickup.ts": "exports.a=1", "scripts/Spawner.ts": "exports.b=2", "scripts/Other.ts": "x" } });
+    expect(s.transport.posted).toEqual([
+      { t: "module", file: "scripts/Pickup.ts", code: "exports.a=1" },
+      { t: "module", file: "scripts/Spawner.ts", code: "exports.b=2" },
+    ]);
+    s.play.stop();
+    s.transport.posted.length = 0;
+    s.editor.emitScriptsBuilt({ changed: ["scripts/Pickup.ts"], modules: { "scripts/Pickup.ts": "exports.a=3" } });
+    expect(s.transport.posted).toEqual([]);
+  });
+
+  it("nothing is sent when the scene is not playing", () => {
+    const s = setup();
+    s.editor.emitScriptsBuilt({ changed: ["scripts/Pickup.ts"], modules: { "scripts/Pickup.ts": "x" } });
+    expect(s.transport.posted).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The editor: one object that owns the session (project, files), the layout, and the app-wide actions. Panels read its
  * signals and call its methods; nothing else holds state that two panels share.
  */
@@ -16,6 +16,7 @@ import { paintPaletteOf } from "../paint/palette-of";
 import { PaintState } from "../paint/paint-state";
 import type { StageController } from "../stage/stage-controller";
 import { PlaySession } from "../play/session";
+import { newScriptComponent } from "./actions";
 import { LiveData } from "./live-data";
 import { AnimateState } from "../animate/state";
 import { SpaceGesture } from "./space";
@@ -106,6 +107,13 @@ export class Editor {
   readonly importPalette = signal<ImportOptions["palette"]>("auto");
   /** The Code mode tab: `null` is the `.grd` file, otherwise the path of a script. */
   readonly codeTab = signal<string | null>(null);
+  /** Where Code mode should put the cursor: set by a Problems entry, a go to definition or a new script. `seq` makes the same place count again. */
+  readonly codeGoto = signal<{ path: string; line: number; col: number; seq: number } | null>(null);
+  private gotoSeq = 0;
+  /** Whether the Problems list in Code mode is open. */
+  readonly problemsOpen = signal(true);
+  private readonly builtListeners = new Set<(e: { changed: string[]; modules: Readonly<Record<string, string>> }) => void>();
+  private readonly saveHooks = new Set<() => void>();
   /** Ids of the hierarchy nodes that are collapsed (everything else is expanded). */
   readonly collapsed = signal<ReadonlySet<string>>(new Set());
   /** The hierarchy row that is in the tab order. */
@@ -146,6 +154,37 @@ export class Editor {
   openScript(path: string): void {
     this.codeTab.value = path.replace(/^\.\//, "");
     this.setMode("code");
+  }
+
+  /**
+   * Shows a place of the source in Code mode: opens the file (a script, or a `.grd` document) and asks the editor to put the cursor at
+   * the 1-based `line` and `col`.
+   */
+  gotoSource(path: string, line = 1, col = 1): void {
+    const clean = path.replace(/^\.\//, "");
+    if (/\.grd$/.test(clean)) {
+      this.project.peek().activate(clean);
+      this.codeTab.value = null;
+    } else this.codeTab.value = clean;
+    this.setMode("code");
+    this.codeGoto.value = { path: clean, line, col, seq: ++this.gotoSeq };
+  }
+
+  /** Calls `fn` after each script build that compiled something (the play session hot-reloads from it). Returns the function that removes it. */
+  onScriptsBuilt(fn: (e: { changed: string[]; modules: Readonly<Record<string, string>> }) => void): () => void {
+    this.builtListeners.add(fn);
+    return () => void this.builtListeners.delete(fn);
+  }
+
+  /** Called by the script pipeline. */
+  emitScriptsBuilt(e: { changed: string[]; modules: Readonly<Record<string, string>> }): void {
+    for (const fn of [...this.builtListeners]) fn(e);
+  }
+
+  /** Calls `fn` before the project is saved (Code mode builds the scripts and parses the text first). Returns the function that removes it. */
+  onBeforeSave(fn: () => void): () => void {
+    this.saveHooks.add(fn);
+    return () => void this.saveHooks.delete(fn);
   }
 
   /** Chooses a tool and says which. */
@@ -200,7 +239,11 @@ export class Editor {
   /** Runs a command by id (a shortcut, a menu item or a button). Commands the stage or play model own are handled by `onCommand`. */
   run(cmd: CommandId): void {
     if ((cmd === "save" || cmd === "saveAs" || cmd === "open") && !this.canUseFiles()) return;
+    if (cmd === "save" || cmd === "saveAs") for (const h of [...this.saveHooks]) h();
     switch (cmd) {
+      case "newScript":
+        newScriptComponent(this, null);
+        break;
       case "save":
         void this.session.save();
         break;

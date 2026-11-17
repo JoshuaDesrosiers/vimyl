@@ -1,4 +1,4 @@
-﻿import { readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ProjectFiles } from "../io/files";
@@ -16,6 +16,7 @@ function hudProject(): Project {
     ["scripts/Spawner.ts", script("Spawner")],
     ["scripts/Pickup.ts", script("Pickup")],
     ["scripts/Damager.ts", script("Damager")],
+    ["scripts/DamageTrail.ts", script("DamageTrail")],
     ["art/ghost.png", new Uint8Array([137, 80, 78, 71])],
     ["README.md", "# hud"],
   ]);
@@ -72,12 +73,12 @@ describe("Project", () => {
   it("sorts the files into documents, scripts, assets and the rest, and snapshots them back", () => {
     const p = hudProject();
     expect(p.docs.value.map((d) => d.path)).toEqual(["hud.grd"]);
-    expect([...p.scripts.value.keys()]).toHaveLength(4);
+    expect([...p.scripts.value.keys()]).toHaveLength(5);
     expect([...p.assets.value.keys()]).toEqual(["art/ghost.png"]);
     expect(p.activeDoc.value!.path).toBe("hud.grd");
     expect(p.activeOwner.value).toBe("Hud");
     const snap = p.snapshot();
-    expect([...snap.keys()].sort()).toEqual(["README.md", "art/ghost.png", "hud.grd", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
+    expect([...snap.keys()].sort()).toEqual(["README.md", "art/ghost.png", "hud.grd", "scripts/DamageTrail.ts", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
     expect(snap.get("hud.grd")).toBe(HUD_TEXT);
     expect(snap.get("scripts/Pickup.ts")).toBe(script("Pickup"));
     expect(p.changedFiles().size).toBe(0);

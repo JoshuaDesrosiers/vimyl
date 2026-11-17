@@ -56,7 +56,6 @@ artboard Demo 96x64 bg=k label="Demo scene: a box falls, a health bar shows hit 
   }
   nineslice hp_bar: bar at 38,32 size 52x6 {
     progress hp_fill: fill bind Player.hp / 100 {
-      DamageTrail { }
       Accessible { role: progressbar  label: "Health" }
     }
   }

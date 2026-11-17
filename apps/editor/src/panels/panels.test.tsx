@@ -1,4 +1,4 @@
-﻿// @vitest-environment happy-dom
+// @vitest-environment happy-dom
 import { describe, expect, it, vi } from "vitest";
 import { newNode } from "../model/ops";
 import { findNode, findOwner, rootsOf, walk } from "../model/tree";
@@ -27,11 +27,12 @@ describe("HierarchyPanel", () => {
     const text = (id: string) => row(r.container, id).textContent!;
     expect(text("hp_bar")).toContain("9s");
     expect(text("hp_fill")).toContain("$");
-    expect(text("hp_fill")).toContain("x2");
+    expect(text("hp_fill")).toContain("x1");
+    expect(text("hp_bar")).toContain("x1");
     expect(text("ghost")).toContain("2f");
     expect(row(r.container, "ghost").getAttribute("aria-label")).toBe("sprite, ghost, 4 components");
     expect(r.container.querySelectorAll('[tabindex="0"]').length).toBeGreaterThanOrEqual(1);
-    expect(r.container.querySelector("summary")!.textContent).toContain("11 nodes");
+    expect(r.container.querySelector("summary")!.textContent).toContain("12 nodes");
     r.unmount();
   });
 
@@ -168,11 +169,11 @@ describe("HierarchyPanel", () => {
     const rendered = rowIds(r.container).length;
     expect(rendered).toBeGreaterThan(5);
     expect(rendered).toBeLessThan(80);
-    expect(r.container.querySelector("summary")!.textContent).toContain("611 nodes");
+    expect(r.container.querySelector("summary")!.textContent).toContain("612 nodes");
     expect(r.container.querySelector('[role="treeitem"]')!.getAttribute("aria-setsize")).toBe("1");
     let count = 0;
     walk(rootsOf(findOwner(doc.file.value, "Hud")!), () => count++);
-    expect(count).toBe(611);
+    expect(count).toBe(612);
     r.unmount();
   });
 
@@ -195,7 +196,7 @@ describe("DataPanel", () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <DataPanel />);
     const rows = [...r.container.querySelectorAll(".vm-row")];
-    expect(rows.map((x) => (x as HTMLElement).dataset.prop)).toEqual(["name", "hp", "score", "isHurt"]);
+    expect(rows.map((x) => (x as HTMLElement).dataset.prop)).toEqual(["name", "hp", "trail", "score", "isHurt"]);
     expect(rows[0]!.querySelector(".type")!.textContent).toBe("text");
     expect(rows[1]!.querySelector(".type")!.className).toContain("t-number");
     expect(field(r.container, "name").value).toBe("BOO!");

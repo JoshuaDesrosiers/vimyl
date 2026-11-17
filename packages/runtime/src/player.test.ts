@@ -539,7 +539,7 @@ describe("shared caches (task 5, R2.3)", () => {
     const b = await hud(testPage());
     const c = await hud(testPage());
     expect(chunksRequested()).toBe(afterFirst);
-    // The first player needed: HitFlash, DamageTrail, ... (one per component in use), fx state, physics, each physics component, a11y.
+    // The first player needed: HitFlash, ParticleBurst, ... (one per component in use), fx state, physics, each physics component, a11y.
     expect(afterFirst).toBeGreaterThan(10);
     for (const p of [a, b, c]) p.destroy();
   });

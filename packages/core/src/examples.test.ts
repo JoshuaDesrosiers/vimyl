@@ -19,7 +19,7 @@ import { loadSource, run } from "./test-support";
 vi.mock("@griddle/physics", () => import("./example-fakes"));
 vi.mock("@griddle/fx", () => import("./example-fakes"));
 
-const NAMES = ["PlayerController", "Spawner", "Pickup", "Damager"] as const;
+const NAMES = ["PlayerController", "Spawner", "Pickup", "Damager", "DamageTrail"] as const;
 type Mod = Record<string, unknown>;
 // A variable specifier keeps TypeScript from pulling the example files into this package's program.
 const importExample = (name: string): Promise<Mod> => import(/* @vite-ignore */ `../../../examples/scripts/${name}.ts`) as Promise<Mod>;

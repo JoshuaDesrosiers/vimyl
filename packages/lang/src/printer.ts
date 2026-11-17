@@ -17,6 +17,7 @@ import type {
   ComponentNode,
   Expr,
   FileNode,
+  FontNode,
   MachineNode,
   NineSliceNode,
   PaletteNode,
@@ -214,6 +215,9 @@ class Printer {
         case "sprite":
           this.sprite(d);
           break;
+        case "font":
+          this.font(d);
+          break;
         case "nineslice":
           this.nineslice(d, sliceWidth);
           break;
@@ -271,6 +275,21 @@ class Printer {
       for (const row of s.frames[f]!.rows) this.lines.push(`  ${row}`);
     }
     this.comments(s.trailingComments, "  ");
+    this.lines.push("}");
+  }
+
+  font(f: FontNode): void {
+    this.comments(f.comments, "");
+    let head = `font ${f.name} ${formatNumber(f.width)}x${formatNumber(f.height)}`;
+    if (f.palette !== null) head += ` palette=${f.palette}`;
+    if (f.advance !== null) head += ` advance=${formatNumber(f.advance)}`;
+    this.lines.push(`${head} {`);
+    for (const g of f.glyphs) {
+      this.comments(g.comments, "  ");
+      this.lines.push(`  --- ${quote(g.char, false)}`);
+      for (const row of g.rows) this.lines.push(`  ${row}`);
+    }
+    this.comments(f.trailingComments, "  ");
     this.lines.push("}");
   }
 
@@ -373,6 +392,8 @@ class Printer {
         if (p.text !== undefined) head += ` ${printValue(p.text)}`;
         if (p.align !== undefined) head += ` align ${printValue(p.align)}`;
         if (p.color !== undefined) head += ` color=${printValue(p.color)}`;
+        if (p.font !== undefined) head += ` font=${printValue(p.font)}`;
+        if (p.size !== undefined) head += ` size=${printValue(p.size)}`;
         head += bindText;
         break;
       case "progress":

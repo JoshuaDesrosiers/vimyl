@@ -42,7 +42,7 @@ const expected = JSON.parse(readFileSync(expectedUrl, "utf8")) as Record<string,
 
 describe("golden scenes on the Canvas2D backend", () => {
   it("there are golden scenes, and each has an expected hash", () => {
-    expect(names).toEqual(["nineslice", "post", "sprites", "text-progress"]);
+    expect(names).toEqual(["nineslice", "post", "sprites", "text-progress", "text-sizes"]);
     expect(Object.keys(expected).sort()).toEqual(names);
   });
 

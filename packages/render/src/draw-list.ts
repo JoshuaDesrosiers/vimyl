@@ -116,12 +116,14 @@ export class DrawList {
   }
 
   /**
-   * An atlas region drawn as a one-color silhouette in palette `index` (glyphs, hit flashes).
+   * An atlas region drawn as a one-color silhouette in palette `index` (glyphs, hit flashes). The source is `uw x vh`
+   * (the quad's own size by default); a bigger quad scales it by whole pixels (text `size=2`).
    *
    * @example
    * list.mask(28, 20, 3, 5, glyph.x, glyph.y, 0, 7);
+   * list.mask(28, 20, 6, 10, glyph.x, glyph.y, 0, 7, 3, 5); // the same glyph at twice the size
    */
-  mask(x: number, y: number, w: number, h: number, u: number, v: number, slot: number, index: number): void {
-    this.push(x, y, w, h, u, v, w, h, slot, FLAG.MASK | colorBits(index));
+  mask(x: number, y: number, w: number, h: number, u: number, v: number, slot: number, index: number, uw = w, vh = h): void {
+    this.push(x, y, w, h, u, v, uw, vh, slot, FLAG.MASK | colorBits(index));
   }
 }

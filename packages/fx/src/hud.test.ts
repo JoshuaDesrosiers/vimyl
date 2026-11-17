@@ -1,8 +1,9 @@
 /**
  * The reference scene, `examples/hud.grd`, running on the real physics and the real fx components, with its scripts
  * (`examples/scripts/*.ts` import `HitFlash`, `ParticleBurst` and `CameraShake` from `@griddle/fx` through the alias in
- * the root vitest config): a gem bursts into particles, a bat hurts the ghost and flashes it, shakes the camera and leaves a
- * trail on the hp bar, and the frame is drawn with the camera's post stack.
+ * the root vitest config): a gem bursts into particles, a bat hurts the ghost and flashes it, shakes the camera and the
+ * `DamageTrail` script leaves a red trail on the hp bar (a second progress node bound to `Player.trail`), and the frame is
+ * drawn with the camera's post stack.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -12,7 +13,6 @@ import { RenderAssets, SceneRenderer, buildAssetsData } from "@griddle/render";
 import { loadSceneWithPhysics, physicsComponents, RigidBody, type PhysicsLoadResult } from "../../physics/src/index";
 import { fakeCanvas2D } from "../../render/src/test-fakes";
 import { CameraShake } from "./camera-shake";
-import { DamageTrail } from "./damage-trail";
 import { HitFlash } from "./hit-flash";
 import { classFromSchema } from "../../core/src/test-arbitraries";
 import { fxComponents } from "./register";
@@ -21,7 +21,7 @@ import { names } from "./test-support";
 
 type Mod = Record<string, unknown>;
 const importScript = (name: string): Promise<Mod> => import(/* @vite-ignore */ `../../../examples/scripts/${name}.ts`) as Promise<Mod>;
-const SCRIPTS = ["PlayerController", "Spawner", "Pickup", "Damager"] as const;
+const SCRIPTS = ["PlayerController", "Spawner", "Pickup", "Damager", "DamageTrail"] as const;
 const scripts = new Map<string, Mod>();
 for (const n of SCRIPTS) scripts.set(n, await importScript(n));
 const hudSource = readFileSync(new URL("../../../examples/hud.grd", import.meta.url), "utf8");
@@ -122,12 +122,11 @@ describe("examples/hud.grd with the real physics and the real fx", () => {
     expect(g.renderer.list.count).toBeLessThan(quads);
   });
 
-  it("a bat hurts the ghost: HitFlash, CameraShake and a damage trail on the hp bar all react", async () => {
+  it("a bat hurts the ghost: HitFlash, CameraShake and the DamageTrail script all react", async () => {
     const g = await game();
     run(g, 60);
-    const trail = g.scene.find("hp_fill")!.get(DamageTrail)!;
     const flash = g.ghost.get(HitFlash)!;
-    expect(trail.trail).toBeCloseTo(0.72, 2);
+    expect(g.vm.trail).toBeCloseTo(72, 2);
     const bat = g.scene.prefabs.get("Bat")!.spawn({ parent: g.scene.find("entities")!, x: 30, y: 43 });
     let flashed = false;
     let shook = false;
@@ -145,9 +144,11 @@ describe("examples/hud.grd with the real physics and the real fx", () => {
     expect(flashed).toBe(true);
     expect(shook).toBe(true);
     // The bar dropped from 72 to 60: the trail holds the lost 12 for 350 ms.
-    expect(trail.trail).toBeGreaterThan(0.6);
+    expect(g.vm.trail as number).toBeGreaterThan(60);
+    expect(g.scene.find("hp_trail")!.value).toBeGreaterThan(0.6);
     run(g, 120);
-    expect(trail.trail).toBeCloseTo(0.6, 3);
+    expect(g.vm.trail).toBeCloseTo(60, 3);
+    expect(g.scene.find("hp_trail")!.value).toBeCloseTo(0.6, 3);
     expect(g.scene.diagnostics).toEqual([]);
   });
 
@@ -155,6 +156,8 @@ describe("examples/hud.grd with the real physics and the real fx", () => {
     const g = await game();
     run(g, 60);
     const before = g.render().slice();
+    // Inside the bar (x 40..87, y 34), 70 px is inside the 72% fill and past the 40% one.
+    const probe = 34 * 96 + 70;
     g.vm.hp = 40;
     g.ghost.get(HitFlash)!.play();
     run(g, 2);
@@ -165,10 +168,12 @@ describe("examples/hud.grd with the real physics and the real fx", () => {
       return out;
     };
     expect(new Set(ghostRect(during)).size).toBeLessThan(new Set(ghostRect(before)).size); // one solid color, not the sprite
+    expect(during[probe]).not.toBe(before[probe]); // the green fill is gone there, and the lost part is red
     run(g, 120);
+    expect(g.render()[probe]).not.toBe(during[probe]); // the trail has shrunk away
     expect(new Set(ghostRect(g.render())).size).toBeGreaterThan(2); // the sprite is back
     expect(g.fx.tintColor(g.ghost.slot)).toBe(-1);
-    expect(g.fx.trailFrac[g.scene.find("hp_fill")!.slot]).toBeCloseTo(0.4, 3);
+    expect(g.vm.trail).toBeCloseTo(40, 3);
   });
 
   it("Lifetime removes a gem after 5 s (it blinks at the end), SineMotion drives the bat", async () => {

@@ -91,6 +91,38 @@ describe("NodeRects agrees with the renderer", () => {
     }
   });
 
+  it("text with a size and a declared font: the rectangle is the glyph quads, scaled, in any alignment", () => {
+    for (const align of ["left", "center", "right"]) {
+      const t = loadA11y(`font tiny 2x3 {
+  --- "H"
+  w.
+  ww
+  w.
+  --- "I"
+  ww
+  .w
+  ww
+}
+artboard A 96x64 bg=k {
+  nineslice box: bar at 10,12 size 60x20 {
+    text inside at 1,2 "HI" align ${align} size=3 font=tiny
+  }
+  text anchored at 48,50 "HI" align ${align} size=2
+  text plain at 4,56 "HI" font=tiny
+}`);
+      t.advance(2);
+      const all = quads(t);
+      // Declared-font glyphs are 2x3 atlas pixels, mite glyphs 3x5.
+      const tiny = (x0: number, y0: number, x1: number, y1: number): Quad[] => all.filter((q) => q.uw === 2 && q.vh === 3 && q.x >= x0 && q.x < x1 && q.y >= y0 && q.y < y1);
+      const mite = all.filter((q) => q.uw === 3 && q.vh === 5 && q.y >= 40);
+      expect(bbox(tiny(0, 0, 96, 40)), `inside ${align}`).toEqual(rectOf(t, "inside"));
+      expect(bbox(mite), `anchored ${align}`).toEqual(rectOf(t, "anchored"));
+      expect(bbox(tiny(0, 52, 96, 64)), "plain").toEqual(rectOf(t, "plain"));
+      // size=3 of a 2x3 glyph with advance 3: 3 * (3 + 2) = 15 wide, 9 tall.
+      expect(rectOf(t, "inside").slice(2)).toEqual([15, 9]);
+    }
+  });
+
   it("property: for random positions, sizes and camera scroll the rectangle of a rect node is where its fill is drawn", () => {
     fc.assert(
       fc.property(

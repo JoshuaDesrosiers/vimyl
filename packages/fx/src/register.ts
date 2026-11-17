@@ -10,7 +10,6 @@ import type { RuntimeRegistry } from "@griddle/core";
 import { Camera } from "./camera";
 import { CameraFollow } from "./camera-follow";
 import { CameraShake } from "./camera-shake";
-import { DamageTrail } from "./damage-trail";
 import { DitherVignette } from "./dither-vignette";
 import { HitFlash } from "./hit-flash";
 import { Lifetime } from "./lifetime";
@@ -24,7 +23,6 @@ import { SineMotion } from "./sine-motion";
 export const fxComponents = {
   HitFlash,
   ParticleBurst,
-  DamageTrail,
   Lifetime,
   SineMotion,
   Camera,

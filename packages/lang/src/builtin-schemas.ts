@@ -141,11 +141,6 @@ export const BUILTIN_SCHEMAS: readonly ComponentSchema[] = [
     { ...num("life", 0.5), min: 0.05, step: 0.05, tooltip: "Seconds a particle lives" },
     { ...num("gravity", 150), tooltip: "Downward acceleration, px/s squared" },
   ]),
-  builtin("DamageTrail", "Effects", [
-    color("color", "r"),
-    { ...int("hold", 350), min: 0, tooltip: "Milliseconds the lost segment stays before it shrinks" },
-    { ...num("rate", 45), min: 1, tooltip: "Percent of the bar the trail shrinks per second" },
-  ]),
   builtin("Lifetime", "Behaviour", [
     { ...num("seconds", 5), min: 0 },
     { ...num("blinkLast", 1), min: 0, tooltip: "Seconds before the end during which the node blinks" },

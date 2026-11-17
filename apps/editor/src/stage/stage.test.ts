@@ -39,7 +39,7 @@ describe("StageController", () => {
     expect(p.artboard).toBe("Hud");
     expect(s.stage.model.artboard.value).toEqual({ w: 96, h: 64 });
     expect(s.stage.model.zoom.value).toBe(7);
-    expect(s.editor.stats.value).toMatchObject({ backend: "webgl2", entities: 12 });
+    expect(s.editor.stats.value).toMatchObject({ backend: "webgl2", entities: 13 });
     expect(s.stage.host.rectOf("ghost")).toEqual({ x: 10, y: 42, w: 12, h: 12 });
     expect(s.stage.host.rectOf("floor")).toEqual({ x: 0, y: 54, w: 96, h: 10 });
     expect(s.stage.host.boxes().map((b) => b.id)).toContain("hp_fill");
@@ -148,7 +148,7 @@ describe("StageController", () => {
     expect(s.mount).toHaveBeenCalledTimes(2);
     expect(s.stage.host.player).not.toBe(before);
     expect(s.stage.host.player!.scene.find("entities")).toBeNull();
-    expect(s.editor.stats.value.entities).toBe(10);
+    expect(s.editor.stats.value.entities).toBe(11);
     s.stop();
   });
 

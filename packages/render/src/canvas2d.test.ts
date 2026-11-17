@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { IndexAtlas } from "./atlas";
+import { ShelfAtlas } from "./atlas-packer";
 import { LUT_WIDTH, type PostPass } from "./backend";
 import { DrawList } from "./draw-list";
 import { registerPostPass } from "./post";
@@ -11,7 +11,7 @@ const BLUE = 0xffff0000;
 
 function fixture() {
   const f = fakeCanvas2D();
-  const atlas = new IndexAtlas(16, 16);
+  const atlas = new ShelfAtlas(16, 16);
   atlas.add(2, 2, Uint8Array.of(1, 2, 0, 1));
   const lut = new Uint32Array(LUT_WIDTH);
   lut.set([0, RED, GREEN]);

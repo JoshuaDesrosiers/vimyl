@@ -1,8 +1,12 @@
-﻿// @vitest-environment happy-dom
+// @vitest-environment happy-dom
 import axe from "axe-core";
 import { describe, expect, it, vi } from "vitest";
 import { Center } from "../center/Center";
-import { hudEditor, renderIn } from "../test-editor";
+import { EditorView } from "@codemirror/view";
+import { hudEditor, prepareCodeMode, renderIn } from "../test-editor";
+
+/** The whole text of the editor in the visible code pane (the view draws only the lines in its viewport, which has no height here). */
+const paneText = (c: HTMLElement): string => EditorView.findFromDOM(c.querySelector(".code-pane:not([hidden]) .cm-editor") as HTMLElement)!.state.doc.toString();
 import { click, flush, key, settle } from "../test-utils";
 import { Stage } from "./Stage";
 import { SpaceBar } from "./SpaceBar";
@@ -145,10 +149,12 @@ describe("Center and the space bar", () => {
     const resize = r.container.querySelector('[aria-label="Resize dock"]') as HTMLElement;
     key(resize, "ArrowUp");
     expect(editor.layout.dock.value).toBe(256);
+    await prepareCodeMode(editor);
     flush(() => editor.setMode("code"));
+    await settle();
     expect((r.container.querySelector(".code-view")!.parentElement as HTMLElement).hidden).toBe(false);
     expect(r.container.querySelector("#stage-panel")).toBe(stage);
-    expect(r.container.querySelector(".code-view")!.textContent).toContain("artboard Hud 96x64");
+    expect(paneText(r.container)).toContain("artboard Hud 96x64");
     flush(() => editor.setMode("design"));
     expect((r.container.querySelector(".code-view")!.parentElement as HTMLElement).hidden).toBe(true);
     await settle();
@@ -156,35 +162,40 @@ describe("Center and the space bar", () => {
     c.restore();
   });
 
-  it("the code view follows the document and lists the scripts, highlighted without markup injection", async () => {
+  it("the code view shows the live document, lists the scripts, and a script opens in its own tab (an editor, no markup injection)", async () => {
     const c = stubCanvas();
     const { editor, project } = hudEditor();
+    await prepareCodeMode(editor);
     const r = renderIn(editor, <Center />);
     flush(() => editor.setMode("code"));
-    const src = () => r.container.querySelector('[role="region"]')!.textContent!;
-    expect(src()).toContain("sprite ghost at 10,42");
+    await settle();
+    const shown = () => paneText(r.container);
+    expect(shown()).toContain("sprite ghost at 10,42");
+    expect(r.container.querySelector('.code-pane:not([hidden]) .cm-content')!.getAttribute("aria-label")).toBe("hud.grd source, editable");
+    // A change made some other way (the inspector, the stage) shows in the text.
     flush(() => void project.activeDoc.value!.run("Move", [{ t: "setProp", node: { owner: "Hud", id: "ghost" }, key: "at", value: { t: "vec", x: 33, y: 42 } }]));
-    expect(src()).toContain("sprite ghost at 33,42");
+    expect(shown()).toContain("sprite ghost at 33,42");
     const tabs = [...r.container.querySelectorAll('.code-tabs [role="tab"]')].map((t) => t.textContent);
-    expect(tabs).toEqual(["hud.grd", "Damager.ts", "Pickup.ts", "PlayerController.ts", "Spawner.ts"]);
+    expect(tabs).toEqual(["hud.grd", "Damager.ts", "DamageTrail.ts", "Pickup.ts", "PlayerController.ts", "Spawner.ts"]);
     flush(() => editor.openScript("./scripts/Spawner.ts"));
+    await settle();
     expect(editor.layout.mode.value).toBe("code");
-    expect(src()).toContain("export class Spawner extends Component");
-    expect(r.container.querySelector('.code-view [role="region"] .d')!.textContent).toBe("@field");
+    expect(shown()).toContain("export class Spawner extends Component");
     expect(r.container.querySelector("script")).toBeNull();
     await settle();
     r.unmount();
     c.restore();
   });
-
   it("has no axe violations in any mode", async () => {
     const c = stubCanvas();
     const { editor } = hudEditor();
+    await prepareCodeMode(editor);
     const r = renderIn(editor, <main><Center /></main>);
     flush(() => editor.stage.value!.model.setViewport(800, 500, 1));
     const opts = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
     for (const m of ["design", "animate", "code"] as const) {
       flush(() => editor.setMode(m));
+      await settle();
       const v = (await axe.run(r.container, opts)).violations.map((x) => `${x.id}: ${x.nodes.map((n) => n.html.slice(0, 100)).join(" | ")}`);
       expect(v).toEqual([]);
     }

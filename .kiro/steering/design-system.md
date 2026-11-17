@@ -51,10 +51,22 @@ When building `apps/editor`, match the mockup's layout, tokens and behavior. Whe
 - **Title bar:** every item (logo, File menu button, file tabs, saved state) is vertically centered in the 34px bar with consistent 14px horizontal padding; the File button is a proper title-bar button aligned with the tabs, not floating at the top edge.
 - Compare against `design/mockup.html` screenshots; layout, spacing and iconography should match closely.
 
+## Document tabs (owner decision)
+There is **no Code mode**. One tab strip above the center area holds open artboards, script files and the `.grd` source view. Double-click a script (Scripts list, inspector link) or an artboard to open it as a tab; an artboard tab shows the stage, a code tab shows the code editor in the same place.
+
+## Sliders (owner decision: never native)
+No native `<input type="range">` anywhere. Use one custom **tick-ruler slider** component:
+- A horizontal row of short vertical ticks (1px wide, 6px tall, evenly spaced every 3–4px across the track), like a ruler.
+- **Color indication:** ticks from the minimum up to the current value are drawn in the field's accent color (by type: number/int `--acc-orange`, the trail/hp-like values may use their bound color; default `--acc`); ticks after the value are white at 35%.
+- **Thumb:** the tick at the current value is taller (14px) and full white with a 1px black gap on each side, so it reads in 1-bit too; the numeric value sits to the right in VT323.
+- Interaction: click/drag anywhere on the track sets the value (snapping to `step`); wheel over a focused slider nudges; keyboard: ←/→ step, Shift+←/→ 10 steps, PageUp/PageDown 10%, Home/End min/max.
+- Accessibility: `role="slider"`, `aria-valuemin/max/now`, `aria-valuetext` with units, `aria-label` from the field name; visible 1px dashed focus outline; color is never the only signal (the tall thumb tick marks the value).
+- Under `prefers-reduced-motion`, no animated transitions between values.
+
 ## Layout
 ```
 title bar 34px   [logo][file tabs ................................................ saved]
-toolbar 44px     [select artboard | pencil eraser fill | shape text nine bone camera | bind scripts play] .. [export] [DESIGN|ANIMATE|CODE]
+toolbar 44px     [select artboard | pencil eraser fill | shape text nine bone camera | bind scripts play] .. [export] [DESIGN|ANIMATE]
 main             [left 264px | center | inspector 320px]
 status 26px      [pip run state · cursor · tool hint .............. frame ms · physics · native res]
 ```

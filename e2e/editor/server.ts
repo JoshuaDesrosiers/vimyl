@@ -91,8 +91,15 @@ export async function openEditor(page: Page): Promise<void> {
 export interface EditorHandle {
   doc: { value: { text(): string; dirty: { value: boolean }; file: { value: unknown } } };
   layout: { mode: { value: string } };
-  project: { value: { selection: { items: { value: unknown[] } }; activeOwner: { value: string | null } } };
-  play: { state: { value: string } };
+  project: {
+    value: {
+      selection: { items: { value: unknown[] } };
+      activeOwner: { value: string | null };
+      registry: { value: Map<string, { fields: { key: string; type: string }[] }> };
+      scripts: { value: Map<string, { text: string }> };
+    };
+  };
+  play: { state: { value: string }; diagnostics: { value: { code: string; message: string; severity: string }[] } };
   stage: {
     value: {
       host: { player: { scale: number; kind: string } | null; rectOf(id: string): { x: number; y: number; w: number; h: number } | null };

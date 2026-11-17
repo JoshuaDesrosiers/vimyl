@@ -38,6 +38,8 @@ export interface NodeTemplate {
   fill: string;
   color: string;
   align: string;
+  font: string;
+  fontSize: number;
 }
 
 /** Receives prefab instances when they are destroyed. Returns `true` when it kept the node for reuse. */
@@ -82,6 +84,8 @@ export class SceneNode {
   private _fill = "";
   private _color = "";
   private _align = "";
+  private _font = "";
+  private _fontSize = 1;
 
   constructor(scene: Scene, slot: number, type: NodeType, id: string) {
     this.scene = scene;
@@ -190,6 +194,26 @@ export class SceneNode {
   set align(v: string) {
     if (v === this._align) return;
     this._align = v;
+    this.scene.flags[this.slot]! |= NF.dirty;
+  }
+
+  /** Name of a text node's bitmap font (`""` is the built-in one). */
+  get font(): string {
+    return this._font;
+  }
+  set font(v: string) {
+    if (v === this._font) return;
+    this._font = v;
+    this.scene.flags[this.slot]! |= NF.dirty;
+  }
+  /** Whole-number glyph scale of a text node, 1 to 8. */
+  get fontSize(): number {
+    return this._fontSize;
+  }
+  set fontSize(v: number) {
+    const s = v >= 8 ? 8 : v >= 1 ? v | 0 : 1;
+    if (s === this._fontSize) return;
+    this._fontSize = s;
     this.scene.flags[this.slot]! |= NF.dirty;
   }
 
@@ -332,6 +356,8 @@ export class SceneNode {
       fill: this._fill,
       color: this._color,
       align: this._align,
+      font: this._font,
+      fontSize: this._fontSize,
     };
   }
 
@@ -354,5 +380,7 @@ export class SceneNode {
     this.fill = t.fill;
     this.color = t.color;
     this.align = t.align;
+    this.font = t.font;
+    this.fontSize = t.fontSize;
   }
 }

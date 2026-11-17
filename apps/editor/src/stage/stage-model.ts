@@ -103,6 +103,16 @@ export class StageModel {
     });
   }
 
+  /** Sets zoom and pan in one change (a pinch). The view is no longer fitted. */
+  setView(zoom: number, panX: number, panY: number): void {
+    batch(() => {
+      this.zoom.value = clampZoom(zoom);
+      this.panX.value = panX;
+      this.panY.value = panY;
+      this.fitted.value = false;
+    });
+  }
+
   /** Moves the view by a pointer drag in CSS pixels. */
   panByCss(dx: number, dy: number): void {
     const next = panBy(this.view.peek(), dx, dy);

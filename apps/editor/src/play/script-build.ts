@@ -135,9 +135,25 @@ export class WorkerScriptBuilder implements ScriptBuilder {
   }
 }
 
-/** Evaluates a compiled module with a `require` the caller controls. Used by the play frame, and by tests. */
-export function evaluateModule(code: string, require: (id: string) => unknown): Record<string, unknown> {
+/**
+ * Evaluates a compiled module with a `require` the caller controls. Used by the play frame, the schema worker, and tests.
+ * With a `name` the code gets a `sourceURL` (`griddle-script:scripts/Mover.ts`), so the frames of an error stack name the script
+ * and the source map of the module can turn them into lines of the TypeScript the user wrote.
+ */
+export function evaluateModule(code: string, require: (id: string) => unknown, name?: string): Record<string, unknown> {
   const module = { exports: {} as Record<string, unknown> };
-  new Function("module", "exports", "require", code)(module, module.exports, require);
+  if (name === undefined) new Function("module", "exports", "require", code)(module, module.exports, require);
+  else {
+    // An indirect eval, so the module sees no local of this function. The wrapper shares line 1 with the code (only its columns move).
+    const fn = (0, eval)(`(function (module, exports, require) {${code}\n})\n//# sourceURL=${SCRIPT_URL}${name}`) as (m: unknown, e: unknown, r: (id: string) => unknown) => void;
+    fn(module, module.exports, require);
+    // Safari leaves the position of evaluated code out of `error.stack`; the class says which module it came from instead.
+    for (const value of Object.values(module.exports)) {
+      if (typeof value === "function") Object.defineProperty(value, "__sourceURL", { value: `${SCRIPT_URL}${name}`, configurable: true });
+    }
+  }
   return module.exports;
 }
+
+/** The scheme of the `sourceURL` of an evaluated script. */
+export const SCRIPT_URL = "griddle-script:";

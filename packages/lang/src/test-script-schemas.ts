@@ -33,7 +33,7 @@ const script = (type: string, fields: FieldSchema[]): ComponentSchema => ({
   source: { script: `./scripts/${type}.ts` },
 });
 
-/** Schemas of `PlayerController`, `Spawner`, `Pickup` and `Damager`. */
+/** Schemas of `PlayerController`, `Spawner`, `Pickup`, `Damager` and `DamageTrail`. */
 export const EXAMPLE_SCRIPT_SCHEMAS: readonly ComponentSchema[] = [
   script("PlayerController", [
     num("speed", 48, { min: 0, max: 200 }),
@@ -50,4 +50,5 @@ export const EXAMPLE_SCRIPT_SCHEMAS: readonly ComponentSchema[] = [
   ]),
   script("Pickup", [num("score", 10, { min: 0 })]),
   script("Damager", [num("damage", 12, { min: 0 }), num("knockback", 50)]),
+  script("DamageTrail", [num("hold", 350, { min: 0 }), num("rate", 45, { min: 1 }), ref("player", "data", "Player")]),
 ];

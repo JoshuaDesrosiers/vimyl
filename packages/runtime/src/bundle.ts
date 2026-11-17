@@ -47,7 +47,7 @@ export interface GriddleBundle {
   v: 1;
   /** Artboards, view models, prefabs, timelines and machines. No palettes, sprites or scripts: those are in `assets`/`scripts`. */
   file: FileNode;
-  /** Packed atlas, palettes, sprite frames, nine-slice rules and font. */
+  /** Packed atlas, palettes, sprite frames, nine-slice rules and fonts. */
   assets: RenderAssetsData;
   /** The schema of every component type the scene uses, built-in or from a script. */
   schemas: ComponentSchema[];
@@ -102,6 +102,10 @@ export function checkBundle(value: unknown): BundleResult {
   }
   if (!Array.isArray(assets["palettes"]) || !Array.isArray(assets["sprites"]) || !Array.isArray(assets["nineSlices"]) || !isRecord(assets["font"]) || !isRecord(assets["backgrounds"])) {
     return fail("runtime/bundle-corrupt", "the bundle's render assets are incomplete");
+  }
+  const fonts = assets["fonts"];
+  if (fonts !== undefined && (!Array.isArray(fonts) || !(fonts as unknown[]).every((f) => isRecord(f) && typeof f["name"] === "string" && typeof f["chars"] === "string" && isCount(f["glyphW"]) && isCount(f["glyphH"]) && isCount(f["advance"])))) {
+    return fail("runtime/bundle-corrupt", "a font of the bundle is not valid");
   }
   for (const p of assets["palettes"] as unknown[]) {
     if (!isRecord(p) || !(p["rgba"] instanceof Uint32Array) || typeof p["name"] !== "string") return fail("runtime/bundle-corrupt", "a palette of the bundle is not valid");

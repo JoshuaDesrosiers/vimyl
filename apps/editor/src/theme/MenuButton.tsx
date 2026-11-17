@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { Menu, type MenuEntry } from "./Menu";
+import type { MenuEntry } from "./Menu";
+import { loadable, useLoaded } from "./loadable";
+
+/** The menu list (keyboard handling, search, typeahead) is not on the path of the first frame: it loads when the browser is idle, and by the first click at the latest. */
+export const menuChunk = loadable(() => import("./Menu"));
 
 /** Closes `onClose` on a pointer press outside `ref`. */
 export function useOutsideClose(ref: { current: HTMLElement | null }, active: boolean, onClose: () => void): void {
@@ -49,14 +53,15 @@ export function MenuButton({ label, children, entries, onPick, searchable, place
     button.current?.focus();
   };
   useOutsideClose(wrap, open, () => setOpen(false));
+  const menu = useLoaded(menuChunk, !open);
   return (
     <span ref={wrap} className={wrapClassName} style={{ position: "relative", display: wrapClassName === undefined ? "inline-block" : undefined }}>
       <button ref={button} type="button" className={className} aria-haspopup="menu" aria-expanded={open} aria-controls={open ? id : undefined} disabled={disabled} onClick={() => setOpen((o) => !o)}>
         {children}
       </button>
-      {open ? (
+      {open && menu !== null ? (
         <div id={id} style={{ position: "absolute", left: 0, ...(placement === "below" ? { top: "100%" } : { bottom: "100%" }), zIndex: 20 }}>
-          <Menu
+          <menu.Menu
             label={label}
             entries={entries}
             searchable={searchable}

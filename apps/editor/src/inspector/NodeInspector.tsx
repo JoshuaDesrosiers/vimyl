@@ -1,4 +1,4 @@
-﻿import { useMemo } from "react";
+import { useMemo } from "react";
 import type { FileNode, SceneNode } from "@griddle/lang";
 import { addComponent, newScriptComponent, renameSelected } from "../app/actions";
 import { useEditor } from "../app/context";
@@ -11,7 +11,7 @@ import { useSignalValue } from "../theme/use-signal";
 import { ComponentSection } from "./ComponentSection";
 import { FieldControl, type FieldContext } from "./FieldControl";
 import { NumberField } from "./NumberField";
-import { ALIGNS, PROP_SPECS, bindText, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
+import { ALIGNS, DEFAULT_FONT, PROP_SPECS, TEXT_SIZE_RANGE, TEXT_SPECS, bindText, fontNames, setTextSizeOps, sharedTextSize, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
 import { canMove, sharedComponents, type Target } from "./multi";
 import { useState } from "react";
 
@@ -135,6 +135,39 @@ function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; own
       );
       break;
     }
+    case "font": {
+      const v = sharedText(nodes, spec.key);
+      const names = fontNames(file);
+      // A name the file does not declare (a stale `font=`) stays selectable so the select shows what the file says.
+      const shown = v === null ? null : v === "" ? DEFAULT_FONT : v;
+      control = (
+        <select className={`inp${v === null ? " mixed" : ""}`} aria-label="Font" value={shown ?? "\u0000mixed"} onChange={(e) => run("Set font", setTextOps(owner, nodes, "font", "font", e.currentTarget.value))}>
+          {v === null ? <option value={"\u0000mixed"} disabled>{"\u2014"}</option> : null}
+          {shown !== null && !names.includes(shown) ? <option value={shown}>{`${shown} (missing)`}</option> : null}
+          {names.map((f) => (
+            <option key={f} value={f}>{f === DEFAULT_FONT ? `${f} (default)` : f}</option>
+          ))}
+        </select>
+      );
+      break;
+    }
+    case "textsize": {
+      control = (
+        <NumberField
+          label="Size"
+          prefix="#"
+          int
+          min={TEXT_SIZE_RANGE.min}
+          max={TEXT_SIZE_RANGE.max}
+          step={1}
+          title="Glyph scale: whole numbers only, so text stays crisp"
+          value={sharedTextSize(nodes)}
+          onChange={(n) => run("Set text size", setTextSizeOps(owner, nodes, n))}
+          onGesture={gesture}
+        />
+      );
+      break;
+    }
     case "align": {
       const v = sharedText(nodes, spec.key);
       control = (
@@ -243,21 +276,40 @@ export function NodeInspector({ targets, file }: { targets: readonly Target[]; f
       ) : null}
 
       {specs.length > 0 ? (
-        <section className="sec" aria-label="Transform and properties">
-          <div className="sec-body" style={{ paddingTop: 6 }}>
+        <details className="sec" open aria-label="Transform and properties">
+          <summary>
+            <span className="px">Properties</span>
+          </summary>
+          <div className="sec-body">
             {specs.map((s) => (
               <PropRowControl key={s.key} spec={s} owner={owner} nodes={nodes} ctx={ctx} file={file} />
             ))}
           </div>
-        </section>
+        </details>
+      ) : null}
+
+      {nodes.length > 0 && nodes.every((n) => n.nodeType === "text") ? (
+        <details className="sec" open aria-label="Text">
+          <summary>
+            <span className="px">Text</span>
+          </summary>
+          <div className="sec-body">
+            {TEXT_SPECS.map((s) => (
+              <PropRowControl key={s.key} spec={s} owner={owner} nodes={nodes} ctx={ctx} file={file} />
+            ))}
+          </div>
+        </details>
       ) : null}
 
       {bindable ? (
-        <section className="sec" aria-label="Data binding">
-          <div className="sec-body" style={{ paddingTop: 6 }}>
+        <details className="sec" open aria-label="Data binding">
+          <summary>
+            <span className="px">Data binding</span>
+          </summary>
+          <div className="sec-body">
             <BindingRow owner={owner} nodes={nodes} />
           </div>
-        </section>
+        </details>
       ) : null}
 
       <div className="comps-h">

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { useEditor } from "../app/context";
 import { TOOL_LABELS } from "../paint/tools";
 import { useSignalValue } from "../theme/use-signal";
 import { paintOverlay } from "./overlay";
 import { pointerSamples, type CoalescingEvent } from "./pointer-samples";
+import { attachStageGestures } from "./pinch";
 import { StageController, type ControllerDeps, type StagePointer } from "./stage-controller";
 
 /** What a test may replace in how the stage mounts the runtime. */
@@ -60,6 +61,18 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       stop();
     };
   }, [stage, editor]);
+
+  // Ctrl+wheel (a trackpad pinch), Safari's gesture events and a two-finger touch pinch zoom the stage and nothing else: the wheel
+  // listener has to be non-passive to cancel the browser's own page zoom, which React's delegated onWheel cannot do.
+  useEffect(() => {
+    const el = viewRef.current;
+    if (el === null) return;
+    return attachStageGestures(el, {
+      target: stage.model,
+      zoomStep: (dir, at) => void stage.wheel({ x: at.x, y: at.y, button: 0, shift: false, ctrl: true }, -dir, true),
+      endGesture: () => stage.pointerUp(),
+    });
+  }, [stage]);
 
   // The stage's size and the device pixel ratio feed the zoom and the fit.
   useEffect(() => {
@@ -124,9 +137,6 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
     stage.pointerDown(pointer(e));
     if (e.button === 1) e.preventDefault();
   };
-  const onWheel = (e: WheelEvent<HTMLDivElement>) => {
-    if (stage.wheel({ ...local(e), button: 0, shift: false, ctrl: true }, e.deltaY, e.ctrlKey || e.metaKey)) e.preventDefault();
-  };
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     // With a paint tool the stage keeps the keys: arrows move the pixel cursor and Space paints instead of playing.
     if (stage.paintKeyDown(e)) {
@@ -162,7 +172,6 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       onPointerLeave={() => {
         if (!stage.dragging) editor.cursor.value = null;
       }}
-      onWheel={onWheel}
       onKeyDown={onKey}
       onKeyUp={onKeyUp}
       onContextMenu={(e) => e.preventDefault()}

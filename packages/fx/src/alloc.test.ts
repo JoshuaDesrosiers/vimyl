@@ -29,14 +29,14 @@ artboard A 96x64 bg=k {
   sprite hero: gem at 20,40 { HitFlash { frames: 6 }  ParticleBurst { count: 64  life: 0.5 } }
   sprite bobber: gem at 50,30 { SineMotion { speedX: 0 } }
   nineslice hp_bar: bar at 38,8 size 52x6 {
-    progress hp_fill: fill bind Player.hp / 100 { DamageTrail { hold: 100  rate: 200 } }
+    progress hp_fill: fill bind Player.hp / 100
   }
 }
 prefab Spark: gem { Lifetime { seconds: 0.4  blinkLast: 0.2 }  SineMotion { }  HitFlash { } }
 `;
 
 describe("effects allocate nothing in steady state (R6.2)", () => {
-  it("a whole frame with every effect running: advance, particles, flash, trail, shake, follow and the post stack, rendered", async () => {
+  it("a whole frame with every effect running: advance, particles, flash, shake, follow and the post stack, rendered", async () => {
     const s = loadFx(`griddle 1\n${PALETTE}${SCENE}`);
     const hero = s.scene.find("hero")!;
     const data = s.scene.viewModels.get("Player")!.data;

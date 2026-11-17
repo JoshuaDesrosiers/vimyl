@@ -13,7 +13,8 @@ import { Autosaver, findDrafts, type Timers } from "./autosave";
 import { isGrdPath, type ProjectFiles } from "./files";
 import { pickDirectory, readDirectory, writeFiles, type FsDirHandle } from "./fs-access";
 import { draftFiles, type Draft, type DraftStore } from "./idb";
-import { unzipProject, zipProject } from "./zip";
+/** The zip code (fflate, about 14 kB gzipped) loads when a zip is opened or exported, not with the page. */
+const zip = (): Promise<typeof import("./zip")> => import("./zip");
 
 /** What the session needs from the page. Replaced by fakes in tests. */
 export interface SessionEnv {
@@ -164,7 +165,7 @@ export class Session {
     try {
       const f = await this.env.pickFile(".zip,application/zip");
       if (f === null) return fail("Open cancelled");
-      const z = unzipProject(f.bytes);
+      const z = (await zip()).unzipProject(f.bytes);
       if (z === null) {
         const m = `${f.name} is not a valid zip file`;
         this.env.announce(m);
@@ -242,7 +243,7 @@ export class Session {
       const project = this.project.peek();
       const all = project.snapshot();
       const name = `${project.name.peek()}.zip`;
-      this.env.download(name, zipProject(all), "application/zip");
+      this.env.download(name, (await zip()).zipProject(all), "application/zip");
       project.markSaved(all);
       await this.autosaver.discard();
       const m = `Downloaded ${name}`;

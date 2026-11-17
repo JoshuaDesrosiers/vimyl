@@ -196,7 +196,7 @@ test.describe("loading (R1.3, R2.3, R6.3)", () => {
     expect(s.errors).toEqual([]);
     const names = session.requests.join("\n");
     for (const name of rapierChunks) expect(names, name).not.toContain(name);
-    expect(names).not.toMatch(/rigid-body|box-collider|hit-flash|damage-trail|scanlines/);
+    expect(names).not.toMatch(/rigid-body|box-collider|hit-flash|scanlines/);
     expect(names).toMatch(/camera-/);
     expect(names).not.toMatch(/source-/);
   });

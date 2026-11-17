@@ -74,6 +74,11 @@ sprite fill_low 1x2 palette=sweetie {
   y
 }
 
+sprite trail 1x2 palette=sweetie {
+  r
+  r
+}
+
 sprite moon 7x7 palette=sweetie {
   ..yyy..
   .yyyyk.
@@ -112,6 +117,7 @@ nineslice bar   { top 2 right 2 bottom 2 left 2 fill stretch }
 viewmodel Player {
   name: text = "BOO!"
   hp: number = 72 range 0..100
+  trail: number = 72 range 0..100
   score: number = 120
   isHurt: trigger
 }
@@ -120,6 +126,7 @@ script "./scripts/PlayerController.ts"
 script "./scripts/Spawner.ts"
 script "./scripts/Pickup.ts"
 script "./scripts/Damager.ts"
+script "./scripts/DamageTrail.ts"
 
 artboard Hud 96x64 bg=k label="Ghost HUD: health, score and a ghost that jumps for gems" {
   physics { gravity 0,300  scale 16 }
@@ -152,8 +159,9 @@ artboard Hud 96x64 bg=k label="Ghost HUD: health, score and a ghost that jumps f
   }
   text hp_label at 28,33 "HP"
   nineslice hp_bar: bar at 38,32 size 52x6 {
+    DamageTrail { }
+    progress hp_trail: trail bind Player.trail / 100
     progress hp_fill: fill bind Player.hp / 100 {
-      DamageTrail { }
       Accessible { role: progressbar  label: "Health" }
     }
   }

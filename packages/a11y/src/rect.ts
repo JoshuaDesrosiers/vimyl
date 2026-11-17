@@ -77,9 +77,10 @@ export class NodeRects {
       }
       case "text": {
         const text = node.text;
-        const font = this.assets.font;
-        w = text.length === 0 ? 0 : font.width(text);
-        h = text.length === 0 ? 0 : font.glyphH;
+        const font = this.assets.fontOf(node.font);
+        const gh = font.glyphH * node.fontSize;
+        w = text.length === 0 ? 0 : font.width(text) * node.fontSize;
+        h = text.length === 0 ? 0 : gh;
         const parent = node.parent;
         const box = parent !== null ? Math.round(scene.pw[parent.slot]!) | 0 : 0;
         const boxH = parent !== null ? Math.round(scene.ph[parent.slot]!) | 0 : 0;
@@ -87,7 +88,7 @@ export class NodeRects {
         if (box > 0 && boxH > 0) {
           if (align === "center") rx = x + ((box - w) >> 1);
           else if (align === "right") rx = x + box - w;
-          ry = y + ((boxH - font.glyphH) >> 1);
+          ry = y + ((boxH - gh) >> 1);
         } else if (align === "center") rx = x - (w >> 1);
         else if (align === "right") rx = x - w;
         break;

@@ -115,11 +115,11 @@ describe("paint, view model and decl operations", () => {
     let f = hudFile();
     const prop = { kind: "viewmodel-prop" as const, name: "lives", type: "number" as const, default: { t: "num" as const, v: 3 }, range: null, span: { line: 1, col: 1, len: 0 }, comments: [] };
     f = apply(f, { t: "insertVmProp", vm: "Player", index: 1, prop });
-    expect(findViewModel(f, "Player")!.decl.props.map((p) => p.name)).toEqual(["name", "lives", "hp", "score", "isHurt"]);
+    expect(findViewModel(f, "Player")!.decl.props.map((p) => p.name)).toEqual(["name", "lives", "hp", "trail", "score", "isHurt"]);
     expect(applyOp(f, { t: "insertVmProp", vm: "Player", index: 0, prop })).toBeNull();
     f = apply(f, { t: "replaceVmProp", vm: "Player", index: 1, prop: { ...prop, default: { t: "num", v: 5 } } });
     f = apply(f, { t: "removeVmProp", vm: "Player", index: 1 });
-    expect(findViewModel(f, "Player")!.decl.props).toHaveLength(4);
+    expect(findViewModel(f, "Player")!.decl.props).toHaveLength(5);
   });
 
   it("insertDecl, removeDecl and replaceDecl", () => {

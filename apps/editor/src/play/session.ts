@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Play in the editor. `PlaySession` runs the scene in the sandboxed play frame (the same runtime the stage and exported games
  * use), forwards live edits to it, shows what the scene does back in the Data panel and the status bar, and on Stop puts the
  * document back exactly as it was before Play.
@@ -60,6 +60,7 @@ export class PlaySession {
   private transport: Transport<ToFrame, FromFrame> | null = null;
   private offListen: (() => void) | null = null;
   private offDoc: (() => void) | null = null;
+  private offScripts: (() => void) | null = null;
   private doc: Doc | null = null;
   private baseline = 0;
   private frameId = 0;
@@ -83,6 +84,11 @@ export class PlaySession {
       }
       return false;
     });
+  }
+
+  /** The script compiler the session was configured with (Code mode shares it), or `null`. */
+  get builder(): ScriptBuilder | null {
+    return this.deps?.builder ?? null;
   }
 
   /** Gives the session the script builder and, optionally, its own frame handshake. */
@@ -182,6 +188,13 @@ export class PlaySession {
 
     this.editor.live.attach({ setData: (path, value) => transport.post({ t: "setData", path, value }), fire: (path) => transport.post({ t: "fire", path }) });
     this.offDoc = doc.onChange((c) => this.onDocChange(doc, c));
+    // A script saved while playing is swapped into the running scene (hot reload, spec editor-scripts R2.3).
+    this.offScripts = this.editor.onScriptsBuilt((e) => {
+      for (const file of e.changed) {
+        const code = e.modules[file];
+        if (code !== undefined) transport.post({ t: "module", file, code });
+      }
+    });
     this.state.value = "playing";
     transport.post({ t: "play" });
     announce("Playing");
@@ -289,6 +302,8 @@ export class PlaySession {
     this.offListen = null;
     this.offDoc?.();
     this.offDoc = null;
+    this.offScripts?.();
+    this.offScripts = null;
     this.transport?.dispose();
     this.transport = null;
     this.closeFrame();

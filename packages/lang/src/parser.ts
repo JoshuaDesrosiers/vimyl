@@ -18,7 +18,9 @@ import {
   type DeclNode,
   type Expr,
   type FileNode,
+  type FontNode,
   type FrameNode,
+  type GlyphNode,
   type MachineNode,
   type NineSliceNode,
   type NodeType,
@@ -54,6 +56,7 @@ const NODE_KEYWORDS: ReadonlySet<string> = new Set<string>(NODE_TYPES);
 const TOP_KEYWORDS: ReadonlySet<string> = new Set([
   "palette",
   "sprite",
+  "font",
   "nineslice",
   "viewmodel",
   "script",
@@ -65,6 +68,7 @@ const TOP_KEYWORDS: ReadonlySet<string> = new Set([
 /** Top-level keywords that can safely end a block at column 1. `sprite` and `nineslice` are also node forms. */
 const ABORT_KEYWORDS: ReadonlySet<string> = new Set([
   "palette",
+  "font",
   "viewmodel",
   "script",
   "artboard",
@@ -329,7 +333,7 @@ class Parser {
       this.errorHere(
         "parse/unexpected-token",
         `expected a declaration, found ${this.describe(this.pos)}`,
-        "declarations start with palette, sprite, nineslice, viewmodel, script, artboard, prefab, timeline or machine",
+        "declarations start with palette, sprite, font, nineslice, viewmodel, script, artboard, prefab, timeline or machine",
       );
       this.recoverTop();
       return null;
@@ -340,6 +344,8 @@ class Parser {
         return this.parsePalette();
       case "sprite":
         return this.parseSprite();
+      case "font":
+        return this.parseFont();
       case "nineslice":
         return this.parseNineSlice();
       case "viewmodel":
@@ -359,7 +365,7 @@ class Parser {
           "parse/unknown-declaration",
           `unknown declaration \`${word}\``,
           this.spanAt(this.pos),
-          "declarations start with palette, sprite, nineslice, viewmodel, script, artboard, prefab, timeline or machine",
+          "declarations start with palette, sprite, font, nineslice, viewmodel, script, artboard, prefab, timeline or machine",
         );
         this.recoverTop();
         return null;
@@ -516,6 +522,107 @@ class Parser {
     }
     if (pending && cur === null) frames.push({ kind: "frame", rows: [], rowSpans: [] });
     return frames;
+  }
+
+  // ------------------------------------------------------------ font
+
+  /**
+   * `font name WxH [palette=p] [advance=n] { --- "A" rows... }`. Every glyph starts with a `--- "<char>"` line (the char is quoted
+   * so any printable character, even `}` or `-`, can be a glyph); the rows after it are its grid.
+   */
+  parseFont(): FontNode | null {
+    const kw = this.pos++;
+    const comments = this.takeComments(kw);
+    const nameTok = this.expectIdent("a font name");
+    if (nameTok < 0) {
+      this.recoverTop();
+      return null;
+    }
+    const name = this.text(nameTok);
+    const span = this.spanAt(nameTok);
+    let width = 0;
+    let height = 0;
+    if (this.kind() === TK.Size) {
+      const s = this.parseSizeToken();
+      width = s.w;
+      height = s.h;
+    } else {
+      this.expected("a size like 5x7", "fonts declare the size of every glyph, for example `font big 5x7`");
+    }
+    let palette: string | null = null;
+    let advance: number | null = null;
+    for (;;) {
+      if (this.isWord("palette")) {
+        this.pos++;
+        if (this.expect(TK.Equals) >= 0) {
+          const t = this.expectIdent("a palette name");
+          if (t >= 0) palette = this.text(t);
+        }
+      } else if (this.isWord("advance")) {
+        this.pos++;
+        if (this.expect(TK.Equals) >= 0) {
+          if (this.kind() === TK.Number) advance = Number(this.text(this.pos++));
+          else this.expected("a number");
+        }
+      } else break;
+    }
+    const glyphs: GlyphNode[] = [];
+    let trailingComments: string[] = [];
+    if (this.kind() === TK.LBrace) {
+      this.pos++;
+      let cur: GlyphNode | null = null;
+      for (;;) {
+        const k = this.kind();
+        if (k === TK.FrameSep) {
+          const leading = this.takeComments(this.pos);
+          const line = this.lines[this.pos]!;
+          this.pos++;
+          let char = "";
+          let labelSpan = this.spanAt(this.pos - 1);
+          if (this.kind() === TK.Row && this.lines[this.pos] === line) {
+            labelSpan = this.spanAt(this.pos);
+            char = this.glyphLabel(this.pos);
+            this.pos++;
+          } else {
+            this.error("parse/missing-part", `a glyph needs its character after \`---\``, labelSpan, `write the glyph's character in quotes, for example \`--- "A"\``);
+          }
+          cur = { kind: "glyph", char, rows: [], rowSpans: [], span: labelSpan, comments: leading };
+          glyphs.push(cur);
+        } else if (k === TK.Row) {
+          if (cur === null) {
+            this.errorHere("parse/missing-part", `glyph rows must follow a \`--- "<char>"\` line`, `start the glyph with \`--- "A"\``);
+          } else {
+            cur.rows.push(this.text(this.pos));
+            cur.rowSpans.push(this.spanAt(this.pos));
+          }
+          this.pos++;
+        } else if (k === TK.RBrace || k === TK.EOF) {
+          break;
+        } else if (k === TK.Ident && this.atColumn1(this.pos) && TOP_KEYWORDS.has(this.text(this.pos))) {
+          break;
+        } else {
+          this.errorHere("parse/unexpected-token", `unexpected ${this.describe(this.pos)} in font grid`);
+          this.pos++;
+        }
+      }
+      trailingComments = this.closeBlock(span, `font \`${name}\``);
+    } else {
+      this.expected("`{`", "draw the glyphs in a `{ ... }` body");
+      this.syncItem();
+    }
+    return { kind: "font", name, width, height, palette, advance, glyphs, span, comments, trailingComments };
+  }
+
+  /** The character of a glyph label token: `"A"` (with `\"` and `\\` escapes). Anything else is kept as written so the validator can name it. */
+  glyphLabel(i: number): string {
+    const t = this.text(i);
+    if (t.length >= 3 && t.charCodeAt(0) === 34 && t.charCodeAt(t.length - 1) === 34) {
+      const inner = t.slice(1, -1);
+      if (inner.length === 2 && inner.charCodeAt(0) === 92 && (inner.charCodeAt(1) === 34 || inner.charCodeAt(1) === 92)) return inner.charAt(1);
+      return inner;
+    }
+    this.error("parse/expected-token", `expected a quoted glyph character, found \`${t}\``, this.spanAt(i), `write it as \`--- "${t.charAt(0)}"\``);
+    return t;
   }
 
   parseSizeToken(): { w: number; h: number } {
@@ -953,6 +1060,16 @@ class Parser {
             this.pos++;
             const t = this.expectIdent("left, center or right");
             if (t >= 0) props.align = { t: "ident", v: this.text(t) };
+          } else if (this.isWord("font")) {
+            this.pos++;
+            if (this.expect(TK.Equals) >= 0) {
+              const t = this.expectIdent("a font name");
+              if (t >= 0) props.font = { t: "ident", v: this.text(t) };
+            }
+          } else if (this.isWord("size") && this.kindAt(this.pos + 1) === TK.Equals) {
+            this.pos += 2;
+            if (this.kind() === TK.Number) props.size = { t: "num", v: Number(this.text(this.pos++)) };
+            else this.expected("a whole number from 1 to 8", "write the glyph scale as `size=2`");
           } else if (this.isWord("bind")) {
             this.pos++;
             node.bind = this.parseExpr();

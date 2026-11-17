@@ -91,7 +91,7 @@ const frames = (s: SceneHandle, n: number): void => {
 
 /** The scenes, by name. */
 export const FX_SCENES: Record<string, FxScene> = {
-  /** A hit flash, a burst of particles and a damage trail, mid-effect. */
+  /** A hit flash and a burst of particles, mid-effect. */
   effects: {
     source: `griddle 1
 ${PALETTES}viewmodel Player { hp: number = 100 range 0..100 }
@@ -101,7 +101,7 @@ artboard Effects 96x64 bg=k {
   sprite ghost at 10,42 { HitFlash { color: r  frames: 8 } }
   sprite gem at 60,30 { ParticleBurst { count: 40  color: y  speed: 50  life: 1 } }
   nineslice hp_bar: bar at 38,8 size 52x6 {
-    progress hp_fill: fill bind Player.hp / 100 { DamageTrail { color: r  hold: 400  rate: 30 } }
+    progress hp_fill: fill bind Player.hp / 100
   }
 }
 `,

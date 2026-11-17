@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The open project: its `.grd` documents, scripts, imported assets, the selection, and the component registry.
  * A project is a folder (`*.grd`, `scripts/*.ts`, images); `fromFiles` and `snapshot` convert to and from the
  * `ProjectFiles` map the io layer reads and writes.
@@ -130,6 +130,19 @@ export class Project {
   /** The document at `path`. */
   doc(path: string): Doc | null {
     return this.docs.peek().find((d) => d.path === path) ?? null;
+  }
+
+  /**
+   * Opens `path` again from `text` (a document that did not parse when it was opened, and now does). The undo history starts over,
+   * and the selection is cleared when it was the active document.
+   */
+  reopen(path: string, text: string): Doc {
+    const d = Doc.open(path, text, () => this.registry.value);
+    batch(() => {
+      this.docs.value = this.docs.peek().map((x) => (x.path === path ? d : x));
+      if (this.activePath.peek() === path) this.selection.clear();
+    });
+    return d;
   }
 
   /** Adds a document (a new `.grd` file) and makes it active. */

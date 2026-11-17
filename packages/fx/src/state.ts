@@ -1,7 +1,7 @@
 /**
  * `FxState`: everything the fx components of one scene share.
  *
- * It holds the per-node effect arrays the renderer reads (flash tints, damage trails), the particle pool,
+ * It holds the per-node effect arrays the renderer reads (flash tints), the particle pool,
  * the camera shake offset, the flash guard and the reduced-motion watcher, and it implements `RenderFx`, the
  * interface `@griddle/render`'s `SceneRenderer` draws with. Components reach it through {@link fxOf}; a host
  * binds it to its renderer with {@link FxState.bind} and hands {@link FxState.passes} to the backend each frame.
@@ -90,10 +90,6 @@ export class FxState implements RenderFx {
 
   /** Palette char code of each node's flash tint (0 = none), by slot. */
   tint = new Uint8Array(0);
-  /** Lost part of each progress node's bar, 0..1 of its width (negative = no trail), by slot. */
-  trailFrac = new Float32Array(0);
-  /** Palette char code of each node's trail color, by slot. */
-  trailChar = new Uint8Array(0);
 
   readonly #scene: Scene;
   #assets: RenderAssets | null = null;
@@ -184,13 +180,7 @@ export class FxState implements RenderFx {
     while (n <= slot) n *= 2;
     const tint = new Uint8Array(n);
     tint.set(this.tint);
-    const frac = new Float32Array(n).fill(-1);
-    frac.set(this.trailFrac);
-    const chars = new Uint8Array(n);
-    chars.set(this.trailChar);
     this.tint = tint;
-    this.trailFrac = frac;
-    this.trailChar = chars;
   }
 
   /** Tints a node's sprite in the palette char `code` (0 removes the tint). */
@@ -202,18 +192,6 @@ export class FxState implements RenderFx {
     this.tint[slot] = code;
   }
 
-  /** Shows a damage trail on a progress node: the bar was `frac` (0..1) full, drawn in the palette char `code`. */
-  setTrail(slot: number, frac: number, code: number): void {
-    if (slot >= this.tint.length) this.#ensure(slot);
-    this.trailFrac[slot] = frac;
-    this.trailChar[slot] = code;
-  }
-
-  /** Removes a node's trail. */
-  clearTrail(slot: number): void {
-    if (slot < this.trailFrac.length) this.trailFrac[slot] = -1;
-  }
-
   // ---------------------------------------------------------------- RenderFx
 
   tintColor(slot: number): number {
@@ -222,16 +200,6 @@ export class FxState implements RenderFx {
     return t === 0 ? -1 : this.color(t);
   }
 
-  trail(list: DrawList, slot: number, x: number, y: number, w: number, maxW: number, h: number): void {
-    if (slot >= this.trailFrac.length) return;
-    const f = this.trailFrac[slot]!;
-    if (!(f >= 0)) return;
-    const to = Math.round(maxW * f) | 0;
-    if (to <= w || h <= 0) return;
-    const c = this.color(this.trailChar[slot]!);
-    if (c < 0) return;
-    list.solid((x + w) | 0, y, (to - w) | 0, h, c >> 8, c & 255);
-  }
 
   overlay(list: DrawList, ox: number, oy: number): void {
     this.tick();
@@ -317,7 +285,6 @@ export class FxState implements RenderFx {
   /** Forgets every effect (the scene restarts). */
   reset(): void {
     this.tint.fill(0);
-    this.trailFrac.fill(-1);
     this.pool.clear();
     this.guard.clear();
     this.shakeX = 0;

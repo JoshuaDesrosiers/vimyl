@@ -10,7 +10,8 @@ import type { MountOptions, MountResult, Player } from "@griddle/runtime";
 import { sigOf } from "../animate/machine-live";
 import { applyPatches } from "../stage/patches";
 import { parseToFrame, type DataValue, type FromFrame, type ToFrame, type WireDiagnostic } from "./protocol";
-import { evaluateModule } from "./script-build";
+import { evaluateModule, SCRIPT_URL } from "./script-build";
+import { inlineSourceMap } from "../code/inline-map";
 
 /** What the frame host needs from its page. */
 export interface FrameDeps {
@@ -26,7 +27,7 @@ export interface FrameDeps {
   /** Extra mount options (a test passes its fake page here). */
   mountOptions?: MountOptions;
   /** Evaluates compiled script code. Default: `new Function`. */
-  evaluate?: (code: string, require: (id: string) => unknown) => Record<string, unknown>;
+  evaluate?: (code: string, require: (id: string) => unknown, name?: string) => Record<string, unknown>;
   /** Wraps the player's frame loop so the cost of a frame can be timed. Optional. */
   now?: () => number;
 }
@@ -67,6 +68,9 @@ export class FrameHost {
       case "load":
         await this.load(m);
         break;
+      case "module":
+        this.reload(m.file, m.code);
+        break;
       case "play":
         this.player?.play();
         break;
@@ -95,11 +99,108 @@ export class FrameHost {
     }
   }
 
+  /** The compiled scripts of the loaded scene, by path, and the modules evaluated from them. */
+  private readonly sources: Record<string, string> = Object.create(null) as Record<string, string>;
+  private readonly cache = new Map<string, Record<string, unknown>>();
+  private maps: { add(file: string, json: unknown): void } | null = null;
+
+  /** Source maps of every script, so a thrown error names the line of the TypeScript, not of the compiled code. */
+  private trackSourceMaps(scene: Scene): void {
+    const engine = this.deps.modules["@griddle/engine"] as { SourceMaps?: new () => { add(file: string, json: unknown): void } } | undefined;
+    if (engine?.SourceMaps === undefined) return;
+    const maps = new engine.SourceMaps();
+    for (const [path, code] of Object.entries(this.sources)) {
+      const json = inlineSourceMap(code);
+      if (json !== null) maps.add(`${SCRIPT_URL}${path}`, json);
+    }
+    this.maps = maps;
+    (scene as unknown as { sourceMaps: unknown }).sourceMaps = maps;
+  }
+
+  /** A diagnostic as it travels: with the script, line and column of an error in a script when the stack says where. */
+  private wireOf(d: Diagnostic & { nodeId?: string; stack?: string }): WireDiagnostic {
+    const w: WireDiagnostic = { severity: d.severity === "error" ? "error" : d.severity === "warning" ? "warning" : "info", code: d.code, message: d.message };
+    if (d.nodeId !== undefined) w.where = d.nodeId;
+    if (d.stack !== undefined && d.stack !== "") {
+      w.stack = d.stack;
+      const at = /([^\s()@:]+\.ts):(\d+):(\d+)/.exec(d.stack);
+      if (at !== null) {
+        w.path = at[1]!;
+        w.line = Number(at[2]);
+        w.col = Number(at[3]);
+      }
+    }
+    return w;
+  }
+
+  /**
+   * Hot reload (spec `editor-scripts`, R2.3): a script was saved while playing. Its new code is evaluated, and every component class
+   * it exports replaces the old one in the running scene; instances keep the values of the fields whose name and type still match.
+   */
+  private reload(file: string, code: string): void {
+    const p = this.player;
+    const engine = this.deps.modules["@griddle/engine"] as { hotReload?: (scene: Scene, name: string, ctor: unknown, options?: unknown) => { diagnostics: Diagnostic[]; replaced: number }; extractModule?: (mod: unknown, options?: unknown) => { classes: { name: string; ctor: unknown }[] } } | undefined;
+    if (p === null || engine?.hotReload === undefined || engine.extractModule === undefined) return;
+    this.sources[file] = code;
+    // Everything evaluated from the old code is dropped: the classes of the other scripts that import this one are rebuilt on demand.
+    this.cache.clear();
+    const evaluate = this.deps.evaluate ?? evaluateModule;
+    const send = this.deps.send;
+    const shared = (id: string): unknown => {
+      const mod = Object.prototype.hasOwnProperty.call(this.deps.modules, id) ? this.deps.modules[id] : undefined;
+      if (mod === undefined) throw new Error(`script imports "${id}", which the play frame does not provide`);
+      return mod;
+    };
+    const load = (path: string): Record<string, unknown> => {
+      const hit = this.cache.get(path);
+      if (hit !== undefined) return hit;
+      const exports = evaluate(
+        this.sources[path]!,
+        (id) => {
+          if (!id.startsWith(".")) return shared(id);
+          const parts = path.split("/").slice(0, -1);
+          for (const seg of id.split("/")) {
+            if (seg === "." || seg === "") continue;
+            if (seg === "..") parts.pop();
+            else parts.push(seg);
+          }
+          const base = parts.join("/");
+          const target = [base, `${base}.ts`, `${base}/index.ts`].find((c) => Object.prototype.hasOwnProperty.call(this.sources, c));
+          if (target === undefined) throw new Error(`${path} imports "${id}", which is not a script of the project`);
+          return load(target);
+        },
+        path,
+      );
+      this.cache.set(path, exports);
+      return exports;
+    };
+    const fail = (message: string): void => send({ t: "diag", d: { severity: "error", code: "script/reload-failed", message: `${file}: ${message}`, path: file } });
+    let exports: Record<string, unknown>;
+    try {
+      exports = load(file);
+    } catch (e) {
+      fail(e instanceof Error ? e.message : String(e));
+      return;
+    }
+    const maps = this.maps;
+    const json = inlineSourceMap(code);
+    if (maps !== null && json !== null) maps.add(`${SCRIPT_URL}${file}`, json);
+    let replaced = 0;
+    for (const c of engine.extractModule(exports, { source: { script: `./${file}` } }).classes) {
+      const r = engine.hotReload(p.scene, c.name, c.ctor, { source: { script: `./${file}` } });
+      replaced += r.replaced;
+      for (const d of r.diagnostics) send({ t: "diag", d: this.wireOf(d) });
+    }
+    p.scene.refresh?.();
+    send({ t: "diag", d: { severity: "info", code: "script/reloaded", message: `${file} reloaded${replaced > 0 ? `: ${replaced} ${replaced === 1 ? "instance" : "instances"} updated` : ""}`, path: file } });
+  }
+
   private teardown(): void {
     if (this.poll >= 0) this.deps.cancel(this.poll);
     this.poll = -1;
     this.player?.destroy();
     this.player = null;
+    this.maps = null;
   }
 
   private async load(m: Extract<ToFrame, { t: "load" }>): Promise<void> {
@@ -112,8 +213,11 @@ export class FrameHost {
       return mod;
     };
     // Scripts may import each other with relative paths: a module is evaluated once, when it is first required.
-    const sources = m.scripts;
-    const cache = new Map<string, Record<string, unknown>>();
+    const sources = this.sources;
+    for (const k of Object.keys(sources)) delete sources[k];
+    Object.assign(sources, m.scripts);
+    const cache = this.cache;
+    cache.clear();
     const loading = new Set<string>();
     const resolve = (from: string, id: string): string | null => {
       const parts = from.split("/").slice(0, -1);
@@ -137,7 +241,7 @@ export class FrameHost {
           const target = resolve(path, id);
           if (target === null) throw new Error(`${path} imports "${id}", which is not a script of the project`);
           return load(target);
-        });
+        }, path);
         cache.set(path, exports);
         return exports;
       } finally {
@@ -170,13 +274,14 @@ export class FrameHost {
     }
     const p = result.player;
     this.player = p;
+    this.trackSourceMaps(p.scene);
     p.on("state", ({ machine, state }) => {
       // Which transition took the machine there, so the editor's graph can show it.
       const runner = p.scene.machines.find((r) => r.machine.name === machine);
       const transition = runner === undefined ? null : sigOf(runner.machine, runner.machine.lastTransition);
       send({ t: "state", machine, state, ...(transition !== null ? { transition } : {}) });
     });
-    p.on("diagnostic", (d) => send({ t: "diag", d: { severity: d.severity === "error" ? "error" : d.severity === "warning" ? "warning" : "info", code: d.code, message: d.message, ...(d.nodeId !== undefined ? { where: d.nodeId } : {}) } }));
+    p.on("diagnostic", (d) => send({ t: "diag", d: this.wireOf(d) }));
     let entities = 0;
     for (const n of p.scene.nodes) if (n !== null) entities++;
     send({ t: "loaded", id: m.id, ok: true, diagnostics: result.diagnostics.map(wire), entities });

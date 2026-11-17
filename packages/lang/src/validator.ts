@@ -11,6 +11,7 @@ import type {
   ComponentNode,
   Expr,
   FileNode,
+  FontNode,
   MachineNode,
   NineSliceNode,
   NodeType,
@@ -47,6 +48,10 @@ function hasChar(set: CharSet, code: number): boolean {
   return code < 128 ? set.ascii[code] === 1 : set.other.has(code);
 }
 
+/** The font every text node draws with unless it names another. */
+export const BUILTIN_FONT = "mite";
+/** Largest glyph scale of a text node (`size=8`). */
+export const MAX_TEXT_SIZE = 8;
 const FORBIDDEN_PALETTE_CHARS = "{}#\"/";
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 const PASCAL = /^[A-Z][A-Za-z0-9_]*$/;
@@ -88,6 +93,7 @@ class Validator {
   allChars = makeCharSet();
   firstPalette: string | null = null;
   sprites = new Map<string, SpriteNode>();
+  fonts = new Map<string, FontNode>();
   rules = new Map<string, NineSliceNode>();
   viewModels = new Map<string, ViewModelNode>();
   prefabs = new Map<string, PrefabNode>();
@@ -125,6 +131,9 @@ class Validator {
           break;
         case "sprite":
           this.checkSprite(d);
+          break;
+        case "font":
+          this.checkFont(d);
           break;
         case "nineslice":
           this.checkNineSlice(d);
@@ -207,6 +216,12 @@ class Validator {
           const prev = this.sprites.get(d.name);
           if (prev) this.duplicate("sprite", d.name, d.span, prev.span);
           else this.sprites.set(d.name, d);
+          break;
+        }
+        case "font": {
+          const prev = this.fonts.get(d.name);
+          if (prev) this.duplicate("font", d.name, d.span, prev.span);
+          else this.fonts.set(d.name, d);
           break;
         }
         case "nineslice": {
@@ -396,6 +411,83 @@ class Validator {
               this.error(
                 "grd/char-not-in-palette",
                 `char '${row.charAt(i)}' is not in palette \`${paletteName}\``,
+                { line: span.line, col: span.col + i, len: 1 },
+                `add \`${row.charAt(i)}  #rrggbb\` to the palette or use a char it defines`,
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  checkFont(f: FontNode): void {
+    this.naming("font", f.name, f.span, SNAKE, "snake_case");
+    if (f.name === BUILTIN_FONT) {
+      this.error("grd/font-reserved", `\`${BUILTIN_FONT}\` is the built-in font and cannot be redeclared`, f.span, "choose another name");
+    }
+    if (!(Number.isInteger(f.width) && f.width >= 1) || !(Number.isInteger(f.height) && f.height >= 1)) {
+      this.error("grd/font-size", `font \`${f.name}\` has an invalid glyph size ${f.width}x${f.height}`, f.span, "sizes are whole pixels of at least 1x1");
+    }
+    if (f.advance !== null && !(Number.isInteger(f.advance) && f.advance >= 1)) {
+      this.error("grd/font-advance", `font \`${f.name}\` has advance=${f.advance}, which must be a whole number of at least 1`, f.span, `the default is ${f.width + 1} (the glyph width and a 1 px gap)`);
+    }
+    let set: CharSet | null = null;
+    if (f.palette !== null) {
+      if (this.palettes.has(f.palette)) set = this.paletteChars.get(f.palette) ?? null;
+      else {
+        this.error(
+          "grd/unknown-palette",
+          `font \`${f.name}\` uses palette \`${f.palette}\`, which is not declared`,
+          f.span,
+          this.palettes.size > 0 ? `declared palettes: ${[...this.palettes.keys()].join(", ")}` : "declare it with `palette <name> { ... }`",
+        );
+      }
+    }
+    if (f.glyphs.length === 0) {
+      this.error("grd/font-no-glyphs", `font \`${f.name}\` has no glyphs`, f.span, `start each glyph with a \`--- "A"\` line followed by ${f.height} rows of ${f.width} chars`);
+      return;
+    }
+    const seen = new Map<string, Span>();
+    const reported = new Set<number>();
+    for (const g of f.glyphs) {
+      const code = g.char.length === 1 ? g.char.charCodeAt(0) : -1;
+      if (code < 33 || code > 126) {
+        this.error("grd/glyph-char", `\`${g.char}\` cannot be a glyph: use one visible ASCII character`, g.span, "a space needs no glyph (it draws nothing)");
+      } else {
+        const prev = seen.get(g.char);
+        if (prev) this.error("grd/glyph-duplicate", `glyph "${g.char}" is already drawn on line ${prev.line}`, g.span, "remove one of them");
+        else seen.set(g.char, g.span);
+      }
+      if (g.rows.length !== f.height) {
+        const diff = f.height - g.rows.length;
+        this.error(
+          "grd/frame-rows",
+          `glyph "${g.char}" has ${g.rows.length} rows, expected ${f.height}`,
+          g.rowSpans[0] ?? g.span,
+          diff > 0 ? `add ${diff} more row${diff === 1 ? "" : "s"}` : `remove ${-diff} row${diff === -1 ? "" : "s"}`,
+        );
+      }
+      for (let r = 0; r < g.rows.length; r++) {
+        const row = g.rows[r]!;
+        const span = g.rowSpans[r]!;
+        if (row.length !== f.width) {
+          const diff = f.width - row.length;
+          this.error(
+            "grd/row-length",
+            `row ${r + 1} of glyph "${g.char}" is ${row.length} chars, expected ${f.width}`,
+            span,
+            diff > 0 ? `add ${diff} more char${diff === 1 ? "" : "s"} (\`.\` is an empty pixel)` : `remove ${-diff} char${diff === -1 ? "" : "s"}`,
+          );
+        }
+        if (set !== null) {
+          for (let i = 0; i < row.length; i++) {
+            const c = row.charCodeAt(i);
+            if (!hasChar(set, c) && !reported.has(c)) {
+              reported.add(c);
+              this.error(
+                "grd/char-not-in-palette",
+                `char '${row.charAt(i)}' is not in palette \`${f.palette}\``,
                 { line: span.line, col: span.col + i, len: 1 },
                 `add \`${row.charAt(i)}  #rrggbb\` to the palette or use a char it defines`,
               );
@@ -638,6 +730,19 @@ class Validator {
         const a = props.align;
         if (a !== undefined && a.t === "ident" && a.v !== "left" && a.v !== "center" && a.v !== "right") {
           this.error("grd/bad-align", `align \`${a.v}\` is not valid`, n.span, "use left, center or right");
+        }
+        const font = props.font;
+        if (font !== undefined && font.t === "ident" && font.v !== BUILTIN_FONT && !this.fonts.has(font.v)) {
+          this.error(
+            "grd/unknown-font",
+            `text \`${n.id}\` uses font \`${font.v}\`, which is not declared`,
+            n.span,
+            `use \`${BUILTIN_FONT}\`${this.fonts.size > 0 ? `, ${[...this.fonts.keys()].join(", ")}` : ""}, or declare it with \`font ${font.v} 5x7 { ... }\``,
+          );
+        }
+        const size = props.size;
+        if (size !== undefined && size.t === "num" && !(Number.isInteger(size.v) && size.v >= 1 && size.v <= MAX_TEXT_SIZE)) {
+          this.error("grd/text-size", `size=${size.v} is not a valid text size`, n.span, `text scales by whole numbers from 1 to ${MAX_TEXT_SIZE}, so it stays crisp`);
         }
         if (n.bind !== null) this.typeOf(n.bind);
         break;

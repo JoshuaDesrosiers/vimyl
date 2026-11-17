@@ -1,12 +1,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { IndexAtlas, nextPow2, type Region } from "./atlas";
+import { nextPow2, ShelfAtlas, type Region } from "./atlas-packer";
 
 const overlaps = (a: Region, b: Region): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe("IndexAtlas (R2.1)", () => {
   it("places a region and keeps its pixels", () => {
-    const atlas = new IndexAtlas(16, 4);
+    const atlas = new ShelfAtlas(16, 4);
     const r = atlas.add(3, 2, Uint8Array.of(1, 2, 3, 4, 5, 6))!;
     expect([r.x, r.y, r.w, r.h]).toEqual([0, 0, 3, 2]);
     expect(atlas.get(r.x + 2, r.y + 1)).toBe(6);
@@ -14,14 +14,14 @@ describe("IndexAtlas (R2.1)", () => {
   });
 
   it("rejects rectangles wider than the atlas or empty", () => {
-    const atlas = new IndexAtlas(8);
+    const atlas = new ShelfAtlas(8);
     expect(atlas.add(9, 1)).toBeNull();
     expect(atlas.add(0, 4)).toBeNull();
     expect(atlas.add(4, 0)).toBeNull();
   });
 
   it("grows by doubling and bumps the version", () => {
-    const atlas = new IndexAtlas(8, 4);
+    const atlas = new ShelfAtlas(8, 4);
     atlas.add(8, 4, new Uint8Array(32).fill(7));
     expect(atlas.version).toBe(0);
     atlas.add(8, 4, new Uint8Array(32).fill(9));
@@ -32,7 +32,7 @@ describe("IndexAtlas (R2.1)", () => {
   });
 
   it("patch writes one texel and clips what is outside", () => {
-    const atlas = new IndexAtlas(4, 4);
+    const atlas = new ShelfAtlas(4, 4);
     atlas.patch(2, 1, 1, 1, Uint8Array.of(5));
     expect(atlas.get(2, 1)).toBe(5);
     atlas.patch(3, 3, 2, 2, Uint8Array.of(1, 2, 3, 4));
@@ -41,7 +41,7 @@ describe("IndexAtlas (R2.1)", () => {
   });
 
   it("reuses shelf space: a short rectangle goes beside a tall one", () => {
-    const atlas = new IndexAtlas(10, 4);
+    const atlas = new ShelfAtlas(10, 4);
     const a = atlas.add(4, 6)!;
     const b = atlas.add(4, 3)!;
     expect(b.y).toBe(a.y);
@@ -59,7 +59,7 @@ describe("property: shelf packing", () => {
   it("regions stay inside the atlas and never overlap", () => {
     fc.assert(
       fc.property(sizes, (list) => {
-        const atlas = new IndexAtlas(64, 8);
+        const atlas = new ShelfAtlas(64, 8);
         const placed: Region[] = [];
         for (const s of list) {
           const r = atlas.add(s.w, s.h);
@@ -81,7 +81,7 @@ describe("property: shelf packing", () => {
   it("every region keeps its own pixels after later regions (and growth)", () => {
     fc.assert(
       fc.property(sizes, (list) => {
-        const atlas = new IndexAtlas(64, 4);
+        const atlas = new ShelfAtlas(64, 4);
         const placed = list.map((s, i) => {
           const px = new Uint8Array(s.w * s.h).fill((i % 250) + 1);
           return { r: atlas.add(s.w, s.h, px)!, v: (i % 250) + 1 };

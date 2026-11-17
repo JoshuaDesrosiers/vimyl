@@ -62,7 +62,7 @@ const LAZY = {
   },
 };
 
-const FX = ["hit-flash", "particle-burst", "damage-trail", "lifetime", "sine-motion", "camera", "camera-follow", "camera-shake", "scanlines", "dither-vignette", "palette-lock", "outline"] as const;
+const FX = ["hit-flash", "particle-burst", "lifetime", "sine-motion", "camera", "camera-follow", "camera-shake", "scanlines", "dither-vignette", "palette-lock", "outline"] as const;
 const PHYSICS = ["rigid-body", "box-collider", "circle-collider", "capsule-collider", "fixed-joint", "revolute-joint", "prismatic-joint", "rope-joint", "kinematic-mover"] as const;
 
 const all = (names: readonly string[], pkg: string): string => names.map((n) => `export * as m_${n.replace(/-/g, "_")} from "@griddle/${pkg}/${n}";`).join("\n");

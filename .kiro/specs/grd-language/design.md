@@ -54,9 +54,9 @@ artboard Hud 96x64 bg=k {
     HitFlash { }
   }
   nineslice hp_bar: bar at 38,32 size 52x6 {
-    progress hp_fill: fill bind Player.hp / 100 {
-      DamageTrail { }
-    }
+    DamageTrail { }
+    progress hp_trail: trail bind Player.trail / 100
+    progress hp_fill: fill bind Player.hp / 100
   }
 }
 
@@ -72,7 +72,8 @@ Empty `{ }` means "all defaults". The editor prints component blocks one per lin
 ## Grammar (EBNF, abridged)
 ```ebnf
 file       = header , { comment | decl } ;
-decl       = palette | sprite | nineslice | viewmodel | script | artboard | prefab | timeline | machine ;
+decl       = palette | sprite | font | nineslice | viewmodel | script | artboard | prefab | timeline | machine ;
+font       = "font" , IDENT , SIZE , [ "palette" "=" IDENT ] , [ "advance" "=" INT ] , "{" , { "---" , STRING1 , { ROW } } , "}" ;   (* STRING1 = a quoted single char: --- "A" *)
 script     = "script" , STRING ;
 viewmodel  = "viewmodel" , IDENT , "{" , { IDENT , ":" , vtype , [ "=" , literal ] , [ "range" , NUM , ".." , NUM ] } , "}" ;
 artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , [ "label" , "=" , STRING ] , "{" , [ physics ] , { node } , "}" ;
@@ -82,7 +83,7 @@ nodeHead   = "camera" IDENT
            | "rect" IDENT "at" VEC "size" SIZE "fill" "=" PCHAR
            | "sprite" IDENT [ ":" IDENT ] "at" VEC
            | "nineslice" IDENT ":" IDENT "at" VEC "size" SIZE
-           | "text" IDENT [ "at" VEC ] [ STRING ] { textOpt }
+           | "text" IDENT [ "at" VEC ] [ STRING ] { textOpt }   (* textOpt = "color" "=" PCHAR | "align" IDENT | "font" "=" IDENT | "size" "=" INT | "bind" expr *)
            | "progress" IDENT ":" IDENT "bind" expr
            | "group" IDENT ;
 component  = TYPEIDENT , [ "disabled" ] , "{" , { IDENT , ":" , value } , "}" ;   (* TYPEIDENT = PascalCase *)
@@ -113,6 +114,23 @@ machine Menu_Logic {
 A `sprite` node names the sprite it draws with `: <sprite>`, like `nineslice` and `progress`. When the `: <sprite>` part is omitted, the id is the sprite name (`sprite ghost at 10,42` is shorthand for `sprite ghost: ghost at 10,42`). The AST always stores the resolved name in `props.sprite`, and the printer writes the shorthand when it equals the id. Several nodes can therefore share one sprite: `sprite ghost_a: ghost at 10,42` and `sprite ghost_b: ghost at 40,42`.
 
 The `physics` block is the artboard's physics world (spec `physics-rapier`). It is not a node and not a component: it appears at most once, only directly in an artboard, and the printer writes it first. `layers` is bracketed so a layer can have any name, even `scale` or `rate`.
+
+### Fonts and text size (added by the owner's round-2 design feedback)
+```grd
+font big 5x7 palette=sweetie advance=6 {
+  // the letter A
+  --- "A"
+  .www.
+  w...w
+  ...
+}
+artboard Hud 96x64 { text title at 4,4 "HI" font=big size=2 color=y }
+```
+- A `font` declares a monospaced bitmap font: every glyph is a W x H grid of palette chars, like a sprite frame. Each glyph starts with a `--- "<char>"` line (the char is quoted, so `"`, `}` and `-` are possible; `\"` and `\\` are the escapes). The lexer reads a font body in grid mode, exactly like a sprite body.
+- Ink: with `palette=`, every char that maps to a non-transparent color is ink and every char must be in the palette; without it `.` is empty and every other char is ink. Ink is always drawn in the text node's color (fonts are one-bit masks). `advance` is the pixels from one glyph's left edge to the next (default `W + 1`). A space needs no glyph.
+- `mite`, the built-in 3x5 font, is the default and cannot be redeclared. A char with no glyph draws the font's `?` (or its first glyph); lowercase falls back to uppercase when the font has no lowercase glyph.
+- `font=<name>` and `size=<int>` are options of `text` nodes. `size` is a whole-number scale of the glyphs from 1 to 8 (default 1; `size=2` draws the 3x5 font as 6x10), never fractional, so text stays crisp. On a `rect` or `nineslice`, `size WxH` (no `=`) is unchanged.
+- Diagnostics: `grd/unknown-font`, `grd/text-size`, `grd/font-size`, `grd/font-advance`, `grd/font-no-glyphs`, `grd/font-reserved`, `grd/glyph-char`, `grd/glyph-duplicate`; the sprite codes `grd/row-length`, `grd/frame-rows`, `grd/char-not-in-palette` and `grd/unknown-palette` apply to glyph grids.
 
 ## Component schema registry
 ```ts

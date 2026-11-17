@@ -2,12 +2,12 @@
  * What the inspector shows for a scene node besides its components: the transform and the properties of each node form,
  * the binding expression, and the artboard and palette helpers. Pure functions over the AST.
  */
-import { hasErrors, parse, printExpr, type Expr, type FileNode, type NodeType, type PaletteNode, type SceneNode, type Value } from "@griddle/lang";
+import { BUILTIN_FONT, MAX_TEXT_SIZE, hasErrors, parse, printExpr, type Expr, type FileNode, type NodeType, type PaletteNode, type SceneNode, type Value } from "@griddle/lang";
 import type { Op } from "../model/ops";
 import type { NodeAddr } from "../model/tree";
 
 /** How a node property is edited. */
-export type PropKind = "vec" | "char" | "str" | "sprite" | "align";
+export type PropKind = "vec" | "char" | "str" | "sprite" | "align" | "font" | "textsize";
 
 /** One property row of a node form. */
 export interface PropSpec {
@@ -31,6 +31,42 @@ export const PROP_SPECS: Readonly<Record<NodeType, readonly PropSpec[]>> = {
   text: [AT, { key: "text", kind: "str", label: "text" }, { key: "color", kind: "char", label: "color" }, { key: "align", kind: "align", label: "align" }],
   progress: [{ key: "sprite", kind: "sprite", label: "fill sprite" }],
 };
+
+/** The rows of the Text section of a text node: its bitmap font and its whole-number glyph scale. */
+export const TEXT_SPECS: readonly PropSpec[] = [
+  { key: "font", kind: "font", label: "font" },
+  { key: "size", kind: "textsize", label: "size" },
+];
+
+/** The smallest and largest glyph scale of a text node (`MAX_TEXT_SIZE` of the language). */
+export const TEXT_SIZE_RANGE = { min: 1, max: MAX_TEXT_SIZE } as const;
+
+/** The built-in font's name. It is what a text node with no `font=` draws with. */
+export const DEFAULT_FONT = BUILTIN_FONT;
+
+/** The fonts a text node can use: the built-in one first, then the ones the file declares. */
+export function fontNames(file: FileNode): string[] {
+  return [BUILTIN_FONT, ...file.decls.flatMap((d) => (d.kind === "font" ? [d.name] : []))];
+}
+
+/** The glyph scale shared by the text nodes (`1` when none writes `size=`), or `null` when they differ. */
+export function sharedTextSize(nodes: readonly SceneNode[]): number | null {
+  let value: number | undefined;
+  for (const n of nodes) {
+    const v = n.props.size;
+    const s = v !== undefined && v.t === "num" ? v.v : 1;
+    if (value === undefined) value = s;
+    else if (value !== s) return null;
+  }
+  return value ?? 1;
+}
+
+/** Operations that set the glyph scale of every node. A scale of 1 is the default, so it removes `size=` from the file. */
+export function setTextSizeOps(owner: string, nodes: readonly SceneNode[], size: number): Op[] {
+  const s = Math.min(MAX_TEXT_SIZE, Math.max(1, Math.round(size)));
+  const value: Value | null = s === 1 ? null : { t: "num", v: s };
+  return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key: "size", value }));
+}
 
 /** The values `align` can take. */
 export const ALIGNS: readonly string[] = ["left", "center", "right"];
@@ -73,7 +109,7 @@ export function sharedText(nodes: readonly SceneNode[], key: string): string | n
 
 /** Operations that set a `str` or `ident` property on every node (an empty `align` or `color` removes it). */
 export function setTextOps(owner: string, nodes: readonly SceneNode[], key: string, kind: PropKind, text: string): Op[] {
-  const clear = text === "" && (kind === "align" || kind === "char");
+  const clear = (text === "" || (kind === "font" && text === BUILTIN_FONT)) && (kind === "align" || kind === "char" || kind === "font");
   const value: Value | null = clear ? null : kind === "str" ? { t: "str", v: text } : { t: "ident", v: text };
   return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key, value }));
 }

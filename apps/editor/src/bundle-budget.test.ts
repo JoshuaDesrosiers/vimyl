@@ -22,11 +22,11 @@ import { normalizeRoot } from "../normalize-root";
 /** The budgets. Measured on the build below and kept about 10% above it; raising one needs a reason in the pull request. */
 const BUDGET = {
   /** Gzipped bytes the first paint needs: HTML, entry chunks, CSS, fonts. */
-  firstLoadGz: 220_000,
+  firstLoadGz: 200_000,
   /** The largest single script chunk, gzipped. A bigger one means something heavy joined the entry. */
   largestChunkGz: 125_000,
   /** The modelled time on Fast 4G until the last first-load byte arrives. */
-  networkMs: 1_500,
+  networkMs: 1_400,
 };
 
 const NETWORK = { bytesPerMs: 1_600_000 / 8 / 1000, rttMs: 150 };
@@ -74,7 +74,12 @@ function firstLoad(root: string): { html: number; scripts: Map<string, number>; 
   }
   const fonts = new Map<string, number>();
   for (const sheet of css.keys()) {
-    const text = readFileSync(join(root, sheet), "utf8");
+    // A face with a `unicode-range` that does not include the ASCII of the first paint (`U+0020`) is fetched only when a text uses a
+    // character of its range (the full Latin faces behind the subsets of `theme/fonts.css`), so it is not part of the first load.
+    const text = readFileSync(join(root, sheet), "utf8")
+      .split("@font-face")
+      .filter((face) => !/unicode-range:/.test(face) || /unicode-range:[^;}]*U\+0020/.test(face))
+      .join("@font-face");
     for (const m of text.matchAll(/url\(([^)]+\.woff2)\)/g)) {
       const rel = m[1]!.replace(/["']/g, "").replace(/^\.\.?\//, "").replace(/^\//, "");
       const path = join(root, dirname(sheet) === "." ? "" : dirname(sheet).replace(/[^/\\]+/g, "..").replace(/\.\.$/, ""), rel);
@@ -128,6 +133,18 @@ describe("editor cold-load budget", () => {
     const wasm = assets.filter((f) => f.endsWith(".wasm"));
     // The wasm files are built (the build worker and the physics chunk need them) but no first-load file names them.
     for (const w of wasm) for (const file of load.scripts.keys()) expect(readFileSync(join(out, file), "utf8")).not.toContain(w);
+  });
+
+  it("loads CodeMirror, the TypeScript service and the script workers only when Code mode first opens (editor-scripts R4.2)", () => {
+    const load = firstLoad(out);
+    const assets = readdirSync(join(out, "assets"));
+    // They are built, each as a chunk of its own ...
+    for (const part of [/^CodeEditorHost-.*\.js$/, /^ts\.worker-.*\.js$/, /^schema\.worker-.*\.js$/, /^build\.worker-.*\.js$/]) expect(assets.some((f) => part.test(f)), String(part)).toBe(true);
+    // ... and nothing on the first-load path carries them: not the editor, not the language service, not the workers.
+    for (const file of load.scripts.keys()) {
+      const code = readFileSync(join(out, file), "utf8");
+      for (const marker of ["cm-content", "cm-editor", "createLanguageService", "ts.worker", "schema.worker", "lib.es2022.d.ts"]) expect(code, `${file} has ${marker}`).not.toContain(marker);
+    }
   });
 
   it("serves the play frame its own page, so the editor's entry never carries the sandboxed frame's code", () => {

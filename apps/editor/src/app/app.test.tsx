@@ -1,4 +1,4 @@
-﻿// @vitest-environment happy-dom
+// @vitest-environment happy-dom
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 import { hudEditor, renderIn } from "../test-editor";
@@ -98,7 +98,7 @@ describe("App", () => {
 describe("createEditor", () => {
   it("opens the sample project: the reference HUD with its scripts, recognized as a whole", () => {
     const files = sampleFiles();
-    expect([...files.keys()].sort()).toEqual(["hud.grd", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
+    expect([...files.keys()].sort()).toEqual(["hud.grd", "scripts/DamageTrail.ts", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
     const editor = createEditor(window as never);
     const p = editor.project.value;
     expect(p.name.value).toBe("hud");

@@ -43,7 +43,7 @@ describe("bundle size", () => {
 
   it("each component is its own chunk of code: importing one leaves the others out", async () => {
     const lone = await bundle(`export { Scanlines } from "./scanlines";`);
-    for (const other of ["DitherVignette", "PaletteLock", "ParticleBurst", "CameraFollow", "CameraTarget", "Lifetime", "DamageTrail"]) {
+    for (const other of ["DitherVignette", "PaletteLock", "ParticleBurst", "CameraFollow", "CameraTarget", "Lifetime"]) {
       expect(lone.code, other).not.toContain(other);
     }
     console.log(`@griddle/fx Scanlines alone: ${kb(lone.gz)} kB min+gz`);

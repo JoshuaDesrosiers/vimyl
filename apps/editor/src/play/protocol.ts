@@ -4,7 +4,7 @@
  * the page that embeds it. Parsing never throws; an unknown or malformed message is `null`.
  *
  * ```
- * editor -> frame: load, play, pause, stop, patch, setData, fire
+ * editor -> frame: load, module, play, pause, stop, patch, setData, fire
  * frame -> editor: ready, loaded, state, data, diag, stats, escape
  * ```
  * Messages from the frame are batched once per animation frame.
@@ -26,11 +26,19 @@ export interface WireDiagnostic {
   message: string;
   /** The node or component it concerns, when known. */
   where?: string;
+  /** Where in the project's source it is, when known (a script error, mapped back to the TypeScript the user wrote). */
+  path?: string;
+  line?: number;
+  col?: number;
+  /** The mapped call stack of a script error. */
+  stack?: string;
 }
 
 /** Editor to frame. */
 export type ToFrame =
   | { t: "load"; id: number; source: string; artboard: string; scripts: ScriptModules }
+  /** A script was saved while the scene plays: its new compiled code. The frame swaps the classes in place (hot reload). */
+  | { t: "module"; file: string; code: string }
   | { t: "play" }
   | { t: "pause" }
   | { t: "stop" }
@@ -83,7 +91,9 @@ function isPatch(x: unknown): x is LivePatch {
     case "size":
       return isStr(own(x, "id")) && isNum(own(x, "w")) && isNum(own(x, "h"));
     case "str":
-      return isStr(own(x, "id")) && ["text", "fill", "color", "align", "sprite"].includes(own(x, "prop") as string) && isStr(own(x, "value"));
+      return isStr(own(x, "id")) && ["text", "fill", "color", "align", "sprite", "font"].includes(own(x, "prop") as string) && isStr(own(x, "value"));
+    case "tsize":
+      return isStr(own(x, "id")) && isNum(own(x, "size"));
     case "field":
       return isStr(own(x, "id")) && isStr(own(x, "type")) && isStr(own(x, "key")) && isValue(own(x, "value"));
     case "vm":
@@ -94,7 +104,7 @@ function isPatch(x: unknown): x is LivePatch {
 }
 
 function isDiag(x: unknown): x is WireDiagnostic {
-  return isObj(x) && ["error", "warning", "info"].includes(own(x, "severity") as string) && isStr(own(x, "code")) && isStr(own(x, "message")) && (own(x, "where") === undefined || isStr(own(x, "where")));
+  return isObj(x) && ["error", "warning", "info"].includes(own(x, "severity") as string) && isStr(own(x, "code")) && isStr(own(x, "message")) && (own(x, "where") === undefined || isStr(own(x, "where"))) && (own(x, "path") === undefined || isStr(own(x, "path"))) && (own(x, "line") === undefined || isNum(own(x, "line"))) && (own(x, "col") === undefined || isNum(own(x, "col"))) && (own(x, "stack") === undefined || isStr(own(x, "stack")));
 }
 
 /**
@@ -118,6 +128,8 @@ export function parseToFrame(x: unknown): ToFrame | null {
       }
       return { t: "load", id: own(x, "id") as number, source: own(x, "source") as string, artboard: own(x, "artboard") as string, scripts: out };
     }
+    case "module":
+      return isStr(own(x, "file")) && isStr(own(x, "code")) ? { t: "module", file: own(x, "file") as string, code: own(x, "code") as string } : null;
     case "play":
     case "pause":
     case "stop":

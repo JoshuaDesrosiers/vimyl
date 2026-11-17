@@ -16,7 +16,9 @@ import {
   type DeclNode,
   type Expr,
   type FileNode,
+  type FontNode,
   type FrameNode,
+  type GlyphNode,
   type MachineNode,
   type NineSliceNode,
   type NodeType,
@@ -35,7 +37,7 @@ import {
 
 /** Words the grammar gives meaning to; generated names never collide with them. */
 const RESERVED = new Set([
-  "griddle", "palette", "sprite", "nineslice", "viewmodel", "script", "artboard", "prefab", "timeline", "machine",
+  "griddle", "palette", "sprite", "font", "advance", "nineslice", "viewmodel", "script", "artboard", "prefab", "timeline", "machine",
   "camera", "rect", "text", "progress", "group", "at", "size", "fill", "bg", "color", "align", "bind", "top", "right",
   "bottom", "left", "stretch", "tile", "initial", "state", "play", "when", "on", "after", "end", "loop", "fps", "from",
   "range", "disabled", "true", "false", "and", "or", "not", "number", "bool", "trigger", "transparent", "f", "ms",
@@ -194,13 +196,15 @@ export function sceneNode(depth: number): fc.Arbitrary<SceneNode> {
       .map(([[id, ch, co, cm, tr], a, sp, shorthand]) => baseNode("sprite", id, { sprite: ident(shorthand ? id : sp), at: a }, null, ch, co, cm, tr)),
     fc.tuple(common, name, at, size).map(([[id, ch, co, cm, tr], sp, a, s]) => baseNode("nineslice", id, { sprite: ident(sp), at: a, size: s }, null, ch, co, cm, tr)),
     fc
-      .tuple(common, fc.option(at, { nil: null }), fc.option(text, { nil: null }), fc.option(pchar, { nil: null }), fc.option(name, { nil: null }), fc.option(bind, { nil: null }))
-      .map(([[id, ch, co, cm, tr], a, t, c, al, b]) => {
+      .tuple(common, fc.option(at, { nil: null }), fc.option(text, { nil: null }), fc.option(pchar, { nil: null }), fc.option(name, { nil: null }), fc.option(bind, { nil: null }), fc.option(name, { nil: null }), fc.option(unsigned, { nil: null }))
+      .map(([[id, ch, co, cm, tr], a, t, c, al, b, fo, sz]) => {
         const props: Record<string, Value> = {};
         if (a !== null) props.at = a;
         if (t !== null) props.text = { t: "str", v: t };
         if (c !== null) props.color = ident(c);
         if (al !== null) props.align = ident(al);
+        if (fo !== null) props.font = ident(fo);
+        if (sz !== null) props.size = { t: "num", v: sz };
         return baseNode("text", id, props, b, ch, co, cm, tr);
       }),
     fc.tuple(common, name, bind).map(([[id, ch, co, cm, tr], sp, b]) => baseNode("progress", id, { sprite: ident(sp) }, b, ch, co, cm, tr)),
@@ -254,6 +258,25 @@ const sprite: fc.Arbitrary<SpriteNode> = fc
     trailingComments: r.from !== null ? [] : r.trailingComments,
     span: ZERO_SPAN,
   }));
+
+/** Any visible ASCII char: the printer quotes it, so `"`, `\`, `}` and `-` all have to survive. */
+const GLYPH_CHARS = [..."ABab09!?.,:-=_/\\\"{}#()[]*+<>@$%^&|~'`"];
+const glyph: fc.Arbitrary<GlyphNode> = fc
+  .record({ char: sample(GLYPH_CHARS), rows: fc.array(row, { maxLength: 4 }), comments })
+  .map((r) => ({ kind: "glyph", ...r, rowSpans: r.rows.map(() => ZERO_SPAN), span: ZERO_SPAN }));
+
+const font: fc.Arbitrary<FontNode> = fc
+  .record({
+    name,
+    width: uint,
+    height: uint,
+    palette: fc.option(name, { nil: null }),
+    advance: fc.option(unsigned, { nil: null }),
+    glyphs: fc.array(glyph, { maxLength: 3 }),
+    comments,
+    trailingComments: comments,
+  })
+  .map((r) => ({ kind: "font", ...r, span: ZERO_SPAN }));
 
 const nineslice: fc.Arbitrary<NineSliceNode> = fc
   .record({
@@ -396,7 +419,7 @@ const machine: fc.Arbitrary<MachineNode> = fc
     trailingComments: r.trailingComments,
   }));
 
-export const decl: fc.Arbitrary<DeclNode> = fc.oneof(palette, sprite, nineslice, viewmodel, script, artboard, prefab, timeline, machine);
+export const decl: fc.Arbitrary<DeclNode> = fc.oneof(palette, sprite, font, nineslice, viewmodel, script, artboard, prefab, timeline, machine);
 
 /** A whole valid file. */
 export const fileNode: fc.Arbitrary<FileNode> = fc

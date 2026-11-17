@@ -24,13 +24,12 @@ import { frameOf } from "./paint-map";
 
 const SHOWN = NF.visible | NF.activeInHierarchy;
 /** The effects of a renderer without `@griddle/fx`: none. */
-const NO_FX: RenderFx = { tintColor: () => -1, trail() {}, shakeX: 0, shakeY: 0, overlay() {} };
+const NO_FX: RenderFx = { tintColor: () => -1, shakeX: 0, shakeY: 0, overlay() {} };
 const NO_INSETS: NineSliceRule = { top: 0, right: 0, bottom: 0, left: 0, tile: false };
 
 /**
  * What `@griddle/fx` hands the renderer: per-node effects the scene graph does not carry, camera shake and
- * the particles. Every method is called per frame (`tintColor` once per sprite, `trail` once per progress
- * node), so an implementation must not allocate. Numbers are integers, so no call boxes a double.
+ * the particles. Every method is called per frame (`tintColor` once per sprite), so an implementation must not allocate. Numbers are integers, so no call boxes a double.
  * The implementation resolves palette chars with the same `RenderAssets` the renderer draws with.
  *
  * @example
@@ -39,8 +38,6 @@ const NO_INSETS: NineSliceRule = { top: 0, right: 0, bottom: 0, left: 0, tile: f
 export interface RenderFx {
   /** Packed `slot << 8 | index` of the color the node's sprite is drawn in as one solid silhouette (a hit flash), or -1. */
   tintColor(slot: number): number;
-  /** Draws the lost segment of a damage trail behind a progress node whose fill is `w` of `maxW` px wide at `x, y` (height `h`). */
-  trail(list: DrawList, slot: number, x: number, y: number, w: number, maxW: number, h: number): void;
   /** Whole-pixel offset the main camera's shake adds to the view. */
   readonly shakeX: number;
   readonly shakeY: number;
@@ -216,9 +213,6 @@ export class SceneRenderer {
       h = Math.round(scene.ph[parent.slot]!) | 0;
     }
     const w = Math.round(maxW * scene.pvalue[n.slot]!) | 0;
-    // The lost segment (damage trail) sits right of the fill, under nothing, so draw order does not matter.
-    const fx = this.fx;
-    fx.trail(this.list, n.slot, bx, by, w, maxW, h);
     if (w <= 0 || h <= 0) return;
     this.list.push(bx, by, w, h, s.frames[0]!, s.frames[1]!, s.w, s.h, s.slot, 0);
   }
@@ -226,8 +220,12 @@ export class SceneRenderer {
   #text(scene: Scene, n: SceneNode, x: number, y: number): void {
     const text = n.text;
     if (text.length === 0) return;
-    const font = this.assets.font;
-    const tw = font.width(text);
+    const font = this.assets.fontOf(n.font);
+    const k = n.fontSize;
+    const gw = font.glyphW * k;
+    const gh = font.glyphH * k;
+    const adv = font.advance * k;
+    const tw = font.width(text) * k;
     const parent = n.parent;
     const align = n.align;
     const box = parent !== null ? Math.round(scene.pw[parent.slot]!) | 0 : 0;
@@ -237,7 +235,7 @@ export class SceneRenderer {
     if (box > 0 && boxH > 0) {
       if (align === "center") tx = x + ((box - tw) >> 1);
       else if (align === "right") tx = x + box - tw;
-      ty = y + ((boxH - font.glyphH) >> 1);
+      ty = y + ((boxH - gh) >> 1);
     } else if (align === "center") tx = x - (tw >> 1);
     else if (align === "right") tx = x - tw;
 
@@ -250,7 +248,7 @@ export class SceneRenderer {
       const code = text.charCodeAt(i);
       if (code === 32) continue;
       const g = font.glyph(code);
-      this.list.mask(tx + i * font.advance, ty, font.glyphW, font.glyphH, font.x + g * font.glyphW, font.y, slot, index);
+      this.list.mask(tx + i * adv, ty, gw, gh, font.x + g * font.glyphW, font.y, slot, index, font.glyphW, font.glyphH);
     }
   }
 }

@@ -282,6 +282,21 @@ describe("error isolation (R2.3)", () => {
     expect(d.span.col).toBe(4);
   });
 
+  it("maps an error whose engine leaves the position out of the stack (Safari: line and column on the error, url on the class)", () => {
+    const scene = newScene({ Thrower });
+    const maps = new SourceMaps();
+    scene.sourceMaps = maps;
+    maps.add("griddle-script:Thrower.js", { version: 3, sources: ["Thrower.ts"], mappings: "AAMG" });
+    Object.defineProperty(Thrower, "__sourceURL", { value: "griddle-script:Thrower.js", configurable: true });
+    const c = addNode(scene, "a").addComponent(Thrower)!;
+    const err = Object.assign(new Error("x"), { line: 1, column: 1 });
+    err.stack = "update@\nrunList@http://x/y.js:2:3";
+    scene.fail(c, "update", err);
+    const d = scene.diagnostics.at(-1)!;
+    expect(d.span.line).toBe(7);
+    expect(d.stack).toContain("Thrower.ts:");
+  });
+
   it("calls hooks directly when dev is off", () => {
     const scene = newScene({ Tracer });
     scene.dev = false;

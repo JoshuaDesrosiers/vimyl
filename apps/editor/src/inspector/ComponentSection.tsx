@@ -1,4 +1,4 @@
-﻿import { memo, useId, useMemo } from "react";
+import { memo, useId, useMemo } from "react";
 import { printValue, type ComponentSchema, type FieldSchema } from "@griddle/lang";
 import { useEditor } from "../app/context";
 import { categoryClass, fieldGlyph, fieldTypeName, unknownFields } from "../model/schemas";
@@ -109,7 +109,7 @@ function ComponentSectionImpl({ shared, schema, ctx, canUp, canDown }: Component
         <button type="button" className="mini cname" aria-expanded={open} aria-controls={bodyId} onClick={toggleOpen} style={{ flex: 1, textAlign: "left", display: "flex", gap: 6, alignItems: "center", minWidth: 0 }}>
           <span aria-hidden="true">{open ? "-" : "+"}</span>
           <span className="cname">{shared.type}</span>
-          <span className={categoryClass(category)}>{category}</span>
+          <span className={categoryClass(category)} style={{ marginLeft: "auto", paddingRight: 8 }}>{category}</span>
         </button>
         {script !== null ? (
           <button type="button" className="mini" title={`Open ${script}`} aria-label={`Open script of ${shared.type}`} onClick={() => editor.openScript(script)}>

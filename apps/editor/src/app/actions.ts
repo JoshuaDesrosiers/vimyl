@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Document actions shared by the hierarchy, the inspector and the stage: each reads the selection, builds operations
  * (pure planners in `panels/` and `model/`), runs them as one undoable command, fixes the selection and announces the result.
  */
@@ -170,6 +170,8 @@ export function newScriptComponent(editor: Editor, attach: CompTarget | null): v
       if (decl !== null) ops.push(decl);
       doc.run("New script component", ops);
       if (attach !== null) addComponent(editor, attach, name);
+      // In Code mode the new script opens in its own tab, ready to be written.
+      if (editor.layout.mode.peek() === "code") editor.gotoSource(scriptPath(name), 1, 1);
       announce(`Created script component ${name}`);
     },
   });

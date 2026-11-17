@@ -5,9 +5,10 @@
  * This is tooling (editor and export). A shipped game loads the finished data instead, so this
  * module is not part of the runtime's size budget.
  */
-import { diag, type Diagnostic, type FileNode, type PaletteNode, type SpriteNode } from "@griddle/lang";
+import { BUILTIN_FONT, diag, type Diagnostic, type FileNode, type FontNode, type PaletteNode, type SpriteNode } from "@griddle/lang";
 import type { PaletteData, RenderAssetsData, SpriteData } from "./assets";
-import { IndexAtlas, nextPow2, type Region } from "./atlas";
+import type { FontData } from "./font";
+import { nextPow2, ShelfAtlas, type Region } from "./atlas-packer";
 import { LUT_WIDTH } from "./backend";
 import { luma, parseColor, TRANSPARENT } from "./color";
 import { MITE_ADVANCE, miteChars, MITE_H, MITE_W, miteGlyphPixels } from "./mite";
@@ -44,10 +45,66 @@ function buildPalette(node: PaletteNode, diagnostics: Diagnostic[]): PaletteData
   return { name: node.name, chars, indices, rgba };
 }
 
+/** A font strip waiting for its place in the atlas: `chars.length` glyphs of `w x h`, side by side. */
+interface PendingFont {
+  name: string;
+  chars: string;
+  w: number;
+  h: number;
+  advance: number;
+  strip: Uint8Array;
+}
+
+/** The pixels of a declared font: glyph `i` is `chars[i]`; ink is index 1. Fonts the renderer cannot draw are skipped with a diagnostic. */
+function buildFont(node: FontNode, palettes: readonly PaletteData[], paletteSlot: ReadonlyMap<string, number>, diagnostics: Diagnostic[]): PendingFont | null {
+  if (node.name === BUILTIN_FONT || !(node.width >= 1) || !(node.height >= 1) || !Number.isInteger(node.width) || !Number.isInteger(node.height)) {
+    diagnostics.push(diag("warning", "render/font-skipped", `font \`${node.name}\` is not drawable (its name or glyph size is invalid)`, node.span));
+    return null;
+  }
+  const slot = node.palette === null ? -1 : (paletteSlot.get(node.palette) ?? -2);
+  if (slot === -2) {
+    diagnostics.push(diag("warning", "render/font-skipped", `font \`${node.name}\` uses the undeclared palette \`${node.palette}\``, node.span));
+    return null;
+  }
+  const pal = slot >= 0 ? palettes[slot]! : null;
+  const seen = new Set<string>();
+  const glyphs = node.glyphs.filter((g) => {
+    if (g.char.length !== 1 || seen.has(g.char)) return false;
+    seen.add(g.char);
+    return true;
+  });
+  if (glyphs.length === 0) {
+    diagnostics.push(diag("warning", "render/font-skipped", `font \`${node.name}\` has no glyphs`, node.span));
+    return null;
+  }
+  const { width: w, height: h } = node;
+  const strip = new Uint8Array(w * glyphs.length * h);
+  glyphs.forEach((g, i) => {
+    for (let y = 0; y < h; y++) {
+      const row = g.rows[y] ?? "";
+      for (let x = 0; x < w; x++) {
+        const c = row.charAt(x);
+        let ink = c !== "" && c !== ".";
+        if (pal !== null) {
+          const at = pal.chars.indexOf(c);
+          ink = at >= 0 && pal.indices[at] !== 0;
+        }
+        if (ink) strip[y * w * glyphs.length + i * w + x] = 1;
+      }
+    }
+  });
+  return { name: node.name, chars: glyphs.map((g) => g.char).join(""), w, h, advance: node.advance ?? w + 1, strip };
+}
+
 interface PendingSprite {
   node: SpriteNode;
   slot: number;
   frames: Uint8Array[];
+}
+
+/** What the renderer needs of a font whose strip sits at `at` in the atlas. */
+function fontData(f: PendingFont, at: Region | undefined): FontData {
+  return { name: f.name, chars: f.chars, glyphW: f.w, glyphH: f.h, advance: f.advance, x: at?.x ?? 0, y: at?.y ?? 0 };
 }
 
 /**
@@ -99,24 +156,34 @@ export function buildAssetsData(file: FileNode): BuildResult {
 
   // Shelf packing works best tallest first.
   const CHARS = miteChars();
-  let maxW = MITE_W * CHARS.length;
-  for (const p of pending) maxW = Math.max(maxW, p.node.width);
-  const atlas = new IndexAtlas(Math.max(256, nextPow2(maxW)), 32);
   const strip = new Uint8Array(MITE_W * CHARS.length * MITE_H);
   for (let g = 0; g < CHARS.length; g++) {
     const px = miteGlyphPixels(CHARS.charAt(g));
     for (let y = 0; y < MITE_H; y++) for (let x = 0; x < MITE_W; x++) strip[y * MITE_W * CHARS.length + g * MITE_W + x] = px[y * MITE_W + x]!;
   }
-  // Item `si === -1` is the font strip.
+  // Font strips: `mite` first (item `si === -1`), then the declared fonts (`si === -2 - i`).
+  const strips: PendingFont[] = [{ name: BUILTIN_FONT, chars: CHARS, w: MITE_W, h: MITE_H, advance: MITE_ADVANCE, strip }];
+  const seenFonts = new Set<string>();
+  for (const d of file.decls) {
+    if (d.kind !== "font" || seenFonts.has(d.name)) continue;
+    seenFonts.add(d.name);
+    const f = buildFont(d, palettes, paletteSlot, diagnostics);
+    if (f !== null) strips.push(f);
+  }
+  let maxW = 0;
+  for (const p of pending) maxW = Math.max(maxW, p.node.width);
+  for (const f of strips) maxW = Math.max(maxW, f.w * f.chars.length);
+  const atlas = new ShelfAtlas(Math.max(256, nextPow2(maxW)), 32);
   const order = pending
     .flatMap((p, si) => p.frames.map((_, fi) => ({ si, fi, h: p.node.height })))
-    .concat([{ si: -1, fi: 0, h: MITE_H }])
+    .concat(strips.map((f, i) => ({ si: -1 - i, fi: 0, h: f.h })))
     .sort((a, b) => b.h - a.h || a.si - b.si || a.fi - b.fi);
   const placed: Region[][] = pending.map(() => []);
-  let fontRegion: Region | null = null;
+  const fontRegions: Region[] = [];
   for (const item of order) {
     if (item.si < 0) {
-      fontRegion = atlas.add(MITE_W * CHARS.length, MITE_H, strip);
+      const f = strips[-1 - item.si]!;
+      fontRegions[-1 - item.si] = atlas.add(f.w * f.chars.length, f.h, f.strip)!;
       continue;
     }
     const p = pending[item.si]!;
@@ -169,15 +236,8 @@ export function buildAssetsData(file: FileNode): BuildResult {
     palettes,
     sprites,
     nineSlices,
-    font: {
-      name: "mite",
-      chars: CHARS,
-      glyphW: MITE_W,
-      glyphH: MITE_H,
-      advance: MITE_ADVANCE,
-      x: fontRegion?.x ?? 0,
-      y: fontRegion?.y ?? 0,
-    },
+    font: fontData(strips[0]!, fontRegions[0]),
+    fonts: strips.slice(1).map((f, i) => fontData(f, fontRegions[i + 1])),
     backgrounds,
     defaultColor,
     darkest,

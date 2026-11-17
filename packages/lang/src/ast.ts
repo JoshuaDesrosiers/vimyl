@@ -138,7 +138,8 @@ export type NodeType = "camera" | "rect" | "sprite" | "nineslice" | "text" | "pr
 
 /**
  * A scene node. `props` holds the form-specific values:
- * `at` and `size` (vec), `fill`, `color`, `align` and `sprite` (ident), `text` (str).
+ * `at` and `size` (vec), `fill`, `color`, `align`, `font` and `sprite` (ident), `text` (str). A text node's `size` is a
+ * whole number (`size=2`, the glyph scale 1..8), not the `WxH` vec of a rect.
  * For `sprite` nodes `props.sprite` is always the resolved sprite name: the explicit
  * `sprite id: name at ...` form stores `name`, and the shorthand `sprite id at ...` stores `id`.
  * `bind` is the binding expression of `text` and `progress` nodes.
@@ -200,6 +201,38 @@ export interface SpriteNode {
   span: Span;
   comments: string[];
   /** Comments inside the grid body, before its closing `}`. */
+  trailingComments: string[];
+}
+
+/** One glyph of a bitmap font: the character it draws and its grid rows. */
+export interface GlyphNode {
+  kind: "glyph";
+  /** The character the glyph draws, from the quoted label of its `--- "A"` line. */
+  char: string;
+  rows: string[];
+  /** Where each row starts, for row-length diagnostics. */
+  rowSpans: Span[];
+  /** The label of the glyph (its `--- "A"` line). */
+  span: Span;
+  comments: string[];
+}
+
+/**
+ * `font big 5x7 palette=sweetie advance=6 { --- "A"  rows ... }`: a bitmap font of equally sized glyph grids.
+ * Text nodes pick it with `font=big`. Every non-transparent pixel of a glyph is ink, drawn in the text color. Without a
+ * `palette`, `.` is empty and every other char is ink. `advance` (pixels from one glyph's left edge to the next) defaults to `width + 1`.
+ */
+export interface FontNode {
+  kind: "font";
+  name: string;
+  width: number;
+  height: number;
+  palette: string | null;
+  advance: number | null;
+  glyphs: GlyphNode[];
+  span: Span;
+  comments: string[];
+  /** Comments inside the body, before its closing `}`. */
   trailingComments: string[];
 }
 
@@ -393,6 +426,7 @@ export interface MachineNode {
 export type DeclNode =
   | PaletteNode
   | SpriteNode
+  | FontNode
   | NineSliceNode
   | ViewModelNode
   | ScriptNode

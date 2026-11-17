@@ -42,7 +42,6 @@ describe("schemas", () => {
       Object.fromEntries(BUILTIN_SCHEMAS.find((s) => s.type === type)!.fields.map((f) => [f.key, f.default.t === "list" ? [] : (f.default as { v: unknown }).v]));
     expect(defaults("HitFlash")).toEqual({ color: "r", frames: 4, respectReducedMotion: true });
     expect(defaults("ParticleBurst")).toEqual({ count: 8, color: "y", speed: 40, life: 0.5, gravity: 150 });
-    expect(defaults("DamageTrail")).toEqual({ color: "r", hold: 350, rate: 45 });
     expect(defaults("Lifetime")).toEqual({ seconds: 5, blinkLast: 1, respectReducedMotion: true });
     expect(defaults("SineMotion")).toEqual({ speedX: -30, amplitude: 3, frequency: 2 });
     expect(defaults("Camera")).toEqual({ width: 96, height: 64, pixelSnap: true, background: "k" });
@@ -72,7 +71,7 @@ describe("schemas", () => {
 
   it("categories match the editor's menu, and the post effects share the Post-processing one", () => {
     const cat = (type: string): string => BUILTIN_SCHEMAS.find((s) => s.type === type)!.category;
-    expect(["HitFlash", "ParticleBurst", "DamageTrail"].map(cat)).toEqual(["Effects", "Effects", "Effects"]);
+    expect(["HitFlash", "ParticleBurst"].map(cat)).toEqual(["Effects", "Effects"]);
     expect(["Lifetime", "SineMotion"].map(cat)).toEqual(["Behaviour", "Behaviour"]);
     expect(["Camera", "CameraFollow", "CameraShake"].map(cat)).toEqual(["Camera", "Camera", "Camera"]);
     expect(["Scanlines", "DitherVignette", "PaletteLock", "Outline"].map(cat)).toEqual(Array(4).fill("Post-processing"));
@@ -90,7 +89,7 @@ ${PALETTE}artboard A 96x64 {
     PaletteLock { palette: dusk }
     Outline { color: p }
   }
-  progress a: fill bind 0.5 { DamageTrail { hold: 200  rate: 30 } }
+  progress a: fill bind 0.5
   sprite b: gem at 1,1 { HitFlash { frames: 6 }  ParticleBurst { count: 12  gravity: 90 }  Lifetime { seconds: 2  blinkLast: 0.5 }  SineMotion { } }
 }
 `;

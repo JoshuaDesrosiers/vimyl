@@ -24,6 +24,10 @@
 3. IF a grid char is not in the palette THEN the validator SHALL emit an error naming the char.
 4. `sprite <name> <W>x<H> from "<path>"` SHALL reference an external PNG or Aseprite file.
 
+### R3b: Bitmap fonts
+1. `font <name> <W>x<H> [palette=<p>] [advance=<n>] { --- "<char>" rows ... }` SHALL declare a font of equally sized glyph grids. Rows are exactly W chars and each glyph has exactly H rows.
+2. IF a glyph repeats a char, is not one visible ASCII char, a row length or row count is wrong, a char is not in the palette, the font has no glyphs, `advance` is not a whole number of at least 1, or the name is `mite`, THEN the validator SHALL emit an error naming the problem and the line.
+
 ### R4: Nine-slice rules
 1. `nineslice <sprite> { top T right R bottom B left L [fill stretch|tile] }` SHALL attach margins to the sprite.
 2. IF `L+R ≥ W` or `T+B ≥ H` THEN the validator SHALL emit an error.
@@ -46,7 +50,7 @@
    - `rect <id> at X,Y size WxH fill=<char>`
    - `sprite <id>[: <sprite>] at X,Y` (without `: <sprite>`, the id is the sprite name; to place several nodes with one sprite, use the explicit form)
    - `nineslice <id>: <sprite> at X,Y size WxH`
-   - `text <id> [at X,Y] ["literal"] [color=<char>] [align ...] [bind ...]`
+   - `text <id> [at X,Y] ["literal"] [color=<char>] [align ...] [font=<name>] [size=<1..8>] [bind ...]` (`size` is a whole-number glyph scale, default 1; `font` is `mite` or a declared font; the validator emits `grd/text-size` and `grd/unknown-font`)
    - `progress <id>: <sprite> bind <expr>`
    - `group <id>`
 3. Any node MAY have a `{ ... }` body containing child nodes and/or component blocks.

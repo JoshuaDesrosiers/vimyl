@@ -1,7 +1,7 @@
 /**
  * @griddle/fx: effects, behaviours, cameras and post-processing for Griddle.
  *
- * Effects: `HitFlash`, `ParticleBurst`, `DamageTrail`. Behaviours: `Lifetime`, `SineMotion`. Cameras: `Camera`,
+ * Effects: `HitFlash`, `ParticleBurst`. Behaviours: `Lifetime`, `SineMotion`. Cameras: `Camera`,
  * `CameraFollow`, `CameraShake`. Post-processing: `Scanlines`, `DitherVignette`, `PaletteLock`, `Outline`. All are
  * ordinary `@field` components. `FlashGuard` and `ReducedMotion` keep them inside the accessibility rules
  * (no region flashes more than three times a second; shake, blinking and flashing stop under `prefers-reduced-motion`).
@@ -16,7 +16,6 @@
 
 export { HitFlash, MAX_FLASH_FRAMES } from "./hit-flash";
 export { ParticleBurst } from "./particle-burst";
-export { DamageTrail } from "./damage-trail";
 export { BLINK_PHASE_MS, Lifetime } from "./lifetime";
 export { SineMotion } from "./sine-motion";
 export { Camera } from "./camera";

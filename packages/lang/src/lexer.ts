@@ -8,7 +8,7 @@
  *
  * Two bodies use special modes, entered from the declaration header:
  * - `sprite name WxH ... {` lexes each whitespace-separated run as a raw grid `Row`,
- *   with `---` as the frame separator.
+ *   with `---` as the frame separator. `font name WxH ... {` lexes the same way (a `--- "A"` line starts the glyph of `A`).
  * - `palette name {` lexes `<char> <color>` pairs, where the char may be any symbol.
  */
 import { diag, type Diagnostic } from "./diagnostics";
@@ -142,6 +142,7 @@ const IDENT_PART = 3;
 const TOP_KEYWORDS: readonly string[] = [
   "palette",
   "sprite",
+  "font",
   "nineslice",
   "viewmodel",
   "script",
@@ -494,7 +495,7 @@ class Lexer {
     this.hdr = 0;
     if (!this.lineHasToken) {
       const len = j - start;
-      if (len === 6 && src.startsWith("sprite", start)) this.hdr = 3;
+      if ((len === 6 && src.startsWith("sprite", start)) || (len === 4 && src.startsWith("font", start))) this.hdr = 3;
       else if (len === 7 && src.startsWith("palette", start)) this.hdr = 1;
     } else if (prev === 1) this.hdr = 2;
     else if (prev === 3) this.hdr = 4;

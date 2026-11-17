@@ -1,8 +1,7 @@
-﻿import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { useEditor } from "../app/context";
-import { ownsUndo, shortcutFor } from "../app/shortcuts";
-import { Button } from "../theme/Button";
-import { Dialog, PromptDialog } from "../theme/Dialog";
+import { ownsUndo, shortcutFor, takesCommand } from "../app/shortcuts";
+import { loadable, useLoaded } from "../theme/loadable";
 import { Splitter } from "../theme/Splitter";
 import { useSignalValue } from "../theme/use-signal";
 import { LIMITS } from "./layout";
@@ -28,6 +27,9 @@ export interface ShellProps {
  *
  * There is no profile, account, invite or agent UI anywhere in it.
  */
+/** The prompt and confirm dialogs load when the browser is idle (and at the latest when one opens): the first frame shows none. */
+export const dialogsChunk = loadable(() => import("./Dialogs"));
+
 export function Shell({ left, center, inspector, status, tools }: ShellProps) {
   const editor = useEditor();
   const l = editor.layout;
@@ -35,12 +37,14 @@ export function Shell({ left, center, inspector, status, tools }: ShellProps) {
   const rightW = useSignalValue(l.right);
   const prompt = useSignalValue(editor.prompt);
   const confirmation = useSignalValue(editor.confirmation);
+  const dialogs = useLoaded(dialogsChunk, prompt === null && confirmation === null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const cmd = shortcutFor(e);
       if (cmd === null) return;
       if ((cmd === "undo" || cmd === "redo") && ownsUndo(e.target)) return;
+      if (!takesCommand(cmd, e.target)) return;
       e.preventDefault();
       if (cmd === "togglePlay" && e.key === " ") editor.space.down();
       else editor.run(cmd);
@@ -72,38 +76,7 @@ export function Shell({ left, center, inspector, status, tools }: ShellProps) {
         {inspector}
       </main>
       {status}
-      {prompt !== null ? (
-        <PromptDialog
-          title={prompt.title}
-          label={prompt.label}
-          {...(prompt.initial !== undefined ? { initial: prompt.initial } : {})}
-          {...(prompt.confirm !== undefined ? { confirm: prompt.confirm } : {})}
-          {...(prompt.validate !== undefined ? { validate: prompt.validate } : {})}
-          onSubmit={(v) => {
-            editor.closePrompt();
-            prompt.onSubmit(v);
-          }}
-          onCancel={() => editor.closePrompt()}
-        />
-      ) : null}
-      {confirmation !== null ? (
-        <Dialog title={confirmation.title} onCancel={() => (editor.confirmation.value = null)}>
-          <p style={{ margin: 0, maxWidth: 360 }}>{confirmation.message}</p>
-          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>
-            <Button onClick={() => (editor.confirmation.value = null)}>Cancel</Button>
-            <Button
-              variant="inv"
-              data-autofocus
-              onClick={() => {
-                editor.confirmation.value = null;
-                confirmation.onConfirm();
-              }}
-            >
-              {confirmation.confirm}
-            </Button>
-          </div>
-        </Dialog>
-      ) : null}
+      {dialogs !== null && (prompt !== null || confirmation !== null) ? <dialogs.default /> : null}
     </div>
   );
 }

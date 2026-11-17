@@ -1,9 +1,9 @@
-﻿/**
+/**
  * The scene: nodes, components and the per-frame pipeline.
  *
  * Frame order (`advance`):
- * `input sample` → `field edits` → `start` → `fixedUpdate × n` with physics steps and
- * collision callbacks → `update` → state machines → timelines → bindings → `lateUpdate` →
+ * `input sample` ? `field edits` ? `start` ? `fixedUpdate � n` with physics steps and
+ * collision callbacks ? `update` ? state machines ? timelines ? bindings ? `lateUpdate` ?
  * deferred destroy. Rendering is the host's job and happens after `advance`.
  *
  * Nothing in `advance` allocates in steady state: the dispatch lists, queues and event
@@ -42,7 +42,7 @@ export interface SceneOptions {
   registry?: RuntimeRegistry;
   /** Initial node capacity. The typed arrays grow when it is exceeded. Default 256. */
   capacity?: number;
-  /** Artboard size in px. Default 96 × 64. */
+  /** Artboard size in px. Default 96 � 64. */
   width?: number;
   height?: number;
   /**
@@ -436,7 +436,7 @@ ull and report raw stacks.
       d = { ...error.diagnostic, component: name, nodeId: c.node.id };
     } else {
       const err = error instanceof Error ? error : new Error(String(error));
-      const rawStack = err.stack ?? "";
+      const rawStack = withEngineFrame(err, c.constructor);
       const stack = this.sourceMaps === null ? rawStack : this.sourceMaps.map(rawStack);
       const pos = this.sourceMaps === null ? null : this.sourceMaps.firstPosition(rawStack);
       d = {
@@ -770,4 +770,18 @@ ull and report raw stacks.
     this.destroyNodes(this.root);
     this.disposed = true;
   }
+}
+
+/**
+ * The stack of an error. Engines that leave the position of evaluated code out of `stack` (Safari) still put `line` and `column`
+ * on the error. The module that defined the component class says where the code came from (`__sourceURL`, set by whoever
+ * evaluated it), and that makes a frame the source maps can find.
+ */
+function withEngineFrame(err: Error, owner: unknown): string {
+  const stack = err.stack ?? "";
+  const at = err as Error & { sourceURL?: unknown; line?: unknown; column?: unknown };
+  const url = typeof at.sourceURL === "string" ? at.sourceURL : (owner as { __sourceURL?: unknown } | null)?.__sourceURL;
+  if (typeof url !== "string" || typeof at.line !== "number" || typeof at.column !== "number") return stack;
+  const frame = `${url}:${at.line}:${at.column}`;
+  return stack.includes(frame) ? stack : `@${frame}\n${stack}`;
 }

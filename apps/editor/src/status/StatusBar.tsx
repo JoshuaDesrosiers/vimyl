@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { announce, liveMessage } from "../theme/announce";
 import { useEditor } from "../app/context";
 import { artboardOf } from "../inspector/artboard-ops";
@@ -57,7 +57,7 @@ export function StatusBar() {
         {message}
       </span>
       <span className="dim" data-testid="cursor">{cursorLabel(cursor)}</span>
-      <span className="dim">{toolHint(mode, playing, tool)}</span>
+      <span className="dim hint">{toolHint(mode, playing, tool)}</span>
       <span style={{ position: "relative" }}>
         <button type="button" className="mini" aria-expanded={open} aria-controls="problems-list" onClick={() => setOpen((o) => !o)} style={{ color: "inherit", background: "none", border: "1px solid transparent", cursor: "pointer", padding: "0 4px" }}>
           {summary.text}
