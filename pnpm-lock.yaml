@@ -11,6 +11,9 @@ importers:
       '@types/node':
         specifier: 22.10.1
         version: 22.10.1
+      esbuild:
+        specifier: 0.21.5
+        version: 0.21.5
       fast-check:
         specifier: 3.23.1
         version: 3.23.1
@@ -82,6 +85,12 @@ importers:
       vite:
         specifier: 5.4.11
         version: 5.4.11(@types/node@22.10.1)
+
+  packages/core:
+    dependencies:
+      '@griddle/lang':
+        specifier: workspace:*
+        version: link:../lang
 
   packages/lang: {}
 

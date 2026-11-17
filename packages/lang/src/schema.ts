@@ -22,13 +22,17 @@ export type FieldType =
   | "vec2"
   | "list";
 
-/** One serialized field. `min`/`max` apply to `number`/`int` (and to numeric list items), `options` to `enum`, `of` to `list`. */
+/**
+ * One serialized field. `min`/`max` apply to `number`/`int` (and to numeric list items), `step` is the
+ * inspector's increment for numbers, `options` applies to `enum`, `of` to `list`.
+ */
 export interface FieldSchema {
   key: string;
   type: FieldType;
   default: Value;
   min?: number;
   max?: number;
+  step?: number;
   options?: string[];
   of?: FieldType;
   tooltip?: string;

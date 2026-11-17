@@ -98,7 +98,7 @@ A `sprite` node names the sprite it draws with `: <sprite>`, like `nineslice` an
 ## Component schema registry
 ```ts
 type FieldType = "number" | "int" | "bool" | "text" | "enum" | "color" | "node" | "prefab" | "data" | "asset" | "vec2" | "list";
-interface FieldSchema { key: string; type: FieldType; default: Value; min?: number; max?: number; options?: string[]; of?: FieldType }
+interface FieldSchema { key: string; type: FieldType; default: Value; min?: number; max?: number; step?: number; options?: string[]; of?: FieldType }
 interface ComponentSchema { type: string; category: string; fields: FieldSchema[]; source: "builtin" | { script: string } }
 validate(ast, registry: Map<string, ComponentSchema>): Diagnostic[]
 print(ast, registry?): string   // registry enables default-elision; without it, all present fields print

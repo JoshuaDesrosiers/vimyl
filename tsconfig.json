@@ -1,7 +1,8 @@
-{
+﻿{
   "files": [],
   "references": [
     { "path": "packages/lang" },
+    { "path": "packages/core" },
     { "path": "packages/runtime" },
     { "path": "packages/react" },
     { "path": "bench" }

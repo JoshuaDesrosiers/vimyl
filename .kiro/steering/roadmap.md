@@ -8,8 +8,8 @@ Specs live in `.kiro/specs/<name>/` with `requirements.md` (EARS), `design.md` a
 
 | # | Spec | Package(s) | Depends on | Status |
 |---|---|---|---|---|
-| 1 | `grd-language` | lang | – | spec written |
-| 2 | `engine-components` | core | 1 | spec written |
+| 1 | `grd-language` | lang | – | implemented |
+| 2 | `engine-components` | core | 1 | implemented |
 | 3 | `render-backends` | render | 2 | spec written |
 | 4 | `physics-rapier` | physics | 2 | spec written |
 | 5 | `fx-post-camera` | fx, render | 2, 3 | spec written |

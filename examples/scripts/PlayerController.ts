@@ -12,7 +12,7 @@ export class PlayerController extends Component {
   private lastGrounded = 0;
 
   start() {
-    this.body = this.get(RigidBody);                // sibling component
+    this.body = this.require(RigidBody);            // sibling component (reports a diagnostic if missing)
   }
 
   update(dt: number) {
