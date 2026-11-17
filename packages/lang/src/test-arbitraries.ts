@@ -316,6 +316,7 @@ const artboard: fc.Arbitrary<ArtboardNode> = fc
     width: uint,
     height: uint,
     bg: fc.option(pchar, { nil: null }),
+    label: fc.option(fc.string({ maxLength: 20 }), { nil: null }),
     physics: fc.option(physics, { nil: null }),
     nodes: fc.array(sceneNode(2), { maxLength: 3 }),
     comments,

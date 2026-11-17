@@ -271,13 +271,15 @@ export interface PhysicsNode {
   trailingComments: string[];
 }
 
-/** `artboard Hud 96x64 bg=k { physics { ... } nodes }`. */
+/** `artboard Hud 96x64 bg=k label="Heads-up display" { physics { ... } nodes }`. */
 export interface ArtboardNode {
   kind: "artboard";
   name: string;
   width: number;
   height: number;
   bg: string | null;
+  /** The accessible name of the artboard's canvas (`label="..."`), or null. Added by `a11y-runtime`. */
+  label: string | null;
   /** The `physics { }` settings block, or null when the artboard uses the defaults. */
   physics: PhysicsNode | null;
   nodes: SceneNode[];

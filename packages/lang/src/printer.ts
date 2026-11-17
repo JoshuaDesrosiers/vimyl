@@ -306,6 +306,7 @@ class Printer {
     this.comments(a.comments, "");
     let head = `artboard ${a.name} ${formatNumber(a.width)}x${formatNumber(a.height)}`;
     if (a.bg !== null) head += ` bg=${a.bg}`;
+    if (a.label !== null) head += ` label=${quote(a.label, false)}`;
     this.lines.push(`${head} {`);
     if (a.physics !== null) this.physics(a.physics);
     for (const n of a.nodes) this.node(n, "  ");

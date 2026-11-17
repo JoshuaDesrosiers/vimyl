@@ -75,7 +75,7 @@ file       = header , { comment | decl } ;
 decl       = palette | sprite | nineslice | viewmodel | script | artboard | prefab | timeline | machine ;
 script     = "script" , STRING ;
 viewmodel  = "viewmodel" , IDENT , "{" , { IDENT , ":" , vtype , [ "=" , literal ] , [ "range" , NUM , ".." , NUM ] } , "}" ;
-artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , "{" , [ physics ] , { node } , "}" ;
+artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , [ "label" , "=" , STRING ] , "{" , [ physics ] , { node } , "}" ;
 physics    = "physics" , "{" , { "gravity" SNUM "," SNUM | "scale" NUM | "rate" NUM | "layers" "[" [ IDENT , { "," , IDENT } ] "]" | "deterministic" ( "true" | "false" ) } , "}" ;
 node       = nodeHead , [ "{" , { node | component } , "}" ] ;
 nodeHead   = "camera" IDENT
@@ -111,7 +111,7 @@ Schemas for user scripts are produced by `@griddle/core`'s `extractSchema()`, wh
 
 ## AST highlights
 ```ts
-interface ArtboardNode { kind: "artboard"; name: string; width: number; height: number; bg: string | null; physics: PhysicsNode | null; nodes: SceneNode[]; ... }
+interface ArtboardNode { kind: "artboard"; name: string; width: number; height: number; bg: string | null; label: string | null; physics: PhysicsNode | null; nodes: SceneNode[]; ... }
 interface PhysicsNode { kind: "physics"; gravity: { x: number; y: number } | null; scale: number | null; rate: number | null; layers: string[] | null; deterministic: boolean | null; span: Span; comments: string[]; trailingComments: string[] }
 interface ComponentNode { kind: "component"; type: string; disabled: boolean; fields: { key: string; value: Value; span: Span; comments: string[] }[]; span: Span; comments: string[]; trailingComments: string[] }
 interface SceneNode { kind: "node"; nodeType: "camera" | "rect" | "sprite" | "nineslice" | "text" | "progress" | "group"; id: string; props: Record<string, Value>; bind: Expr | null; children: SceneNode[]; components: ComponentNode[]; span: Span; comments: string[]; trailingComments: string[] }

@@ -45,3 +45,5 @@
 - [x] 8. `examples/hud.grd` parses and validates with zero errors (using built-in + extracted script schemas)
 - [x] 9. Artboard `physics { }` settings block (added by `physics-rapier`): AST `PhysicsNode`, parser, printer, validator (`grd/physics-value`, `grd/layer-duplicate`, `grd/layer-count`), arbitrary + tests
   - _Requirements: R7.5_
+- [x] 10. Artboard `label="..."` attribute (added by `a11y-runtime`): AST `ArtboardNode.label`, parser, printer, arbitrary + tests
+  - _Requirements: R7.1_

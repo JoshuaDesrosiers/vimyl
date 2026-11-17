@@ -40,7 +40,7 @@
 
 ### R7: Artboards and nodes
 **User story:** As a designer, I want a node tree per artboard, so that layout, hierarchy and components live together.
-1. `artboard <Name> <W>x<H> [bg=<char>] { nodes }` SHALL declare an artboard.
+1. `artboard <Name> <W>x<H> [bg=<char>] [label="<text>"] { nodes }` SHALL declare an artboard. The optional `label` is the accessible name of the artboard's canvas (added by `a11y-runtime`, R5.1).
 2. Node forms SHALL include:
    - `camera <id>`
    - `rect <id> at X,Y size WxH fill=<char>`

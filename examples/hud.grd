@@ -121,7 +121,7 @@ script "./scripts/Spawner.ts"
 script "./scripts/Pickup.ts"
 script "./scripts/Damager.ts"
 
-artboard Hud 96x64 bg=k {
+artboard Hud 96x64 bg=k label="Ghost HUD: health, score and a ghost that jumps for gems" {
   physics { gravity 0,300  scale 16 }
   camera main {
     Camera { }
@@ -146,15 +146,20 @@ artboard Hud 96x64 bg=k {
     HitFlash { }
   }
   nineslice dialog: panel at 28,6 size 62x20 {
-    text message align center color=y bind Player.name
+    text message align center color=y bind Player.name {
+      Accessible { role: text  announce: polite }
+    }
   }
   text hp_label at 28,33 "HP"
   nineslice hp_bar: bar at 38,32 size 52x6 {
     progress hp_fill: fill bind Player.hp / 100 {
       DamageTrail { }
+      Accessible { role: progressbar  label: "Health" }
     }
   }
-  text score at 28,43 color=c bind "SCORE {Player.score}"
+  text score at 28,43 color=c bind "SCORE {Player.score}" {
+    Accessible { role: text  announce: polite }
+  }
 }
 
 prefab Gem: gem {

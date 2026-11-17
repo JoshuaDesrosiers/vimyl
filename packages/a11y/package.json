@@ -1,0 +1,25 @@
+{
+  "name": "@griddle/a11y",
+  "version": "0.0.0",
+  "description": "Accessibility for Griddle content: the DOM mirror of role-bearing nodes, focus ring, motion and flash safety, remappable input and game settings.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "sideEffects": false,
+  "scripts": {
+    "build": "tsc -b"
+  },
+  "dependencies": {
+    "@griddle/core": "workspace:*",
+    "@griddle/fx": "workspace:*",
+    "@griddle/lang": "workspace:*",
+    "@griddle/render": "workspace:*"
+  },
+  "devDependencies": {
+    "@griddle/physics": "workspace:*"
+  }
+}

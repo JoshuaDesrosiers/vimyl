@@ -2,5 +2,5 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": { "rootDir": "..", "outDir": "dist", "lib": ["ES2022", "DOM"], "types": ["node"] },
   "include": ["*.ts", "harness/*.ts", "../playwright.config.ts"],
-  "references": [{ "path": "../packages/lang" }, { "path": "../packages/core" }, { "path": "../packages/render" }, { "path": "../packages/physics" }, { "path": "../packages/fx" }]
+  "references": [{ "path": "../packages/lang" }, { "path": "../packages/core" }, { "path": "../packages/render" }, { "path": "../packages/physics" }, { "path": "../packages/fx" }, { "path": "../packages/a11y" }]
 }

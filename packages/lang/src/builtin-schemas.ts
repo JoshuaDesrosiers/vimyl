@@ -179,4 +179,21 @@ export const BUILTIN_SCHEMAS: readonly ComponentSchema[] = [
     choice("palette", "artboard", ["artboard", "sweetie", "dusk", "swamp", "moss_mono"]),
   ]),
   builtin("Outline", "Post-processing", [color("color", "p")]),
+  builtin("Accessible", "Accessibility", [
+    {
+      ...choice("role", "none", ["none", "button", "progressbar", "slider", "checkbox", "text", "heading", "dialog", "img"]),
+      tooltip: "What this node is to a screen reader. `none` leaves the node out of the accessible tree",
+    },
+    text("label", "", "Accessible name. Empty uses the node's own text, or its id"),
+    text("description", "", "Longer help text read after the name"),
+    {
+      ...choice("announce", "off", ["off", "polite", "assertive"]),
+      tooltip: "Announce changes of a text node in a live region (at most one announcement per 500 ms)",
+    },
+    { ...int("tabIndex", 0), min: 0, tooltip: "0 follows scene order; a positive number moves the control earlier in the Tab order" },
+    { ...bool("hidden", false), tooltip: "Keep this node out of the accessible tree" },
+    { ...num("valueMin", 0), tooltip: "progressbar and slider: the value at 0%" },
+    { ...num("valueMax", 100), tooltip: "progressbar and slider: the value at 100%" },
+    { ...bool("checked", false), tooltip: "checkbox: its state" },
+  ]),
 ];

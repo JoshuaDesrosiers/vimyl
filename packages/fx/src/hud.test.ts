@@ -14,6 +14,7 @@ import { fakeCanvas2D } from "../../render/src/test-fakes";
 import { CameraShake } from "./camera-shake";
 import { DamageTrail } from "./damage-trail";
 import { HitFlash } from "./hit-flash";
+import { classFromSchema } from "../../core/src/test-arbitraries";
 import { fxComponents } from "./register";
 import { fxOf, type FxState } from "./state";
 import { names } from "./test-support";
@@ -29,6 +30,9 @@ function makeRegistry(): ComponentRegistry {
   const registry = new ComponentRegistry();
   registry.registerModule(physicsComponents, { source: "builtin" });
   registry.registerModule(fxComponents, { source: "builtin" });
+  // Components of other packages the scene uses (`Accessible` of @griddle/a11y, which depends on this package) get stand-ins.
+  const known = new Set<string>([...Object.keys(physicsComponents), ...Object.keys(fxComponents)]);
+  for (const s of BUILTIN_SCHEMAS) if (!known.has(s.type)) registry.register(s.type, classFromSchema(s), s);
   for (const n of SCRIPTS) registry.registerModule(scripts.get(n)!, { source: { script: `./scripts/${n}.ts` } });
   return registry;
 }

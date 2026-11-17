@@ -701,6 +701,14 @@ class Parser {
       this.pos++;
       if (this.expect(TK.Equals) >= 0) bg = this.parsePChar();
     }
+    let label: string | null = null;
+    if (this.isWord("label")) {
+      this.pos++;
+      if (this.expect(TK.Equals) >= 0) {
+        if (this.kind() === TK.String) label = this.unescape(this.pos++);
+        else this.expected("a quoted label", 'write it as `label="Heads-up display"`');
+      }
+    }
     if (this.expect(TK.LBrace) < 0) {
       this.recoverTop();
       return null;
@@ -716,7 +724,7 @@ class Parser {
         );
       }
     }
-    return { kind: "artboard", name, width, height, bg, physics: body.physics, nodes: body.nodes, span, comments, trailingComments: body.trailing };
+    return { kind: "artboard", name, width, height, bg, label, physics: body.physics, nodes: body.nodes, span, comments, trailingComments: body.trailing };
   }
 
   parsePrefab(): PrefabNode | null {

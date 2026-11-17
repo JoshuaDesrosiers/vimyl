@@ -64,6 +64,7 @@ describe("property: print/parse round trip (R13.3)", () => {
               width: 1,
               height: 1,
               bg: null,
+              label: null,
               physics: null,
               span: ZERO_SPAN,
               comments: [],
