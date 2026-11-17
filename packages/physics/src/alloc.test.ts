@@ -156,8 +156,8 @@ describe("each phase of the tick allocates nothing of its own", () => {
       options.x = 10 + (n++ % 40);
       last = ball.spawn(options);
     };
-    // The scene's own cost of recycling a pooled instance (the engine core's, and it varies with the state the JIT is in)
-    // is measured with the adapter's three lifecycle hooks switched off; the adapter must add nothing to it.
+    // The scene's own cost of recycling a pooled instance is measured with the adapter's three lifecycle hooks switched off; the adapter must
+    // add nothing to it. The core's cost is 0 bytes (it once cost heap numbers from the second scene of a process on; see `@griddle/core`'s `alloc.test.ts`).
     const w = physics as unknown as Record<"enable" | "disable" | "destroy", (p: unknown) => void>;
     const hooks = { enable: w.enable, disable: w.disable, destroy: w.destroy };
     const off = (): void => void 0;
@@ -169,6 +169,8 @@ describe("each phase of the tick allocates nothing of its own", () => {
     const m = await bytes(cycle, 50_000, 600);
     console.log(`pooled spawn and destroy cycle: ${m.toFixed(1)} B with the adapter, ${base.toFixed(1)} B without`);
     expect(m - base).toBeLessThan(4);
+    expect(base).toBeLessThan(4);
+    expect(m).toBeLessThan(4);
     expect(physics!.world.bodies.len()).toBe(2);
     expect(physics!.bodyCount).toBe(2);
   }, 60_000);

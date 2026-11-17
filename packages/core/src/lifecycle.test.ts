@@ -312,7 +312,7 @@ describe("deferred destroy (R4.3)", () => {
     expect(log.slice(-2)).toEqual(["t.onDisable", "t.onDestroy"]);
     expect(scene.find("a")).toBeNull();
     expect(scene.root.children).not.toContain(n);
-    expect(scene.dispatcher.runnable(1)).toEqual([]);
+    expect(scene.dispatcher.lists[1]!.filter((c) => c.__run && !c.__dead)).toEqual([]);
   });
 
   it("destroying a parent destroys its children, and double destroy is harmless", () => {

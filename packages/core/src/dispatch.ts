@@ -88,14 +88,4 @@ export class Dispatcher {
     }
     this.deadEntries = 0;
   }
-
-  /**
-   * The components that would run a hook now, in order. Allocates; for tests and tools.
-   *
-   * @example
-   * dispatcher.runnable(LIST.update).map((c) => c.__info.name);
-   */
-  runnable(list: number): Component[] {
-    return this.lists[list]!.filter((c) => c.__run && !c.__dead);
-  }
 }

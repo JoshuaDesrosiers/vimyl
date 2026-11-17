@@ -13,7 +13,7 @@ import { propAccessor } from "./props";
 import type { Scene } from "./scene";
 import { deserializeComponent } from "./serialize";
 import type { CoreDiagnostic } from "./types";
-import { liveFromValue } from "./values";
+import { assignLive } from "./values";
 
 /** Resolves `ViewModel.prop` paths against the scene's view models, reporting unknown ones. */
 export function scenePathResolver(scene: Scene, node: SceneNode): PathResolver {
@@ -85,7 +85,7 @@ export function addComponentFromAst(scene: Scene, node: SceneNode, block: Compon
   const c = scene.makeComponent(node, info);
   const rec = c as unknown as Record<string, unknown>;
   const fields = info.schema.fields;
-  for (let i = 0; i < fields.length; i++) rec[fields[i]!.key] = liveFromValue(des.values[i]!, fields[i]!, rec[fields[i]!.key]);
+  for (let i = 0; i < fields.length; i++) assignLive(rec, fields[i]!, des.values[i]!);
   c.__enabled = des.enabled;
   c.__extra = des.extra;
   c.__template = { values: des.values, enabled: des.enabled, extra: des.extra };
@@ -140,7 +140,7 @@ export function resetSubtree(node: SceneNode): void {
     if (t !== null) {
       const fields = c.__info.schema.fields;
       const rec = c as unknown as Record<string, unknown>;
-      for (let k = 0; k < fields.length; k++) rec[fields[k]!.key] = liveFromValue(t.values[k]!, fields[k]!, rec[fields[k]!.key]);
+      for (let k = 0; k < fields.length; k++) assignLive(rec, fields[k]!, t.values[k]!);
       c.__enabled = t.enabled;
       c.__extra = t.extra as ExtraField[];
     }

@@ -22,14 +22,12 @@ const registry = new Map<string, PostPassDef>();
  * });
  */
 export function registerPostPass(name: string, def: PostPassDef): Diagnostic | null {
-  if (name.length === 0) return diag("error", "render/bad-pass", "a post pass needs a name", ZERO_SPAN);
-  if (!/vec4\s+griddle_pass\s*\(\s*ivec2\s+\w+\s*,\s*vec4\s+\w+\s*\)/.test(def.glsl)) {
+  if (name.length === 0 || !/vec4\s+griddle_pass\s*\(\s*ivec2\s+\w+\s*,\s*vec4\s+\w+\s*\)/.test(def.glsl)) {
     return diag(
       "error",
       "render/bad-pass",
-      `post pass \`${name}\` must define \`vec4 griddle_pass(ivec2 px, vec4 src)\``,
+      `post pass \`${name}\` needs a name and must define \`vec4 griddle_pass(ivec2 px, vec4 src)\` (see PostPassDef.glsl)`,
       ZERO_SPAN,
-      "see PostPassDef.glsl",
     );
   }
   registry.set(name, def);

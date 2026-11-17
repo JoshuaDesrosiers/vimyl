@@ -95,6 +95,22 @@ importers:
         specifier: workspace:*
         version: link:../lang
 
+  packages/fx:
+    dependencies:
+      '@griddle/core':
+        specifier: workspace:*
+        version: link:../core
+      '@griddle/lang':
+        specifier: workspace:*
+        version: link:../lang
+      '@griddle/render':
+        specifier: workspace:*
+        version: link:../render
+    devDependencies:
+      '@griddle/physics':
+        specifier: workspace:*
+        version: link:../physics
+
   packages/lang: {}
 
   packages/physics:

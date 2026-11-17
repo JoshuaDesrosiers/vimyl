@@ -337,13 +337,18 @@ export class SceneNode {
 
   /** @internal Restores state from a snapshot without allocating. */
   restore(t: NodeTemplate): void {
-    this.x = t.x;
-    this.y = t.y;
-    this.width = t.w;
-    this.height = t.h;
-    this.value = t.value;
-    this.frame = t.frame;
-    this.visible = t.visible;
+    // Straight into the scene's typed arrays: the numbers never pass through a call, so none is boxed
+    // (a number passed to a setter that is not inlined costs a heap number, and this runs on every spawn).
+    const s = this.scene;
+    const i = this.slot;
+    s.px[i] = t.x;
+    s.py[i] = t.y;
+    s.pw[i] = t.w;
+    s.ph[i] = t.h;
+    s.pvalue[i] = t.value;
+    s.pframe[i] = t.frame;
+    const f = s.flags;
+    f[i] = (t.visible ? f[i]! | NF.visible : f[i]! & ~NF.visible) | NF.dirty;
     this.sprite = t.sprite;
     this.text = t.text;
     this.fill = t.fill;

@@ -8,7 +8,7 @@
  * This file runs in the dedicated `perf` vitest project (see `vitest.workspace.ts`).
  */
 import { describe, expect, it } from "vitest";
-import { ALLOC_BUDGET_BYTES as BUDGET_BYTES, measureAllocation, type AllocMeasure } from "./alloc-harness";
+import { ALLOC_BUDGET_BYTES as BUDGET_BYTES, measureAllocation, measureAllocationRate, type AllocMeasure } from "./alloc-harness";
 import { Component, ComponentRegistry, COLLISION, field, type PhysicsBody, type Prefab, type SpawnOptions } from "./index";
 import { buildDispatchScene, loadSource, run } from "./test-support";
 
@@ -168,4 +168,76 @@ prefab Gem: gem {
   });
 });
 
-void run;
+/**
+ * Resetting a pooled instance must allocate nothing however many scenes the process has made before.
+ * It once cost one heap number per fractional field (16 B each) from the second scene on: the reset read
+ * every field's current value to hand to `liveFromValue`, and a generic load of a double field boxes
+ * a fresh number once the optimizing compiler no longer inlines the access (a JIT state that more scenes,
+ * with more component shapes, bring about). The fields below cover each live type the reset handles.
+ */
+describe("a pooled prefab cycle allocates 0 bytes in every scene of a process (R4.2)", () => {
+  class Body extends Component {
+    @field() bounce = 0.4;
+    @field() friction = 0.5;
+    @field() density = 1;
+    @field() offset = { x: 0.5, y: 1.25 };
+    @field({ type: "list", of: "number" }) weights: number[] = [0.25, 1.5];
+    @field({ type: "node" }) anchor = "";
+    @field() label = "ball";
+    @field() armed = true;
+    awake(): void {
+      this.armed = !this.armed;
+    }
+    onEnable(): void {
+      this.label = "on";
+    }
+    onDisable(): void {
+      this.label = "off";
+    }
+  }
+  class Shape extends Component {
+    @field() radius = 3.5;
+    @field() skin = 0.125;
+  }
+  const PREFAB_SRC = `griddle 1
+artboard A 96x64 { group pool  rect marker at 1,1 size 2x2 fill=k }
+prefab Ball: ball {
+  Body { bounce: 0.75  weights: [0.5, 2.5, 3.5]  anchor: marker }
+  Shape { radius: 2.5 }
+  sprite spark: spark at 1.5,2.5 { Shape { skin: 0.5 } }
+}
+`;
+
+  /** Bytes per spawn and destroy cycle of one pooled prefab in a fresh scene (smallest of the collection-free windows). */
+  async function cycleBytes(): Promise<number> {
+    const registry = new ComponentRegistry();
+    registry.registerModule({ Body, Shape });
+    const { scene } = loadSource(PREFAB_SRC, registry);
+    const ball = scene.prefabs.get("Ball")!;
+    const options = { parent: scene.find("pool")!, x: 20, y: 0 };
+    let last: ReturnType<typeof ball.spawn> | null = ball.spawn(options);
+    scene.advance(1 / 60);
+    let n = 0;
+    const cycle = (): void => {
+      if (last !== null) last.destroy();
+      scene.flushDestroy();
+      options.x = 10 + (n++ % 40);
+      last = ball.spawn(options);
+    };
+    const m = await measureAllocationRate(cycle, { warmup: 50_000, frames: 100, windows: 600, clean: 8 });
+    expect(m.clean, "no measurement window was free of garbage collections").toBeGreaterThan(0);
+    expect(scene.diagnostics).toEqual([]);
+    return m.perCall;
+  }
+
+  it("the first scene and the ones after several other scenes were created and run", async () => {
+    const first = await cycleBytes();
+    expect(first).toBeLessThan(1);
+    // Other scenes with other component shapes and a lot of frames, which changes what the JIT knows.
+    for (let i = 0; i < 4; i++) {
+      run(buildDispatchScene(40, 4, true), 600);
+      loadSource("griddle 1\nartboard B 8x8 { group g }\n", new ComponentRegistry());
+    }
+    for (let i = 0; i < 3; i++) expect(await cycleBytes(), `scene ${i + 2}`).toBeLessThan(1);
+  }, 120_000);
+});

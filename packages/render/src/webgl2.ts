@@ -301,7 +301,7 @@ export class WebGL2Backend implements Backend {
   #postProgram(name: string): Program | null {
     const def = getPostPass(name);
     if (def === undefined) {
-      this.#log.add("warning", "render/unknown-pass", `post pass \`${name}\` is not registered and is skipped`, "call registerPostPass first");
+      this.#log.add("warning", "render/unknown-pass", `post pass \`${name}\` is not registered and is skipped`);
       return null;
     }
     let entry = this.#post_.get(name);

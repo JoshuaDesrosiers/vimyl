@@ -22,6 +22,17 @@ export function isRefType(t: FieldType): boolean {
 
 const itemSchemas = new WeakMap<FieldSchema, FieldSchema>();
 
+/** The live value of a `vec2` field. Always this class, so the reset of a pooled instance sees a single object shape. */
+class LiveVec implements Vec2 {
+  constructor(
+    public x: number,
+    public y: number,
+  ) {}
+}
+
+/** The `LiveVec` of each serialized `vec` value, made once: copying between two objects of one class moves no boxed number. */
+const vecCache = new WeakMap<Value, LiveVec>();
+
 /** The schema of the items of a `list` field. */
 export function itemSchema(fs: FieldSchema): FieldSchema {
   let item = itemSchemas.get(fs);
@@ -64,23 +75,47 @@ export function liveFromValue(v: Value, fs: FieldSchema, current: unknown): unkn
     case "data":
       return v.t === "ident" || v.t === "str" ? v.v : v.t === "num" ? String(v.v) : "";
     case "vec2": {
-      const out = isVec(current) ? current : { x: 0, y: 0 };
+      // Reuse the live object, and make it one of our own class: a store of a fraction into objects of many different
+      // shapes (each component class's own `{ x, y }` literal) goes through the generic store path, which boxes the number.
+      // With one class the store is monomorphic. Reading `x` and `y` of an unknown object to type-check them would box too.
+      const out = current instanceof LiveVec ? current : new LiveVec(0, 0);
       if (v.t === "vec") {
-        out.x = v.x;
-        out.y = v.y;
+        let src = vecCache.get(v);
+        if (src === undefined) {
+          src = new LiveVec(v.x, v.y);
+          vecCache.set(v, src);
+        }
+        out.x = src.x;
+        out.y = src.y;
       }
       return out;
     }
     case "list": {
       const out = Array.isArray(current) ? (current as unknown[]) : [];
-      out.length = 0;
-      if (v.t === "list") {
-        const item = itemSchema(fs);
-        for (let i = 0; i < v.items.length; i++) out.push(liveFromValue(v.items[i]!, item, undefined));
-      }
+      // Update in place. `out.length = 0` followed by `push` drops the backing store, so the next push allocates a new one.
+      const items = v.t === "list" ? v.items : null;
+      const n = items === null ? 0 : items.length;
+      const item = itemSchema(fs);
+      const nested = item.type === "vec2" || item.type === "list";
+      while (out.length > n) out.pop();
+      for (let i = 0; i < n; i++) out[i] = liveFromValue(items![i]!, item, nested ? out[i] : undefined);
       return out;
     }
   }
+}
+
+/**
+ * Writes the live value of one field of `rec` from a serialized value. The field's current value is read
+ * only for `vec2` and `list` fields, which are updated in place. Reading a number field would be wasted
+ * work with a cost: a generic property load of a double field allocates a fresh heap number whenever the
+ * optimizing compiler cannot inline the access, and a pooled prefab is reset on every spawn.
+ *
+ * @example
+ * assignLive(component as unknown as Record<string, unknown>, speedSchema, { t: "num", v: 48 });
+ */
+export function assignLive(rec: Record<string, unknown>, fs: FieldSchema, v: Value): void {
+  const key = fs.key;
+  rec[key] = liveFromValue(v, fs, fs.type === "vec2" || fs.type === "list" ? rec[key] : undefined);
 }
 
 /** Name of the object a reference field holds, or `null` if it is not a known reference object. */

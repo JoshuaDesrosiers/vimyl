@@ -157,9 +157,14 @@ export function loadScene(file: FileNode, options: LoadOptions): LoadResult {
     }
   }
 
+  // The first camera node is the scene camera; later ones stay in the tree as extra cameras (render targets).
+  let adopted = false;
   for (const n of board.nodes) {
     const node = buildNode(scene, n, scene.root, true);
-    if (node.type === "camera") scene.adoptCamera(node);
+    if (node.type === "camera" && !adopted) {
+      scene.adoptCamera(node);
+      adopted = true;
+    }
   }
   scene.ids.set(scene.camera.id, scene.camera);
 

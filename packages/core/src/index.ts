@@ -15,7 +15,7 @@
 
 // Importing field.ts first guarantees Symbol.metadata exists before any decorated class is evaluated.
 export { FIELDS_KEY, ensureMetadata, getMetadata, metadataKey } from "./metadata";
-export { addFieldMeta, defineField, field, getFieldMetas } from "./field";
+export { addFieldMeta, defineField, field, fields, getFieldMetas } from "./field";
 export type { FieldMeta, FieldOptions } from "./field";
 
 export { Component, HOOK, HOOK_NAMES, PHASE, RequireError, computeMask, construct } from "./component";

@@ -39,3 +39,4 @@ export type { NineSliceData, PaletteData, PalettePreset, RenderAssetsData, Sprit
 export { buildAssetsData } from "./build-assets";
 export type { BuildResult } from "./build-assets";
 export { SceneRenderer } from "./scene-renderer";
+export type { RenderFx } from "./scene-renderer";

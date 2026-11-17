@@ -34,7 +34,7 @@ describe("dispatch: 500 nodes x 4 components (budget: <= 0.5 ms per frame)", () 
   });
 
   const idle = buildDispatchScene(500, 4, true);
-  for (const c of idle.allComponents()) c.enabled = false;
+  for (const n of idle.nodes) if (n !== null) for (const c of n.components) c.enabled = false;
   bench("all components disabled", () => {
     idle.advance(dt);
   });

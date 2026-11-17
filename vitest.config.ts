@@ -14,6 +14,8 @@ export default defineConfig({
       "@griddle/engine": fileURLToPath(new URL("./packages/core/src/index.ts", import.meta.url)),
       // The example scripts import the built-in physics components from `@griddle/physics`.
       "@griddle/physics": fileURLToPath(new URL("./packages/physics/src/index.ts", import.meta.url)),
+      // ... and the effects from `@griddle/fx`.
+      "@griddle/fx": fileURLToPath(new URL("./packages/fx/src/index.ts", import.meta.url)),
     },
   },
 });

@@ -22,8 +22,30 @@ import { DrawList } from "./draw-list";
 import { NineSliceCache, type NineSliceRule } from "./nine-slice";
 
 const SHOWN = NF.visible | NF.activeInHierarchy;
+/** The effects of a renderer without `@griddle/fx`: none. */
+const NO_FX: RenderFx = { tintColor: () => -1, trail() {}, shakeX: 0, shakeY: 0, overlay() {} };
 const NO_INSETS: NineSliceRule = { top: 0, right: 0, bottom: 0, left: 0, tile: false };
 
+/**
+ * What `@griddle/fx` hands the renderer: per-node effects the scene graph does not carry, camera shake and
+ * the particles. Every method is called per frame (`tintColor` once per sprite, `trail` once per progress
+ * node), so an implementation must not allocate. Numbers are integers, so no call boxes a double.
+ * The implementation resolves palette chars with the same `RenderAssets` the renderer draws with.
+ *
+ * @example
+ * renderer.fx = fxOf(scene); // from @griddle/fx
+ */
+export interface RenderFx {
+  /** Packed `slot << 8 | index` of the color the node's sprite is drawn in as one solid silhouette (a hit flash), or -1. */
+  tintColor(slot: number): number;
+  /** Draws the lost segment of a damage trail behind a progress node whose fill is `w` of `maxW` px wide at `x, y` (height `h`). */
+  trail(list: DrawList, slot: number, x: number, y: number, w: number, maxW: number, h: number): void;
+  /** Whole-pixel offset the main camera's shake adds to the view. */
+  readonly shakeX: number;
+  readonly shakeY: number;
+  /** Appends the particles (world space; `ox, oy` is the view offset) to the draw list, after every node. */
+  overlay(list: DrawList, ox: number, oy: number): void;
+}
 /**
  * Draws scenes with one set of assets.
  *
@@ -36,6 +58,8 @@ export class SceneRenderer {
   readonly list = new DrawList();
   /** Packed clear color of the frame. Defaults to the first artboard's `bg`. */
   background: number;
+  /** Effects, when `@griddle/fx` is in use. */
+  fx: RenderFx = NO_FX;
   #slices = new NineSliceCache();
   #target: FrameTarget = { w: 0, h: 0, clear: 0 };
 
@@ -61,11 +85,15 @@ export class SceneRenderer {
    * renderer.draw(scene);
    * backend.submit(renderer.list);
    */
-  draw(scene: Scene): void {
+  draw(scene: Scene, cam: SceneNode = scene.camera): void {
     this.list.clear();
-    const cam = scene.camera;
-    // 0 - x, not -x: -0 is a double and would be boxed on every call.
-    this.#children(scene, scene.root, (0 - Math.round(cam.x)) | 0, (0 - Math.round(cam.y)) | 0);
+    const fx = this.fx;
+    // Only the scene camera shakes. `0 - x`, not `-x`: -0 is a double and would be boxed on every call.
+    const main = cam === scene.camera;
+    const ox = (0 - Math.round(scene.px[cam.slot]!) + (main ? fx.shakeX : 0)) | 0;
+    const oy = (0 - Math.round(scene.py[cam.slot]!) + (main ? fx.shakeY : 0)) | 0;
+    this.#children(scene, scene.root, ox, oy);
+    fx.overlay(this.list, ox, oy);
   }
 
   /**
@@ -77,9 +105,15 @@ export class SceneRenderer {
   render(backend: Backend, scene: Scene, passes: readonly PostPass[], scale: number): void {
     this.draw(scene);
     const t = this.#target;
-    t.w = scene.width;
-    t.h = scene.height;
-    t.clear = this.background;
+    // The view is the camera node's size, which is the artboard's unless a `Camera` component says otherwise.
+    const cam = scene.camera;
+    const vw = scene.pw[cam.slot]! | 0;
+    const vh = scene.ph[cam.slot]! | 0;
+    t.w = vw > 0 ? vw : scene.width;
+    t.h = vh > 0 ? vh : scene.height;
+    // Only when it changed: a color above 2^31 stored in an object field can cost a heap number every frame.
+    const bg = this.background;
+    if (t.clear !== bg) t.clear = bg;
     backend.begin(t);
     backend.submit(this.list);
     if (passes.length > 0) backend.post(passes);
@@ -131,7 +165,11 @@ export class SceneRenderer {
     const s = this.assets.sprite(n.sprite);
     if (s === undefined) return;
     const f = frameOf(scene.pframe[n.slot]!, s.frameCount);
-    this.list.sprite(x, y, s.w, s.h, s.frames[f * 2]!, s.frames[f * 2 + 1]!, s.slot, 0);
+    const fx = this.fx;
+    // A hit flash: the whole silhouette in one palette color.
+    const c = fx.tintColor(n.slot);
+    if (c >= 0) this.list.mask(x, y, s.w, s.h, s.frames[f * 2]!, s.frames[f * 2 + 1]!, c >> 8, c & 255);
+    else this.list.sprite(x, y, s.w, s.h, s.frames[f * 2]!, s.frames[f * 2 + 1]!, s.slot, 0);
   }
 
   #nineSlice(scene: Scene, n: SceneNode, x: number, y: number): void {
@@ -177,6 +215,9 @@ export class SceneRenderer {
       h = Math.round(scene.ph[parent.slot]!) | 0;
     }
     const w = Math.round(maxW * scene.pvalue[n.slot]!) | 0;
+    // The lost segment (damage trail) sits right of the fill, under nothing, so draw order does not matter.
+    const fx = this.fx;
+    fx.trail(this.list, n.slot, bx, by, w, maxW, h);
     if (w <= 0 || h <= 0) return;
     this.list.push(bx, by, w, h, s.frames[0]!, s.frames[1]!, s.w, s.h, s.slot, 0);
   }

@@ -148,7 +148,7 @@ export class Canvas2DBackend implements Backend {
       const pass = passes[i]!;
       const def = getPostPass(pass.name);
       if (def === undefined) {
-        this.#log.add("warning", "render/unknown-pass", `post pass \`${pass.name}\` is not registered and is skipped`, "call registerPostPass first");
+        this.#log.add("warning", "render/unknown-pass", `post pass \`${pass.name}\` is not registered and is skipped`);
         continue;
       }
       const u = pass.uniforms();

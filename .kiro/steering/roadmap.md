@@ -12,7 +12,7 @@ Specs live in `.kiro/specs/<name>/` with `requirements.md` (EARS), `design.md` a
 | 2 | `engine-components` | core | 1 | implemented |
 | 3 | `render-backends` | render | 2 | implemented |
 | 4 | `physics-rapier` | physics | 2 | implemented |
-| 5 | `fx-post-camera` | fx, render | 2, 3 | spec written |
+| 5 | `fx-post-camera` | fx, render | 2, 3 | implemented |
 | 6 | `a11y-runtime` | a11y, runtime | 2, 3 | spec written |
 | 7 | `runtime-player` | runtime, react | 2–6 | spec written |
 | 8 | `editor-shell` (layout, panels, modes, hierarchy, inspector generated from `@field`) | apps/editor | 1, 2, 7 | spec written |

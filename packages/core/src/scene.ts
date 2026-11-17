@@ -12,7 +12,7 @@
 import type { Diagnostic, Value } from "@griddle/lang";
 import { ZERO_SPAN } from "@griddle/lang";
 import type { ClassInfo, ComponentClass } from "./component";
-import { Component, HOOK, PHASE, RequireError, construct } from "./component";
+import { Component, HOOK, HOOK_NAMES, PHASE, RequireError, construct } from "./component";
 import { invalidateBindings, updateBindings, type Binding } from "./binding";
 import { Queue, removeItem } from "./arrays";
 import { Dispatcher, LIST } from "./dispatch";
@@ -259,13 +259,6 @@ ull and report raw stacks.
     for (let i = 0; i < kids.length; i++) this.recomputeActive(kids[i]!);
   }
 
-  /** Every component currently attached to a live node (including pooled ones), in node slot order. Allocates. */
-  allComponents(): Component[] {
-    const out: Component[] = [];
-    for (const n of this.nodes) if (n !== null) for (const c of n.components) out.push(c);
-    return out;
-  }
-
   // ------------------------------------------------------------------ components
 
   /** Creates a component of `info` on `node` and registers it for dispatch. It is not awake yet. */
@@ -417,7 +410,7 @@ ull and report raw stacks.
           break;
       }
     } catch (e) {
-      this.fail(c, hookName(hook), e);
+      this.fail(c, HOOK_NAMES[31 - Math.clz32(hook)]!, e);
     }
   }
 
@@ -752,22 +745,5 @@ ull and report raw stacks.
     this.setNodeActive(this.root, false);
     this.destroyNodes(this.root);
     this.disposed = true;
-  }
-}
-
-function hookName(hook: number): string {
-  switch (hook) {
-    case HOOK.awake:
-      return "awake";
-    case HOOK.start:
-      return "start";
-    case HOOK.onEnable:
-      return "onEnable";
-    case HOOK.onDisable:
-      return "onDisable";
-    case HOOK.onDestroy:
-      return "onDestroy";
-    default:
-      return "hook";
   }
 }

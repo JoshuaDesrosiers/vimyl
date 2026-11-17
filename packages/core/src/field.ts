@@ -68,6 +68,18 @@ export function defineField(ctor: object, key: string, opts: FieldOptions = {}):
 }
 
 /**
+ * Declares several fields at once, in the order of the table's keys: `defineField` for each entry. Built-in
+ * components use it in a `static {}` block instead of the decorator (the decorator helpers are not shipped,
+ * and a class that a bundle drops takes its metadata with it).
+ *
+ * @example
+ * class Spin extends Component { speed = 1; static { fields(this, { speed: { min: 0 } }); } }
+ */
+export function fields(ctor: object, table: Readonly<Record<string, FieldOptions>>): void {
+  for (const key in table) defineField(ctor, key, table[key]);
+}
+
+/**
  * Returns the fields declared on a class and its ancestors, parents first.
  *
  * @example

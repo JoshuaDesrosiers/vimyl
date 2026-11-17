@@ -45,7 +45,7 @@ describe("dispatch budget (R7.1)", () => {
   it("components that do not override a hook cost nothing: disabled and idle scenes are cheaper", () => {
     const mixed = buildDispatchScene(500, 4, true);
     const idle = buildDispatchScene(500, 4, true);
-    for (const c of idle.allComponents()) c.enabled = false;
+    for (const n of idle.nodes) if (n !== null) for (const c of n.components) c.enabled = false;
     for (let i = 0; i < WARMUP; i++) {
       mixed.advance(1 / 60);
       idle.advance(1 / 60);

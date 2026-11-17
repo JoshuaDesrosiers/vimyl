@@ -57,6 +57,12 @@ const joint = (): FieldSchema[] => [
   bool("collideConnected", false),
 ];
 
+/** Every fx component that moves or flashes the picture has this switch (accessibility: `prefers-reduced-motion`). */
+const reducedMotion = (): FieldSchema => ({
+  ...bool("respectReducedMotion", true),
+  tooltip: "Turn this effect off while the player's system asks for reduced motion",
+});
+
 const builtin = (type: string, category: string, fields: FieldSchema[]): ComponentSchema => ({
   type,
   category,
@@ -123,16 +129,52 @@ export const BUILTIN_SCHEMAS: readonly ComponentSchema[] = [
     { ...num("stepHeight", 3), min: 0, tooltip: "Highest ledge the character steps onto, in px. 0 turns stepping off." },
     { ...num("stepWidth", 2), min: 0, tooltip: "Room needed on top of a ledge to step onto it, in px" },
   ]),
-  builtin("HitFlash", "Effects", [color("color", "r"), int("frames", 4)]),
-  builtin("ParticleBurst", "Effects", [int("count", 8), color("color", "y"), num("speed", 40), num("life", 0.5)]),
-  builtin("DamageTrail", "Effects", [color("color", "r"), int("hold", 350), num("rate", 45)]),
-  builtin("Lifetime", "Behaviour", [num("seconds", 5), num("blinkLast", 1)]),
+  builtin("HitFlash", "Effects", [
+    color("color", "r"),
+    { ...int("frames", 4), min: 1, max: 10, tooltip: "Frames the sprite stays tinted (at most 10)" },
+    reducedMotion(),
+  ]),
+  builtin("ParticleBurst", "Effects", [
+    { ...int("count", 8), min: 1, max: 64 },
+    color("color", "y"),
+    { ...num("speed", 40), min: 0, tooltip: "Fastest particle, px/s" },
+    { ...num("life", 0.5), min: 0.05, step: 0.05, tooltip: "Seconds a particle lives" },
+    { ...num("gravity", 150), tooltip: "Downward acceleration, px/s squared" },
+  ]),
+  builtin("DamageTrail", "Effects", [
+    color("color", "r"),
+    { ...int("hold", 350), min: 0, tooltip: "Milliseconds the lost segment stays before it shrinks" },
+    { ...num("rate", 45), min: 1, tooltip: "Percent of the bar the trail shrinks per second" },
+  ]),
+  builtin("Lifetime", "Behaviour", [
+    { ...num("seconds", 5), min: 0 },
+    { ...num("blinkLast", 1), min: 0, tooltip: "Seconds before the end during which the node blinks" },
+    reducedMotion(),
+  ]),
   builtin("SineMotion", "Behaviour", [num("speedX", -30), int("amplitude", 3), num("frequency", 2)]),
-  builtin("Camera", "Camera", [int("width", 96), int("height", 64), bool("pixelSnap", true), color("background", "k")]),
-  builtin("CameraShake", "Camera", [int("amplitude", 2), num("decay", 10)]),
-  builtin("CameraFollow", "Camera", [node("target", "ghost"), int("deadzone", 8)]),
-  builtin("Scanlines", "Post-processing", [num("strength", 0.25)]),
-  builtin("DitherVignette", "Post-processing", [num("radius", 0.7), num("softness", 0.6)]),
+  builtin("Camera", "Camera", [
+    { ...int("width", 96), min: 1 },
+    { ...int("height", 64), min: 1 },
+    bool("pixelSnap", true),
+    color("background", "k"),
+  ]),
+  builtin("CameraShake", "Camera", [{ ...int("amplitude", 2), min: 0 }, { ...num("decay", 10), min: 0 }, reducedMotion()]),
+  builtin("CameraFollow", "Camera", [
+    node("target", "ghost"),
+    { ...int("deadzone", 8), min: 0 },
+    {
+      key: "bounds",
+      type: "list",
+      of: "number",
+      default: { t: "list", items: [] },
+      tooltip: "World limits of the view as minX, minY, maxX, maxY; empty means none",
+    },
+  ]),
+  builtin("Scanlines", "Post-processing", [{ ...num("strength", 0.25), min: 0, max: 1, step: 0.05 }]),
+  builtin("DitherVignette", "Post-processing", [
+    { ...num("radius", 0.7), min: 0, max: 2, step: 0.05 },
+    { ...num("softness", 0.6), min: 0.01, max: 2, step: 0.05 },
+  ]),
   builtin("PaletteLock", "Post-processing", [
     choice("palette", "artboard", ["artboard", "sweetie", "dusk", "swamp", "moss_mono"]),
   ]),
