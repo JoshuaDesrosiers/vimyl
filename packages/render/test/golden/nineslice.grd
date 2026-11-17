@@ -1,0 +1,56 @@
+griddle 1
+
+palette sweetie {
+  .  transparent
+  k  #1a1c2c
+  s  #333c57
+  n  #29366f
+  p  #5d275d
+  w  #f4f4f4
+  g  #38b764
+  r  #b13e53
+  y  #ffcd75
+  c  #73eff7
+}
+
+palette dusk {
+  .  transparent
+  a  #2b1b3d
+  b  #6b3f7a
+  d  #c4789a
+  e  #ffe0a3
+}
+sprite panel 8x8 palette=sweetie {
+  .kkkkkk.
+  kwwwwwwk
+  kwnnnnwk
+  kwnpnnwk
+  kwnnnnwk
+  kwnnpnwk
+  kwwwwwwk
+  .kkkkkk.
+}
+
+sprite chain 6x6 palette=sweetie {
+  kkkkkk
+  kyyyyk
+  kyrgyk
+  kygcyk
+  kyyyyk
+  kkkkkk
+}
+
+nineslice panel { top 2 right 2 bottom 2 left 2 fill stretch }
+nineslice chain { top 1 right 1 bottom 1 left 1 fill tile }
+artboard NineSlice 80x56 bg=s {
+  nineslice p_big: panel at 2,2 size 31x17
+  nineslice p_wide: panel at 36,2 size 40x8
+  nineslice p_same: panel at 36,12 size 8x8
+  nineslice p_tiny: panel at 48,12 size 3x3
+  nineslice p_thin: panel at 54,12 size 14x2
+  nineslice t_big: chain at 2,22 size 29x19
+  nineslice t_wide: chain at 36,22 size 41x7
+  nineslice t_odd: chain at 36,32 size 13x13
+  nineslice t_tiny: chain at 54,32 size 2x2
+  nineslice p_edge: panel at 70,48 size 20x20
+}

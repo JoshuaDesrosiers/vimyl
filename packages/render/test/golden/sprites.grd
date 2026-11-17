@@ -1,0 +1,84 @@
+griddle 1
+
+palette sweetie {
+  .  transparent
+  k  #1a1c2c
+  s  #333c57
+  n  #29366f
+  p  #5d275d
+  w  #f4f4f4
+  g  #38b764
+  r  #b13e53
+  y  #ffcd75
+  c  #73eff7
+}
+
+palette dusk {
+  .  transparent
+  a  #2b1b3d
+  b  #6b3f7a
+  d  #c4789a
+  e  #ffe0a3
+}
+sprite ghost 12x12 palette=sweetie fps=4 {
+  ....kkkk....
+  ..kkwwwwkk..
+  .kwwwwwwwwk.
+  .kwwkwwkwwk.
+  .kwwkwwkwwk.
+  kwrwwwwwwrwk
+  kwwwwkkwwwwk
+  kwwwwwwwwwwk
+  kwwwwwwwwwwk
+  kwwwwwwwwwwk
+  kwk.kwwk.kwk
+  .k...kk...k.
+  ---
+  ....kkkk....
+  ..kkwwwwkk..
+  .kwwwwwwwwk.
+  .kwwkwwkwwk.
+  .kwwkwwkwwk.
+  kwrwwwwwwrwk
+  kwwwwkkwwwwk
+  kwwwwwwwwwwk
+  kwwwwwwwwwwk
+  kwwwwwwwwwwk
+  kwwk.kk.kwwk
+  .kk......kk.
+}
+
+sprite gem 5x5 palette=sweetie {
+  ..y..
+  .yyy.
+  yywyy
+  .yyy.
+  ..y..
+}
+
+sprite moth 7x5 palette=dusk {
+  a.....a
+  ab.d.ba
+  abdedba
+  .ab.ba.
+  ..a.a..
+}
+artboard Sprites 64x48 bg=n {
+  rect floor at 0,40 size 64x8 fill=s
+  rect bar at 3,3 size 20x1 fill=y
+  rect clipped at -4,-2 size 12x6 fill=r
+  sprite ghost at 4,10
+  sprite ghost_b: ghost at 30,24
+  sprite gem at 20,18
+  sprite gem_edge: gem at 60,44
+  sprite moth at 44,6
+  group stack {
+    sprite moth_in: moth at 44,22 {
+      sprite gem_in: gem at 9,2 {
+        sprite gem_in2: gem at 6,6
+      }
+    }
+  }
+  rect overlay at 30,26 size 6x6 fill=g
+  sprite gem_top: gem at 33,28
+}

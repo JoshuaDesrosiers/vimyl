@@ -1,0 +1,127 @@
+/**
+ * The draw list: every quad of one artboard frame in one `Float32Array`.
+ *
+ * An instance is {@link STRIDE} floats: `x, y, w, h` (destination, whole pixels), `u, v, uw, vh`
+ * (source rectangle in the atlas), `slot` (palette LUT row) and `flags`. Integers up to 2^24 are
+ * exact in a float, so no precision is lost. Quads are drawn in list order.
+ *
+ * `flags` holds the {@link FLAG} bits in its low byte and an override palette index in bits 8..15.
+ */
+
+/** Floats per instance. */
+export const STRIDE = 10;
+
+/** Bits of an instance's `flags`. */
+export const FLAG = {
+  /** Fill the quad with the palette index in bits 8..15. The atlas is not read. */
+  SOLID: 1,
+  /** Draw every non-transparent atlas pixel in the palette index of bits 8..15 (glyphs, flashes). */
+  MASK: 2,
+  /** Repeat the source horizontally (`dx % uw`) instead of stretching it. */
+  TILE_X: 4,
+  /** Repeat the source vertically. */
+  TILE_Y: 8,
+  /** Mirror horizontally. */
+  FLIP_X: 16,
+  /** Mirror vertically. */
+  FLIP_Y: 32,
+} as const;
+
+/**
+ * Packs a palette index into the bits a `flags` value keeps it in.
+ *
+ * @example
+ * list.push(0, 0, 4, 4, 0, 0, 0, 0, 0, FLAG.SOLID | colorBits(3));
+ */
+export function colorBits(index: number): number {
+  return (index & 255) << 8;
+}
+
+/**
+ * A reusable list of quads. `clear()` each frame and push; the backing array only grows
+ * (doubling) when a frame needs more room than any before it, so steady state allocates nothing.
+ *
+ * @example
+ * const list = new DrawList();
+ * list.clear();
+ * list.solid(2, 3, 10, 1, 0, 5); // 10x1 bar in palette index 5 of LUT row 0
+ * backend.submit(list);
+ */
+export class DrawList {
+  /** Instance data. Only the first `count * STRIDE` floats are meaningful. */
+  data: Float32Array;
+  /** Instances pushed since the last `clear()`. */
+  count = 0;
+
+  constructor(capacity = 256) {
+    this.data = new Float32Array(Math.max(1, capacity) * STRIDE);
+  }
+
+  /** Empties the list. Keeps the memory. */
+  clear(): void {
+    this.count = 0;
+  }
+
+  /** Instances the list holds without growing. */
+  get capacity(): number {
+    return (this.data.length / STRIDE) | 0;
+  }
+
+  /**
+   * Appends one raw instance. Quads with no area are dropped.
+   *
+   * @example
+   * list.push(10, 42, 12, 12, 0, 0, 12, 12, 0, 0);
+   */
+  push(x: number, y: number, w: number, h: number, u: number, v: number, uw: number, vh: number, slot: number, flags: number): void {
+    if (w <= 0 || h <= 0) return;
+    let o = this.count * STRIDE;
+    if (o + STRIDE > this.data.length) {
+      const next = new Float32Array(this.data.length * 2);
+      next.set(this.data);
+      this.data = next;
+    }
+    const d = this.data;
+    d[o++] = x;
+    d[o++] = y;
+    d[o++] = w;
+    d[o++] = h;
+    d[o++] = u;
+    d[o++] = v;
+    d[o++] = uw;
+    d[o++] = vh;
+    d[o++] = slot;
+    d[o] = flags;
+    this.count++;
+  }
+
+  /**
+   * A solid rectangle in palette `index` of LUT row `slot`.
+   *
+   * @example
+   * list.solid(0, 54, 96, 10, 0, 2);
+   */
+  solid(x: number, y: number, w: number, h: number, slot: number, index: number): void {
+    this.push(x, y, w, h, 0, 0, 1, 1, slot, FLAG.SOLID | colorBits(index));
+  }
+
+  /**
+   * An atlas region drawn 1:1 (`flags` may add FLIP_X / FLIP_Y).
+   *
+   * @example
+   * list.sprite(10, 42, 12, 12, region.x, region.y, slot, 0);
+   */
+  sprite(x: number, y: number, w: number, h: number, u: number, v: number, slot: number, flags: number): void {
+    this.push(x, y, w, h, u, v, w, h, slot, flags);
+  }
+
+  /**
+   * An atlas region drawn as a one-color silhouette in palette `index` (glyphs, hit flashes).
+   *
+   * @example
+   * list.mask(28, 20, 3, 5, glyph.x, glyph.y, 0, 7);
+   */
+  mask(x: number, y: number, w: number, h: number, u: number, v: number, slot: number, index: number): void {
+    this.push(x, y, w, h, u, v, w, h, slot, FLAG.MASK | colorBits(index));
+  }
+}

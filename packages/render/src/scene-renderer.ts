@@ -1,0 +1,222 @@
+/**
+ * Turns a `@griddle/core` scene into a draw list and drives a backend with it.
+ *
+ * Layout rules (all positions are rounded to whole pixels, parents first):
+ * - `rect` fills its box with the palette char in `fill`.
+ * - `sprite` draws frame `floor(frame) mod frameCount` at its position.
+ * - `nineslice` expands (cached) into corners 1:1 and stretched or tiled edges and center.
+ * - `progress` stretches its sprite over `value` of the inside of a nine-slice parent
+ *   (inset by that nine-slice's rule), or over its own box when the parent is not a nine-slice.
+ * - `text` draws bitmap glyphs. Inside a parent that has a size, the text is laid out in that
+ *   parent's box (horizontal by `align`, vertically centered, own position as an offset). Without
+ *   such a parent `at` is the anchor: its left edge, center or right edge by `align`.
+ * - `camera` and `group` draw nothing themselves. Invisible, inactive and pooled nodes (and their
+ *   subtrees) are skipped. The camera node's position scrolls the world.
+ *
+ * Nothing here allocates per frame.
+ */
+import { NF, type Scene, type SceneNode } from "@griddle/core";
+import type { RenderAssets } from "./assets";
+import type { Backend, FrameTarget, PostPass } from "./backend";
+import { DrawList } from "./draw-list";
+import { NineSliceCache, type NineSliceRule } from "./nine-slice";
+
+const SHOWN = NF.visible | NF.activeInHierarchy;
+const NO_INSETS: NineSliceRule = { top: 0, right: 0, bottom: 0, left: 0, tile: false };
+
+/**
+ * Draws scenes with one set of assets.
+ *
+ * @example
+ * const renderer = new SceneRenderer(assets);
+ * renderer.render(backend, scene, passes, scale);
+ */
+export class SceneRenderer {
+  /** The draw list of the last `draw`. fx code (particles, trails) may append to it before submit. */
+  readonly list = new DrawList();
+  /** Packed clear color of the frame. Defaults to the first artboard's `bg`. */
+  background: number;
+  #slices = new NineSliceCache();
+  #target: FrameTarget = { w: 0, h: 0, clear: 0 };
+
+  constructor(readonly assets: RenderAssets) {
+    const names = Object.keys(assets.backgrounds);
+    this.background = names.length > 0 ? assets.backgrounds[names[0]!]! : 0;
+  }
+
+  /** Forgets cached nine-slice geometry. Call after the assets' rules changed. */
+  invalidate(): void {
+    this.#slices.clear();
+  }
+
+  /** Nine-slice expansions computed so far (cache misses). */
+  get sliceExpansions(): number {
+    return this.#slices.computed;
+  }
+
+  /**
+   * Rebuilds the draw list from the scene.
+   *
+   * @example
+   * renderer.draw(scene);
+   * backend.submit(renderer.list);
+   */
+  draw(scene: Scene): void {
+    this.list.clear();
+    const cam = scene.camera;
+    // 0 - x, not -x: -0 is a double and would be boxed on every call.
+    this.#children(scene, scene.root, (0 - Math.round(cam.x)) | 0, (0 - Math.round(cam.y)) | 0);
+  }
+
+  /**
+   * One whole frame: draw, begin, submit, post, present.
+   *
+   * @example
+   * renderer.render(backend, scene, passes, computeLayout(w, h, dpr, 96, 64).scale);
+   */
+  render(backend: Backend, scene: Scene, passes: readonly PostPass[], scale: number): void {
+    this.draw(scene);
+    const t = this.#target;
+    t.w = scene.width;
+    t.h = scene.height;
+    t.clear = this.background;
+    backend.begin(t);
+    backend.submit(this.list);
+    if (passes.length > 0) backend.post(passes);
+    backend.present(scale);
+  }
+
+  #children(scene: Scene, parent: SceneNode, ox: number, oy: number): void {
+    const kids = parent.children;
+    for (let i = 0; i < kids.length; i++) this.#node(scene, kids[i]!, ox, oy);
+  }
+
+  #node(scene: Scene, n: SceneNode, ox: number, oy: number): void {
+    const slot = n.slot;
+    if ((scene.flags[slot]! & SHOWN) !== SHOWN || n.pooled) return;
+    // `| 0` keeps every coordinate an int32: doubles passed to a call that is not inlined are boxed on the heap.
+    const x = (ox + Math.round(scene.px[slot]!)) | 0;
+    const y = (oy + Math.round(scene.py[slot]!)) | 0;
+    switch (n.type) {
+      case "rect":
+        this.#rect(scene, n, x, y);
+        break;
+      case "sprite":
+        this.#sprite(scene, n, x, y);
+        break;
+      case "nineslice":
+        this.#nineSlice(scene, n, x, y);
+        break;
+      case "progress":
+        this.#progress(scene, n, x, y, ox, oy);
+        break;
+      case "text":
+        this.#text(scene, n, x, y);
+        break;
+      default:
+        break;
+    }
+    if (n.children.length > 0) this.#children(scene, n, x, y);
+  }
+
+  #rect(scene: Scene, n: SceneNode, x: number, y: number): void {
+    const fill = n.fill;
+    if (fill.length === 0) return;
+    const c = this.assets.colorOf(fill.charCodeAt(0));
+    if (c < 0) return;
+    this.list.solid(x, y, Math.round(scene.pw[n.slot]!) | 0, Math.round(scene.ph[n.slot]!) | 0, c >> 8, c & 255);
+  }
+
+  #sprite(scene: Scene, n: SceneNode, x: number, y: number): void {
+    const s = this.assets.sprite(n.sprite);
+    if (s === undefined) return;
+    const f = frameOf(scene.pframe[n.slot]!, s.frameCount);
+    this.list.sprite(x, y, s.w, s.h, s.frames[f * 2]!, s.frames[f * 2 + 1]!, s.slot, 0);
+  }
+
+  #nineSlice(scene: Scene, n: SceneNode, x: number, y: number): void {
+    const s = this.assets.sprite(n.sprite);
+    if (s === undefined) return;
+    const w = Math.round(scene.pw[n.slot]!) | 0;
+    const h = Math.round(scene.ph[n.slot]!) | 0;
+    if (w <= 0 || h <= 0) return;
+    const f = frameOf(scene.pframe[n.slot]!, s.frameCount);
+    const fx = s.frames[f * 2]!;
+    const fy = s.frames[f * 2 + 1]!;
+    const rule = this.assets.nineSlices.get(n.sprite);
+    if (rule === undefined) {
+      this.list.push(x, y, w, h, fx, fy, s.w, s.h, s.slot, 0);
+      return;
+    }
+    const e = this.#slices.get(n.slot, s.id, rule, s.w, s.h, w, h);
+    const p = e.pieces;
+    for (let i = 0; i < e.count; i++) {
+      const o = i * 9;
+      this.list.push((x + p[o]!) | 0, (y + p[o + 1]!) | 0, p[o + 2]! | 0, p[o + 3]! | 0, (fx + p[o + 4]!) | 0, (fy + p[o + 5]!) | 0, p[o + 6]! | 0, p[o + 7]! | 0, s.slot, p[o + 8]! | 0);
+    }
+  }
+
+  #progress(scene: Scene, n: SceneNode, x: number, y: number, px: number, py: number): void {
+    const s = this.assets.sprite(n.sprite);
+    if (s === undefined) return;
+    const parent = n.parent;
+    let bx = x;
+    let by = y;
+    let maxW = Math.round(scene.pw[n.slot]!) | 0;
+    let h = Math.round(scene.ph[n.slot]!) | 0;
+    if (parent !== null && parent.type === "nineslice") {
+      const r = this.assets.nineSlices.get(parent.sprite) ?? NO_INSETS;
+      bx = (px + r.left) | 0;
+      by = (py + r.top) | 0;
+      maxW = (Math.round(scene.pw[parent.slot]!) - r.left - r.right) | 0;
+      h = (Math.round(scene.ph[parent.slot]!) - r.top - r.bottom) | 0;
+    } else if (parent !== null && scene.pw[parent.slot]! > 0 && scene.ph[parent.slot]! > 0) {
+      bx = px;
+      by = py;
+      maxW = Math.round(scene.pw[parent.slot]!) | 0;
+      h = Math.round(scene.ph[parent.slot]!) | 0;
+    }
+    const w = Math.round(maxW * scene.pvalue[n.slot]!) | 0;
+    if (w <= 0 || h <= 0) return;
+    this.list.push(bx, by, w, h, s.frames[0]!, s.frames[1]!, s.w, s.h, s.slot, 0);
+  }
+
+  #text(scene: Scene, n: SceneNode, x: number, y: number): void {
+    const text = n.text;
+    if (text.length === 0) return;
+    const font = this.assets.font;
+    const tw = font.width(text);
+    const parent = n.parent;
+    const align = n.align;
+    const box = parent !== null ? Math.round(scene.pw[parent.slot]!) | 0 : 0;
+    const boxH = parent !== null ? Math.round(scene.ph[parent.slot]!) | 0 : 0;
+    let tx = x;
+    let ty = y;
+    if (box > 0 && boxH > 0) {
+      if (align === "center") tx = x + ((box - tw) >> 1);
+      else if (align === "right") tx = x + box - tw;
+      ty = y + ((boxH - font.glyphH) >> 1);
+    } else if (align === "center") tx = x - (tw >> 1);
+    else if (align === "right") tx = x - tw;
+
+    const color = n.color;
+    let c = color.length > 0 ? this.assets.colorOf(color.charCodeAt(0)) : -1;
+    if (c < 0) c = this.assets.defaultColor;
+    const slot = c >> 8;
+    const index = c & 255;
+    for (let i = 0; i < text.length; i++) {
+      const code = text.charCodeAt(i);
+      if (code === 32) continue;
+      const g = font.glyph(code);
+      this.list.mask(tx + i * font.advance, ty, font.glyphW, font.glyphH, font.x + g * font.glyphW, font.y, slot, index);
+    }
+  }
+}
+
+/** `floor(frame)` wrapped into `0..count-1`. */
+function frameOf(frame: number, count: number): number {
+  if (count <= 1) return 0;
+  const f = Math.floor(frame);
+  if (!(f === f)) return 0;
+  return (((f % count) + count) % count) | 0;
+}

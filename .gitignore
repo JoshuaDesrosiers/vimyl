@@ -9,3 +9,7 @@ coverage/
 .env.*
 
 # NOTE: never ignore .kiro/ — it is required for the Kiroween submission.
+
+# Playwright
+test-results/
+playwright-report/

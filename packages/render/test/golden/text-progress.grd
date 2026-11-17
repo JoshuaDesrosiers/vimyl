@@ -1,0 +1,75 @@
+griddle 1
+
+palette sweetie {
+  .  transparent
+  k  #1a1c2c
+  s  #333c57
+  n  #29366f
+  p  #5d275d
+  w  #f4f4f4
+  g  #38b764
+  r  #b13e53
+  y  #ffcd75
+  c  #73eff7
+}
+
+palette dusk {
+  .  transparent
+  a  #2b1b3d
+  b  #6b3f7a
+  d  #c4789a
+  e  #ffe0a3
+}
+sprite bar 8x6 palette=sweetie {
+  kkkkkkkk
+  kwwwwwwk
+  kw....wk
+  kw....wk
+  kwwwwwwk
+  kkkkkkkk
+}
+
+sprite panel 8x8 palette=sweetie {
+  .kkkkkk.
+  kwwwwwwk
+  kwnnnnwk
+  kwnnnnwk
+  kwnnnnwk
+  kwnnnnwk
+  kwwwwwwk
+  .kkkkkk.
+}
+
+sprite fill 1x2 palette=sweetie {
+  g
+  g
+}
+
+sprite fill_low 2x2 palette=sweetie {
+  yr
+  ry
+}
+
+nineslice panel { top 2 right 2 bottom 2 left 2 fill stretch }
+nineslice bar   { top 2 right 2 bottom 2 left 2 fill stretch }
+
+artboard TextProgress 96x64 bg=k {
+  text plain at 2,2 "HELLO, WORLD!" color=w
+  text lower at 2,9 "mixed Case 0123" color=c
+  text unknown at 2,16 "a~b" color=y
+  text centered at 48,23 "CENTER" align center color=g
+  text right_aligned at 94,30 "RIGHT" align right color=r
+  text default_color at 2,37 "NO COLOR"
+  nineslice dialog: panel at 40,38 size 54x22 {
+    text inside "IN BOX" align center color=y
+  }
+  nineslice bar_full: bar at 2,48 size 30x6 {
+    progress full: fill bind 1
+  }
+  nineslice bar_half: bar at 2,56 size 30x6 {
+    progress half: fill bind 0.5
+  }
+  nineslice bar_low: bar at 34,56 size 17x6 {
+    progress low: fill_low bind 0.33
+  }
+}
