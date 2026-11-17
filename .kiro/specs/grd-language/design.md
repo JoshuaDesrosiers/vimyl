@@ -35,6 +35,7 @@ viewmodel Player {
 script "./scripts/PlayerController.ts"
 
 artboard Hud 96x64 bg=k {
+  physics { gravity 0,300  scale 16 }
   camera main {
     Camera { }
     CameraShake { amplitude: 2 }
@@ -74,7 +75,8 @@ file       = header , { comment | decl } ;
 decl       = palette | sprite | nineslice | viewmodel | script | artboard | prefab | timeline | machine ;
 script     = "script" , STRING ;
 viewmodel  = "viewmodel" , IDENT , "{" , { IDENT , ":" , vtype , [ "=" , literal ] , [ "range" , NUM , ".." , NUM ] } , "}" ;
-artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , "{" , { node } , "}" ;
+artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , "{" , [ physics ] , { node } , "}" ;
+physics    = "physics" , "{" , { "gravity" SNUM "," SNUM | "scale" NUM | "rate" NUM | "layers" "[" [ IDENT , { "," , IDENT } ] "]" | "deterministic" ( "true" | "false" ) } , "}" ;
 node       = nodeHead , [ "{" , { node | component } , "}" ] ;
 nodeHead   = "camera" IDENT
            | "rect" IDENT "at" VEC "size" SIZE "fill" "=" PCHAR
@@ -95,6 +97,8 @@ Components are distinguished from nodes because node keywords are lowercase and 
 
 A `sprite` node names the sprite it draws with `: <sprite>`, like `nineslice` and `progress`. When the `: <sprite>` part is omitted, the id is the sprite name (`sprite ghost at 10,42` is shorthand for `sprite ghost: ghost at 10,42`). The AST always stores the resolved name in `props.sprite`, and the printer writes the shorthand when it equals the id. Several nodes can therefore share one sprite: `sprite ghost_a: ghost at 10,42` and `sprite ghost_b: ghost at 40,42`.
 
+The `physics` block is the artboard's physics world (spec `physics-rapier`). It is not a node and not a component: it appears at most once, only directly in an artboard, and the printer writes it first. `layers` is bracketed so a layer can have any name, even `scale` or `rate`.
+
 ## Component schema registry
 ```ts
 type FieldType = "number" | "int" | "bool" | "text" | "enum" | "color" | "node" | "prefab" | "data" | "asset" | "vec2" | "list";
@@ -107,6 +111,8 @@ Schemas for user scripts are produced by `@griddle/core`'s `extractSchema()`, wh
 
 ## AST highlights
 ```ts
+interface ArtboardNode { kind: "artboard"; name: string; width: number; height: number; bg: string | null; physics: PhysicsNode | null; nodes: SceneNode[]; ... }
+interface PhysicsNode { kind: "physics"; gravity: { x: number; y: number } | null; scale: number | null; rate: number | null; layers: string[] | null; deterministic: boolean | null; span: Span; comments: string[]; trailingComments: string[] }
 interface ComponentNode { kind: "component"; type: string; disabled: boolean; fields: { key: string; value: Value; span: Span; comments: string[] }[]; span: Span; comments: string[]; trailingComments: string[] }
 interface SceneNode { kind: "node"; nodeType: "camera" | "rect" | "sprite" | "nineslice" | "text" | "progress" | "group"; id: string; props: Record<string, Value>; bind: Expr | null; children: SceneNode[]; components: ComponentNode[]; span: Span; comments: string[]; trailingComments: string[] }
 type Value = { t: "num"; v: number } | { t: "bool"; v: boolean } | { t: "ident"; v: string } | { t: "str"; v: string } | { t: "vec"; x: number; y: number } | { t: "list"; items: Value[] };

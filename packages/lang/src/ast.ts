@@ -249,13 +249,37 @@ export interface ScriptNode {
   comments: string[];
 }
 
-/** `artboard Hud 96x64 bg=k { nodes }`. */
+/**
+ * `physics { gravity 0,300  scale 16  rate 60  layers default player  deterministic true }`:
+ * the physics world settings of an artboard (spec `physics-rapier`). Every setting is optional;
+ * a missing one means the default (gravity 0,300 px/s², 16 px per meter, 60 Hz, one `default` layer).
+ */
+export interface PhysicsNode {
+  kind: "physics";
+  /** Gravity in px/s². */
+  gravity: { x: number; y: number } | null;
+  /** Pixels per meter. */
+  scale: number | null;
+  /** Physics steps per second. */
+  rate: number | null;
+  /** Named collision layers; the position in the list is the layer's bit. */
+  layers: string[] | null;
+  /** Use the cross-platform deterministic Rapier build. */
+  deterministic: boolean | null;
+  span: Span;
+  comments: string[];
+  trailingComments: string[];
+}
+
+/** `artboard Hud 96x64 bg=k { physics { ... } nodes }`. */
 export interface ArtboardNode {
   kind: "artboard";
   name: string;
   width: number;
   height: number;
   bg: string | null;
+  /** The `physics { }` settings block, or null when the artboard uses the defaults. */
+  physics: PhysicsNode | null;
   nodes: SceneNode[];
   span: Span;
   comments: string[];

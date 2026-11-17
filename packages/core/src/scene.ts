@@ -589,16 +589,17 @@ ull and report raw stacks.
 
   /**
    * Queues a contact event for delivery right after the physics step. `target` receives the
-   * callback; `other` and `body` describe what it touched. Used by `@griddle/physics`.
+   * callback; `other` and `body` describe what it touched, `nx, ny` is the normal pointing
+   * away from `other` and `px, py` the contact point in artboard px. Used by `@griddle/physics`.
    *
    * @example
-   * scene.pushCollision(COLLISION.enter, a, b, bodyOfB, 0, -1);
+   * scene.pushCollision(COLLISION.enter, a, b, bodyOfB, 0, -1, 12, 54);
    */
-  pushCollision(kind: number, target: SceneNode, other: SceneNode, body: PhysicsBody, nx: number, ny: number): void {
+  pushCollision(kind: number, target: SceneNode, other: SceneNode, body: PhysicsBody, nx: number, ny: number, px = 0, py = 0): void {
     const i = this.collisionCount++;
     let ev = this.collisionPool[i];
     if (ev === undefined) {
-      ev = { node: other, body, normal: { x: 0, y: 0 } };
+      ev = { node: other, body, normal: { x: 0, y: 0 }, point: { x: 0, y: 0 } };
       this.collisionPool.push(ev);
       this.collisionKinds.push(0);
       this.collisionTargets.push(target);
@@ -607,6 +608,8 @@ ull and report raw stacks.
     ev.body = body;
     ev.normal.x = nx;
     ev.normal.y = ny;
+    ev.point.x = px;
+    ev.point.y = py;
     this.collisionKinds[i] = kind;
     this.collisionTargets[i] = target;
   }

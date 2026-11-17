@@ -311,3 +311,23 @@ describe("printer: robustness", () => {
     expect(print(file).startsWith("griddle 1\n")).toBe(true);
   });
 });
+
+describe("printer: artboard physics settings", () => {
+  it("prints the block first, one line, in a fixed order", () => {
+    const src = "griddle 1\nartboard A 8x8 {\n group g\n physics { layers [default,  player] deterministic true rate 60 scale 16 gravity 0,300 }\n}";
+    expect(canon(src)).toBe(
+      "griddle 1\n\nartboard A 8x8 {\n  physics { gravity 0,300  scale 16  rate 60  layers [default, player]  deterministic true }\n  group g\n}\n",
+    );
+  });
+
+  it("prints an empty block and keeps comments", () => {
+    expect(canon("griddle 1\nartboard A 8x8 {\n physics { }\n}")).toBe("griddle 1\n\nartboard A 8x8 {\n  physics { }\n}\n");
+    const withComments = "griddle 1\n\nartboard A 8x8 {\n  // gravity of the moon\n  physics {\n    gravity 0,50\n    // more later\n  }\n}\n";
+    expect(canon(withComments)).toBe(withComments);
+  });
+
+  it("is idempotent", () => {
+    const once = canon("griddle 1\nartboard A 8x8 { physics { scale 8 gravity -1,2.5 layers [a] } }");
+    expect(canon(once)).toBe(once);
+  });
+});

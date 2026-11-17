@@ -89,8 +89,10 @@ export interface Collision {
   node: SceneNode;
   /** That node's body. */
   body: PhysicsBody;
-  /** Contact normal pointing away from the other node. */
+  /** Contact normal pointing away from the other node. Zero on an exit event, where nothing touches any more, and for triggers. */
   normal: Vec2;
+  /** Where the two touched, in artboard px. For triggers, which touch nowhere: the other node's position. */
+  point: Vec2;
 }
 
 /** Options of `Prefab.spawn`. Any other key overrides a component field (see `Prefab.spawn`). */

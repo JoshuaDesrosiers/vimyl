@@ -4,6 +4,7 @@
     { "path": "packages/lang" },
     { "path": "packages/core" },
     { "path": "packages/render" },
+    { "path": "packages/physics" },
     { "path": "packages/runtime" },
     { "path": "packages/react" },
     { "path": "bench" },

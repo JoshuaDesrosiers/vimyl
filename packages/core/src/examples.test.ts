@@ -4,7 +4,8 @@
  *
  * `@griddle/engine` resolves to this package (see the root vitest config). The built-in
  * components the scripts import from `@griddle/physics` and `@griddle/fx` are the stand-ins
- * of `example-fakes.ts` until those specs land.
+ * of `example-fakes.ts`: this package may not depend on them (dependencies flow downward). The real
+ * physics classes run the same scripts and `examples/hud.grd` in `packages/physics/src/hud.test.ts`.
  */
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -46,11 +47,19 @@ describe("example scripts: extractSchema", () => {
     }
   });
 
-  it("matches BUILTIN_SCHEMAS for the stand-in components", () => {
+  it("declares, for the stand-in components, fields that agree with BUILTIN_SCHEMAS", () => {
+    // The stand-ins carry only what the example scripts touch. Each field they do declare must have
+    // the key, type and default of the built-in schema (the real classes are checked in full by
+    // `@griddle/physics` and `@griddle/fx`).
     const { classes } = extractModule(fakes as unknown as Mod, { source: "builtin" });
     for (const c of classes) {
       const expected: ComponentSchema = BUILTIN_SCHEMAS.find((s) => s.type === c.name)!;
-      expect(c.schema).toEqual(expected);
+      expect(c.schema.category).toBe(expected.category);
+      for (const f of c.schema.fields) {
+        const real = expected.fields.find((e) => e.key === f.key);
+        expect(real, `${c.name}.${f.key} is not in BUILTIN_SCHEMAS`).toBeDefined();
+        expect({ type: f.type, default: f.default }).toEqual({ type: real!.type, default: real!.default });
+      }
     }
   });
 });

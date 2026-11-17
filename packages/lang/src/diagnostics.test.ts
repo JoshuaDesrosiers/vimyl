@@ -126,6 +126,14 @@ const CASES: Case[] = [
   { code: "grd/viewmodel-range", src: `${H}viewmodel W {\n  «a: number = 5 range 10..0\n}` },
   { code: "grd/viewmodel-duplicate-prop", src: `${H}viewmodel W {\n  a: number\n  «a: text\n}` },
   { code: "grd/viewmodel-trigger-default", src: `${H}viewmodel W {\n  «t: trigger = 1\n}` },
+  // physics settings
+  { code: "grd/physics-value", src: `${PRE}artboard A 8x8 {\n  «physics { scale 0 }\n}` },
+  { code: "grd/physics-value", src: `${PRE}artboard A 8x8 {\n  «physics { rate 500 }\n}` },
+  { code: "grd/layer-duplicate", src: `${PRE}artboard A 8x8 {\n  «physics { layers [a, a] }\n}` },
+  {
+    code: "grd/layer-count",
+    src: `${PRE}artboard A 8x8 {\n  «physics { layers [${Array.from({ length: 16 }, (_, i) => `l${i}`).join(", ")}] }\n}`,
+  },
   // scripts and components
   { code: "grd/duplicate-script", src: `${H}script "./a.ts"\nscript «"./a.ts"`, severity: "warning" },
   { code: "grd/unknown-component", src: `${PRE}prefab Q: s {\n  «Nope { }\n}`, severity: "warning" },

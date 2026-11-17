@@ -43,3 +43,5 @@
 - [x] 7. Benchmark `bench/grd-parse.bench.ts` (1 MB ≤ 50 ms) wired into CI
   - _Requirements: R13.4_
 - [x] 8. `examples/hud.grd` parses and validates with zero errors (using built-in + extracted script schemas)
+- [x] 9. Artboard `physics { }` settings block (added by `physics-rapier`): AST `PhysicsNode`, parser, printer, validator (`grd/physics-value`, `grd/layer-duplicate`, `grd/layer-count`), arbitrary + tests
+  - _Requirements: R7.5_

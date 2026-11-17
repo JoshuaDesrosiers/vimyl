@@ -10,10 +10,12 @@
     "dev:editor": "pnpm --filter @griddle/editor dev",
     "dev:demo": "pnpm --filter @griddle/demo dev",
     "build": "pnpm -r build",
-    "test": "vitest run",
+    "test": "pnpm test:unit && pnpm test:perf",
+    "test:unit": "vitest run --project unit",
+    "test:perf": "vitest run --project perf",
     "test:watch": "vitest",
     "typecheck": "tsc -b",
-    "bench": "vitest bench --run",
+    "bench": "vitest bench --run --project perf",
     "e2e": "playwright test"
   },
   "devDependencies": {

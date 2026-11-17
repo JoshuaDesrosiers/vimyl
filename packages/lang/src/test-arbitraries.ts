@@ -10,6 +10,7 @@ import fc from "fast-check";
 import {
   ZERO_SPAN,
   type ArtboardNode,
+  type PhysicsNode,
   type BinaryOp,
   type ComponentNode,
   type DeclNode,
@@ -296,12 +297,26 @@ const script: fc.Arbitrary<ScriptNode> = fc
   .record({ path: text, comments })
   .map((r) => ({ kind: "script", ...r, span: ZERO_SPAN }));
 
+/** Artboard physics settings. Layer names go through `[...]`, so any identifier is safe, even `scale` or `rate`. */
+const physics: fc.Arbitrary<PhysicsNode> = fc
+  .record({
+    gravity: fc.option(fc.record({ x: fc.integer({ min: -999, max: 999 }), y: fc.integer({ min: -999, max: 999 }) }), { nil: null }),
+    scale: fc.option(fc.integer({ min: 1, max: 64 }), { nil: null }),
+    rate: fc.option(fc.integer({ min: 1, max: 240 }), { nil: null }),
+    layers: fc.option(fc.array(name, { maxLength: 4 }), { nil: null }),
+    deterministic: fc.option(fc.boolean(), { nil: null }),
+    comments,
+    trailingComments: comments,
+  })
+  .map((r) => ({ kind: "physics", ...r, span: ZERO_SPAN }));
+
 const artboard: fc.Arbitrary<ArtboardNode> = fc
   .record({
     name: typeName,
     width: uint,
     height: uint,
     bg: fc.option(pchar, { nil: null }),
+    physics: fc.option(physics, { nil: null }),
     nodes: fc.array(sceneNode(2), { maxLength: 3 }),
     comments,
     trailingComments: comments,

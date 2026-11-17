@@ -25,6 +25,7 @@ import {
   type PaletteEntryNode,
   type PaletteNode,
   type PathExprNode,
+  type PhysicsNode,
   type PrefabNode,
   type SceneNode,
   type ScriptNode,
@@ -72,6 +73,7 @@ const ABORT_KEYWORDS: ReadonlySet<string> = new Set([
   "machine",
 ]);
 const VM_TYPES: ReadonlySet<string> = new Set(["number", "text", "bool", "trigger"]);
+const PHYSICS_KEYS: ReadonlySet<string> = new Set(["gravity", "scale", "rate", "layers", "deterministic"]);
 
 const BINARY_BY_KIND: Readonly<Record<number, BinaryOp>> = {
   [TK.EqEq]: "==",
@@ -703,7 +705,7 @@ class Parser {
       this.recoverTop();
       return null;
     }
-    const body = this.parseBody(span, `artboard \`${name}\``);
+    const body = this.parseBody(span, `artboard \`${name}\``, true);
     if (body.components.length > 0) {
       for (const c of body.components) {
         this.error(
@@ -714,7 +716,7 @@ class Parser {
         );
       }
     }
-    return { kind: "artboard", name, width, height, bg, nodes: body.nodes, span, comments, trailingComments: body.trailing };
+    return { kind: "artboard", name, width, height, bg, physics: body.physics, nodes: body.nodes, span, comments, trailingComments: body.trailing };
   }
 
   parsePrefab(): PrefabNode | null {
@@ -740,25 +742,37 @@ class Parser {
     return { kind: "prefab", name, sprite, components: body.components, children: body.nodes, span, comments, trailingComments: body.trailing };
   }
 
-  /** Parses the items of a node/prefab/artboard body after `{`, including the closing `}`. */
-  parseBody(owner: Span, what: string): { nodes: SceneNode[]; components: ComponentNode[]; trailing: string[] } {
+  /**
+   * Parses the items of a node/prefab/artboard body after `{`, including the closing `}`.
+   * An artboard body (`artboard = true`) may also hold one `physics { }` block.
+   */
+  parseBody(
+    owner: Span,
+    what: string,
+    artboard = false,
+  ): { nodes: SceneNode[]; components: ComponentNode[]; trailing: string[]; physics: PhysicsNode | null } {
     const nodes: SceneNode[] = [];
     const components: ComponentNode[] = [];
+    let physics: PhysicsNode | null = null;
     for (;;) {
       const k = this.kind();
       if (k === TK.RBrace) {
         const trailing = this.takeComments(this.pos);
         this.pos++;
-        return { nodes, components, trailing };
+        return { nodes, components, trailing, physics };
       }
       if (k === TK.EOF || this.atAbortKeyword()) {
         const trailing = this.closeBlock(owner, what);
-        return { nodes, components, trailing };
+        return { nodes, components, trailing, physics };
       }
       const before = this.pos;
       if (k === TK.Ident) {
         const word = this.text(this.pos);
-        if (NODE_KEYWORDS.has(word)) {
+        if (artboard && word === "physics" && this.kindAt(this.pos + 1) === TK.LBrace) {
+          const block = this.parsePhysics();
+          if (physics === null) physics = block;
+          else this.error("parse/unexpected-token", "an artboard can have only one `physics` block", block.span, "merge the settings into the first block");
+        } else if (NODE_KEYWORDS.has(word)) {
           nodes.push(this.parseNode(word as NodeType));
         } else {
           const c0 = word.charCodeAt(0);
@@ -779,6 +793,94 @@ class Parser {
       }
       if (this.pos === before) this.pos++;
     }
+  }
+
+  /** Parses `physics { gravity X,Y  scale N  rate N  layers [a, b]  deterministic true }`. `this.pos` is at `physics`. */
+  parsePhysics(): PhysicsNode {
+    const kw = this.pos++;
+    const comments = this.takeComments(kw);
+    const span = this.spanAt(kw);
+    const node: PhysicsNode = { kind: "physics", gravity: null, scale: null, rate: null, layers: null, deterministic: null, span, comments, trailingComments: [] };
+    this.pos++; // the `{`, checked by the caller
+    const seen = new Set<string>();
+    for (;;) {
+      const k = this.kind();
+      if (k === TK.RBrace || k === TK.EOF) break;
+      if (k !== TK.Ident) {
+        this.errorHere("parse/unexpected-token", `unexpected ${this.describe(this.pos)} in physics settings`);
+        this.pos++;
+        continue;
+      }
+      if (this.atAbortKeyword()) break;
+      const key = this.text(this.pos);
+      const keySpan = this.spanAt(this.pos);
+      this.pos++;
+      if (!PHYSICS_KEYS.has(key)) {
+        this.error("parse/unexpected-token", `unknown physics setting \`${key}\``, keySpan, "use gravity, scale, rate, layers and deterministic");
+        this.skipToSetting();
+        continue;
+      }
+      if (seen.has(key)) this.error("parse/unexpected-token", `physics setting \`${key}\` is written twice`, keySpan, "keep one of them");
+      seen.add(key);
+      let good = false;
+      switch (key) {
+        case "gravity": {
+          const x = this.parseSignedNumber();
+          if (x === null || this.expect(TK.Comma) < 0) break;
+          const y = this.parseSignedNumber();
+          if (y !== null) {
+            node.gravity = { x, y };
+            good = true;
+          }
+          break;
+        }
+        case "scale":
+        case "rate": {
+          const n = this.parseSignedNumber();
+          if (n !== null) {
+            node[key] = n;
+            good = true;
+          }
+          break;
+        }
+        case "layers":
+          node.layers = this.parseLayerList();
+          good = node.layers !== null;
+          break;
+        default:
+          if (this.isWord("true") || this.isWord("false")) {
+            node.deterministic = this.text(this.pos++) === "true";
+            good = true;
+          } else this.expected("`true` or `false`");
+      }
+      // After a bad value, skip to the next setting so the mistake is reported once.
+      if (!good) this.skipToSetting();
+    }
+    node.trailingComments = this.closeBlock(span, "`physics`");
+    return node;
+  }
+
+  /** Skips tokens up to the next physics setting name, the closing `}` or the end of the file. */
+  skipToSetting(): void {
+    for (;;) {
+      const k = this.kind();
+      if (k === TK.RBrace || k === TK.EOF || this.atAbortKeyword()) return;
+      if (k === TK.Ident && PHYSICS_KEYS.has(this.text(this.pos))) return;
+      this.pos++;
+    }
+  }
+
+  /** Parses `[default, player, enemy]`. Returns null after reporting. */
+  parseLayerList(): string[] | null {
+    if (this.expect(TK.LBracket) < 0) return null;
+    const names: string[] = [];
+    while (this.kind() === TK.Ident) {
+      names.push(this.text(this.pos++));
+      if (this.kind() !== TK.Comma) break;
+      this.pos++;
+    }
+    if (this.expect(TK.RBracket) < 0) return null;
+    return names;
   }
 
   parseNode(nodeType: NodeType): SceneNode {

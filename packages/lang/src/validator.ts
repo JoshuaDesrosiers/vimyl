@@ -7,6 +7,7 @@
  */
 import type {
   ArtboardNode,
+  PhysicsNode,
   ComponentNode,
   Expr,
   FileNode,
@@ -473,11 +474,37 @@ class Validator {
       this.error("grd/bad-size-value", `artboard \`${a.name}\` has an invalid size ${a.width}x${a.height}`, a.span, "sizes are whole pixels of at least 1x1");
     }
     if (a.bg !== null) this.checkPaletteChar(a.bg, a.span, `artboard \`${a.name}\` bg`);
+    if (a.physics !== null) this.checkPhysics(a.physics);
     const ids = new Map<string, Span>();
     this.collectIds(a.nodes, ids);
     this.checkNodes(a.nodes, ids);
   }
   seenArtboards: Map<string, Span> | null = null;
+
+  /** Checks the `physics { }` settings of an artboard: value ranges and the layer list (at most 16 bits). */
+  checkPhysics(p: PhysicsNode): void {
+    if (p.scale !== null && !(p.scale > 0 && Number.isFinite(p.scale))) {
+      this.error("grd/physics-value", `physics scale ${p.scale} must be greater than 0`, p.span, "scale is pixels per meter, for example `scale 16`");
+    }
+    if (p.rate !== null && !(Number.isInteger(p.rate) && p.rate >= 1 && p.rate <= 240)) {
+      this.error("grd/physics-value", `physics rate ${p.rate} must be a whole number from 1 to 240`, p.span, "rate is steps per second, for example `rate 60`");
+    }
+    if (p.gravity !== null && !(Number.isFinite(p.gravity.x) && Number.isFinite(p.gravity.y))) {
+      this.error("grd/physics-value", "physics gravity must be finite numbers", p.span);
+    }
+    if (p.layers === null) return;
+    const seen = new Set<string>();
+    for (const name of p.layers) {
+      if (seen.has(name)) this.error("grd/layer-duplicate", `layer \`${name}\` is listed twice`, p.span, "layer names are unique");
+      seen.add(name);
+      this.naming("layer", name, p.span, SNAKE, "snake_case");
+    }
+    // The layer `default` always exists; it is added in front when the list omits it.
+    const total = seen.size + (seen.has("default") ? 0 : 1);
+    if (total > 16) {
+      this.error("grd/layer-count", `${total} layers are declared, the most is 16 (one bit each, \`default\` included)`, p.span, "remove layers you do not use");
+    }
+  }
 
   /** Collects all node ids of a tree and reports repeats (R7.4). */
   collectIds(nodes: readonly SceneNode[], ids: Map<string, Span>): void {

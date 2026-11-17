@@ -3,54 +3,22 @@
  *
  * The check watches V8's heap: after a warm-up, thousands of frames must not grow the used
  * heap beyond the noise of the measuring call itself, and no garbage collection may run
- * during the window (a collector run means something allocated). `process.memoryUsage()`
- * is avoided because it allocates more than `v8.getHeapStatistics()`.
+ * during the window. `alloc-harness.ts` measures several windows and keeps the best, so a busy
+ * machine cannot fail the test while a real per-frame allocation (present in every window) still does.
+ * This file runs in the dedicated `perf` vitest project (see `vitest.workspace.ts`).
  */
-import { PerformanceObserver } from "node:perf_hooks";
-import { getHeapStatistics } from "node:v8";
 import { describe, expect, it } from "vitest";
+import { ALLOC_BUDGET_BYTES as BUDGET_BYTES, measureAllocation, type AllocMeasure } from "./alloc-harness";
 import { Component, ComponentRegistry, COLLISION, field, type PhysicsBody, type Prefab, type SpawnOptions } from "./index";
 import { buildDispatchScene, loadSource, run } from "./test-support";
 
-/** 	akeRecords exists on Node's PerformanceObserver but is missing from the typings. */
-function takeRecords(observer: PerformanceObserver): number {
-  return (observer as unknown as { takeRecords(): unknown[] }).takeRecords().length;
-}
-
-interface Measure {
-  bytes: number;
-  gcs: number;
-}
-
-/** Runs `fn` once as warm-up and `frames` times measured. Returns heap growth and GC count. */
-async function measure(fn: () => void, warmup: number, frames: number): Promise<Measure> {
-  let gcs = 0;
-  const observer = new PerformanceObserver((list) => {
-    gcs += list.getEntries().length;
-  });
-  observer.observe({ entryTypes: ["gc"] });
-  for (let i = 0; i < warmup; i++) fn();
-  await new Promise((r) => setTimeout(r, 20));
-  gcs = 0;
-  takeRecords(observer);
-  // Calibrate: what does taking two readings back to back cost?
-  const c0 = getHeapStatistics().used_heap_size;
-  const c1 = getHeapStatistics().used_heap_size;
-  const noise = c1 - c0;
-  const before = getHeapStatistics().used_heap_size;
-  for (let i = 0; i < frames; i++) fn();
-  const after = getHeapStatistics().used_heap_size;
-  await new Promise((r) => setTimeout(r, 20));
-  gcs += takeRecords(observer);
-  observer.disconnect();
-  return { bytes: after - before - Math.max(0, noise), gcs };
-}
-
-/** More than this many bytes over thousands of frames is a per-frame allocation. */
-const BUDGET_BYTES = 8 * 1024;
 const FRAMES = 5000;
 /** Frames before measuring, so the optimizing compiler has finished (its work shows up as heap growth). */
 const WARMUP = 20000;
+
+function measure(fn: () => void, warmup: number, frames: number): Promise<AllocMeasure> {
+  return measureAllocation(fn, { warmup, frames });
+}
 
 describe("steady-state frames allocate nothing (R7.3)", () => {
   it("500 nodes x 4 components, update + fixedUpdate + lateUpdate", async () => {
@@ -104,25 +72,19 @@ machine Hud_Logic {
     const data = scene.viewModels.get("Player")!.data;
     const fire = data.isHurt as () => void;
     let i = 0;
-    let events = 0;
-    const m = await measure(
+    const m = await measureAllocation(
       () => {
-        if (i % 90 === 0) {
-          fire();
-          events++;
-        }
-        if (i % 90 === 45) {
-          data.hp = (i / 90) % 2 === 0.5 ? 10 : 80; // crosses the low threshold both ways
-          events++;
-        }
+        if (i % 90 === 0) fire();
+        if (i % 90 === 45) data.hp = (i / 90) % 2 === 0.5 ? 10 : 80; // crosses the low threshold both ways
         i++;
         scene.advance(1 / 60);
       },
-      WARMUP,
-      FRAMES,
+      { warmup: WARMUP, frames: FRAMES, budgetBytes: BUDGET_BYTES * 8 },
     );
     expect(m.gcs).toBe(0);
-    expect(m.bytes / Math.max(1, events)).toBeLessThan(512);
+    // One fire and one data write per 90 frames: 2 events per 90 frames of the window.
+    const events = Math.max(1, Math.floor(FRAMES / 90) * 2);
+    expect(m.bytes / events).toBeLessThan(512);
     expect(m.bytes).toBeLessThan(BUDGET_BYTES * 8);
   });
   class Gem extends Component {

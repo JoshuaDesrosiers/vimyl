@@ -716,3 +716,61 @@ machine M {
     expect(a.trailingComments.length + r.file.trailingComments.length).toBe(1);
   });
 });
+
+describe("parser: artboard physics settings (physics-rapier)", () => {
+  const physics = (body: string) => artboard(`  physics { ${body} }\n  group g`).physics!;
+
+  it("parses every setting", () => {
+    expect(stripSpans(physics("gravity 0,300  scale 16  rate 60  layers [default, player, enemy]  deterministic true"))).toEqual({
+      kind: "physics",
+      gravity: { x: 0, y: 300 },
+      scale: 16,
+      rate: 60,
+      layers: ["default", "player", "enemy"],
+      deterministic: true,
+      comments: [],
+      trailingComments: [],
+    });
+  });
+
+  it("leaves missing settings null and accepts an empty block", () => {
+    expect(physics("")).toMatchObject({ gravity: null, scale: null, rate: null, layers: null, deterministic: null });
+    expect(physics("scale 8")).toMatchObject({ scale: 8, gravity: null });
+  });
+
+  it("accepts negative gravity, an empty layer list and settings on separate lines", () => {
+    const a = artboard("  physics {\n    gravity -5,-10\n    layers []\n    deterministic false\n  }");
+    expect(a.physics).toMatchObject({ gravity: { x: -5, y: -10 }, layers: [], deterministic: false });
+  });
+
+  it("lets layers use setting names, because the list is bracketed", () => {
+    expect(physics("layers [scale, rate, gravity]").layers).toEqual(["scale", "rate", "gravity"]);
+  });
+
+  it("is null when the artboard has no block, and nodes still parse after it", () => {
+    expect(artboard("  group g").physics).toBeNull();
+    const a = artboard("  physics { rate 30 }\n  group g\n  group h");
+    expect(a.nodes.map((n) => n.id)).toEqual(["g", "h"]);
+  });
+
+  it("keeps comments before the block and before its closing brace", () => {
+    const a = artboard("  // the world\n  physics {\n    scale 8\n    // end\n  }");
+    expect(a.physics!.comments).toEqual([" the world"]);
+    expect(a.physics!.trailingComments).toEqual([" end"]);
+  });
+
+  it("reports unknown and repeated settings, a second block and a bad value", () => {
+    const codes = (body: string) => parse(`${H}artboard A 8x8 {\n${body}\n}`).diagnostics.map((d) => d.code);
+    expect(codes("  physics { wind 3 }")).toEqual(["parse/unexpected-token"]);
+    expect(codes("  physics { scale 8  scale 9 }")).toEqual(["parse/unexpected-token"]);
+    expect(codes("  physics { }\n  physics { }")).toEqual(["parse/unexpected-token"]);
+    expect(codes("  physics { deterministic maybe }")).toEqual(["parse/expected-token"]);
+    expect(codes("  physics { gravity 1 }")).toEqual(["parse/expected-token"]);
+    expect(codes("  physics { layers [a b] }")).toEqual(["parse/expected-token"]);
+  });
+
+  it("does not take a physics block anywhere but an artboard", () => {
+    const r = parse(`${H}artboard A 8x8 {\n  group g {\n    physics { }\n  }\n}`);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(["parse/unknown-node-type"]);
+  });
+});

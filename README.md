@@ -47,7 +47,7 @@ Fast, works everywhere, accessible. See [.kiro/steering/quality-bar.md](.kiro/st
 | `packages/lang` | `.grd` parser, validator, printer |
 | `packages/core` | scene graph, components, timelines, machines, bindings |
 | `packages/render` | WebGL2 + Canvas2D backends |
-| `packages/physics` | Rapier adapter |
+| `packages/physics` | Rapier adapter: `RigidBody`, colliders, joints, `KinematicMover` |
 | `packages/fx` | effects, cameras, post-processing |
 | `packages/a11y` | accessible DOM mirror, motion and flash guards |
 | `packages/runtime` | player API, `<griddle-player>` |
@@ -61,8 +61,10 @@ Roadmap and spec order: [.kiro/steering/roadmap.md](.kiro/steering/roadmap.md).
 
 ```bash
 pnpm install
-pnpm test
+pnpm test        # unit tests, then the timing- and allocation-sensitive ones, one file at a time
 pnpm typecheck
+pnpm bench
+pnpm e2e         # browser tests (Playwright)
 pnpm dev:editor
 ```
 

@@ -1,8 +1,9 @@
 /**
  * TEST-ONLY stand-ins for the built-in components that `examples/scripts/*.ts` import from
- * `@griddle/physics` and `@griddle/fx`. They declare the same `@field`s as the schemas in
- * `@griddle/lang`'s `BUILTIN_SCHEMAS` (a test checks that) and expose the methods the
- * scripts call. The real implementations come with the `physics-rapier` and `fx-post-camera` specs.
+ * `@griddle/physics` and `@griddle/fx`, so this package's tests run the scripts without depending
+ * on those packages. They declare a subset of the `@field`s of `@griddle/lang`'s `BUILTIN_SCHEMAS`
+ * (a test checks that they agree) and expose the methods the scripts call. `@griddle/physics`
+ * runs the same scripts against the real `RigidBody` and Rapier; `@griddle/fx` will do the same.
  */
 import { Component } from "./component";
 import { field } from "./field";

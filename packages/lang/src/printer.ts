@@ -12,6 +12,7 @@
  */
 import type {
   ArtboardNode,
+  PhysicsNode,
   ComponentFieldNode,
   ComponentNode,
   Expr,
@@ -306,9 +307,28 @@ class Printer {
     let head = `artboard ${a.name} ${formatNumber(a.width)}x${formatNumber(a.height)}`;
     if (a.bg !== null) head += ` bg=${a.bg}`;
     this.lines.push(`${head} {`);
+    if (a.physics !== null) this.physics(a.physics);
     for (const n of a.nodes) this.node(n, "  ");
     this.comments(a.trailingComments, "  ");
     this.lines.push("}");
+  }
+
+  physics(p: PhysicsNode): void {
+    this.comments(p.comments, "  ");
+    const parts: string[] = [];
+    if (p.gravity !== null) parts.push(`gravity ${formatNumber(p.gravity.x)},${formatNumber(p.gravity.y)}`);
+    if (p.scale !== null) parts.push(`scale ${formatNumber(p.scale)}`);
+    if (p.rate !== null) parts.push(`rate ${formatNumber(p.rate)}`);
+    if (p.layers !== null) parts.push(`layers [${p.layers.join(", ")}]`);
+    if (p.deterministic !== null) parts.push(`deterministic ${p.deterministic}`);
+    if (p.trailingComments.length === 0) {
+      this.lines.push(parts.length === 0 ? "  physics { }" : `  physics { ${parts.join("  ")} }`);
+      return;
+    }
+    this.lines.push("  physics {");
+    for (const part of parts) this.lines.push(`    ${part}`);
+    this.comments(p.trailingComments, "    ");
+    this.lines.push("  }");
   }
 
   prefab(p: PrefabNode): void {

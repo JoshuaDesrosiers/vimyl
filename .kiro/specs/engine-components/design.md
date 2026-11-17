@@ -77,7 +77,7 @@ Each user hook call is wrapped. On a throw, the instance is disabled, a diagnost
 - Hot paths avoid `arr.length = 0` and `splice`: V8 drops the backing store and the next `push` allocates. `Queue` and `removeItem` in `arrays.ts` keep capacity.
 
 ### Collisions
-- `Collision` is `{ node, body, normal }` and describes the **other** participant. `PhysicsBody` (`velocity`, `grounded`, `applyImpulse`) is the interface `@griddle/physics` implements. The physics adapter calls `scene.pushCollision(kind, target, other, body, nx, ny)` during its step; events are delivered after each step and before `update`.
+- `Collision` is `{ node, body, normal, point }` and describes the **other** participant. `point` (artboard px) was added by `physics-rapier` (R4.1). `PhysicsBody` (`velocity`, `grounded`, `applyImpulse`) is the interface `@griddle/physics` implements. The physics adapter calls `scene.pushCollision(kind, target, other, body, nx, ny, px, py)` during its step (`px, py` default to 0); events are delivered after each step and before `update`.
 
 ### Data
 - View model property writes clamp to the declared `range`, convert the type (`Number`, `String`, `Boolean`) and ignore `NaN`. Each property has a version counter; a binding stores the versions it read and recomputes only when one moved. A `trigger` is a function on the data object, consumed by the first machine step after it fired.

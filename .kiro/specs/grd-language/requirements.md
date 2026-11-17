@@ -51,6 +51,10 @@
    - `group <id>`
 3. Any node MAY have a `{ ... }` body containing child nodes and/or component blocks.
 4. Node ids SHALL be unique per artboard.
+5. An artboard MAY start with one `physics { gravity X,Y  scale N  rate N  layers [a, b]  deterministic true|false }` block holding its physics world settings (added by the `physics-rapier` spec). Every setting is optional and the block prints in that order.
+   - `gravity` is in px/s², `scale` is pixels per meter (> 0), `rate` is steps per second (a whole number from 1 to 240).
+   - `layers` names the collision layers in bit order, at most 16 including `default`, which exists even when it is not listed. Names are `snake_case` and unique.
+   - The validator SHALL emit an error for an out-of-range value, a repeated layer or more than 16 layers.
 
 ### R8: Components
 **User story:** As a developer, I want components with serialized fields on nodes, so that behavior is data-driven and editable in the inspector.

@@ -107,6 +107,10 @@ export const DIAGNOSTIC_CODES = [
   "grd/viewmodel-range",
   "grd/viewmodel-duplicate-prop",
   "grd/viewmodel-trigger-default",
+  // physics settings
+  "grd/physics-value",
+  "grd/layer-duplicate",
+  "grd/layer-count",
   // scripts and components
   "grd/duplicate-script",
   "grd/unknown-component",

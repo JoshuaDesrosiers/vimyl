@@ -56,6 +56,7 @@ export function fileWithComponent(block: ComponentNode): FileNode {
         width: 8,
         height: 8,
         bg: null,
+        physics: null,
         span: ZERO_SPAN,
         comments: [],
         trailingComments: [],
