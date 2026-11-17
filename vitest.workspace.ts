@@ -12,8 +12,8 @@ import { defineWorkspace } from "vitest/config";
  * A new package needs no change here: tests are found by pattern. Name a test `alloc.test.ts`,
  * `<something>-budget.test.ts` or `<something>.perf.test.ts` to put it in `perf`.
  */
-const PERF_TESTS = ["packages/*/src/**/alloc.test.ts", "packages/*/src/**/*-budget.test.ts", "packages/*/src/**/*.perf.test.ts"];
-const ALL_TESTS = ["packages/*/src/**/*.test.ts", "packages/*/src/**/*.test.tsx"];
+const PERF_TESTS = ["{packages,apps}/*/src/**/alloc.test.ts", "{packages,apps}/*/src/**/*-budget.test.ts", "{packages,apps}/*/src/**/*.perf.test.ts"];
+const ALL_TESTS = ["{packages,apps}/*/src/**/*.test.ts", "{packages,apps}/*/src/**/*.test.tsx"];
 
 export default defineWorkspace([
   {

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * `mount()` and the {@link Player}.
  *
  * ```
@@ -267,6 +267,21 @@ export class Player<VM extends ViewModelTypes = ViewModelTypes> {
   pause(): void {
     if (this.#destroyed) return;
     this.#loop.stop();
+  }
+
+  /**
+   * Draws the scene as it is now without advancing time: applies the pending field edits (`scene.setField`), evaluates
+   * bindings and machines once, and renders. An editor calls it after it changed a node or a field of a paused scene.
+   *
+   * @example
+   * player.scene.find("ghost")!.x = 12;
+   * player.redraw();
+   */
+  redraw(): void {
+    if (this.#destroyed) return;
+    this.#scene.refresh();
+    this.#a11y?.update();
+    this.#draw();
   }
 
   /**

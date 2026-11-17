@@ -9,7 +9,11 @@
  * Every case is the whole `scene.advance`: scripts' fixed step, the push of script changes, the
  * Rapier step, the contact events and the write-back into the transform arrays.
  *
- * Run with `pnpm bench`.
+ * The "all awake" cases use the `perpetual` load, in which `BodyKicker` (see `test-scenes.ts`) relaunches every body once a second. Without it the bodies lose their energy
+ * and fall asleep after a few thousand frames, and the mean then depends on how many frames the run fits in its time budget (0.07 ms on a fast machine, 0.7 to 1.6 ms on a
+ * slow one, for identical code). `physics-budget.test.ts` fails if the load ever settles again.
+ *
+ * Run with `pnpm bench` (all files) or `pnpm bench bench/physics.bench.ts` (one file).
  */
 import { bench, describe } from "vitest";
 import { KinematicMover } from "../packages/physics/src/kinematic-mover";

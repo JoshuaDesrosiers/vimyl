@@ -1,0 +1,190 @@
+/**
+ * What the inspector shows for a scene node besides its components: the transform and the properties of each node form,
+ * the binding expression, and the artboard and palette helpers. Pure functions over the AST.
+ */
+import { hasErrors, parse, printExpr, type Expr, type FileNode, type NodeType, type PaletteNode, type SceneNode, type Value } from "@griddle/lang";
+import type { Op } from "../model/ops";
+import type { NodeAddr } from "../model/tree";
+
+/** How a node property is edited. */
+export type PropKind = "vec" | "char" | "str" | "sprite" | "align";
+
+/** One property row of a node form. */
+export interface PropSpec {
+  key: string;
+  kind: PropKind;
+  label: string;
+  /** A vec shown as `x` / `y` (position) or `w` / `h` (size). */
+  axes?: readonly [string, string];
+}
+
+const AT: PropSpec = { key: "at", kind: "vec", label: "position", axes: ["x", "y"] };
+const SIZE: PropSpec = { key: "size", kind: "vec", label: "size", axes: ["w", "h"] };
+
+/** The property rows of each node form (`transform` ones first), following the `.grd` grammar. */
+export const PROP_SPECS: Readonly<Record<NodeType, readonly PropSpec[]>> = {
+  camera: [],
+  group: [],
+  rect: [AT, SIZE, { key: "fill", kind: "char", label: "fill" }],
+  sprite: [AT, { key: "sprite", kind: "sprite", label: "sprite" }],
+  nineslice: [AT, SIZE, { key: "sprite", kind: "sprite", label: "sprite" }],
+  text: [AT, { key: "text", kind: "str", label: "text" }, { key: "color", kind: "char", label: "color" }, { key: "align", kind: "align", label: "align" }],
+  progress: [{ key: "sprite", kind: "sprite", label: "fill sprite" }],
+};
+
+/** The values `align` can take. */
+export const ALIGNS: readonly string[] = ["left", "center", "right"];
+
+/** The value of one axis of a vec property across nodes: the common number, or `null` when they differ (mixed). `0` when none has it. */
+export function sharedAxis(nodes: readonly SceneNode[], key: string, axis: 0 | 1): number | null {
+  let value: number | null | undefined;
+  for (const n of nodes) {
+    const v = n.props[key];
+    const x = v !== undefined && v.t === "vec" ? (axis === 0 ? v.x : v.y) : 0;
+    if (value === undefined) value = x;
+    else if (value !== x) return null;
+  }
+  return value ?? 0;
+}
+
+/** Operations that set one axis of a vec property on every node, leaving the other axis as it is on each. */
+export function setAxisOps(owner: string, nodes: readonly SceneNode[], key: string, axis: 0 | 1, n: number): Op[] {
+  const ops: Op[] = [];
+  for (const node of nodes) {
+    const cur = node.props[key];
+    const base = cur !== undefined && cur.t === "vec" ? cur : { t: "vec" as const, x: 0, y: 0 };
+    const next: Value = axis === 0 ? { t: "vec", x: n, y: base.y } : { t: "vec", x: base.x, y: n };
+    ops.push({ t: "setProp", node: { owner, id: node.id }, key, value: next });
+  }
+  return ops;
+}
+
+/** The text value of a `str`/`ident` property across nodes: the common value, `null` when they differ, `""` when none has it. */
+export function sharedText(nodes: readonly SceneNode[], key: string): string | null {
+  let value: string | undefined;
+  for (const n of nodes) {
+    const v = n.props[key];
+    const s = v !== undefined && (v.t === "str" || v.t === "ident") ? v.v : "";
+    if (value === undefined) value = s;
+    else if (value !== s) return null;
+  }
+  return value ?? "";
+}
+
+/** Operations that set a `str` or `ident` property on every node (an empty `align` or `color` removes it). */
+export function setTextOps(owner: string, nodes: readonly SceneNode[], key: string, kind: PropKind, text: string): Op[] {
+  const clear = text === "" && (kind === "align" || kind === "char");
+  const value: Value | null = clear ? null : kind === "str" ? { t: "str", v: text } : { t: "ident", v: text };
+  return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key, value }));
+}
+
+/**
+ * Parses a binding expression typed in the inspector, by parsing a one-node file that holds it (the language has no
+ * separate expression entry point, and this uses its real grammar). Returns the expression, or the first error.
+ *
+ * @example
+ * parseBind("progress", "Player.hp / 100"); // { ok: true, expr }
+ */
+export function parseBind(nodeType: "text" | "progress", text: string): { ok: true; expr: Expr } | { ok: false; message: string } {
+  const head = nodeType === "progress" ? "progress p: s" : "text p";
+  const src = `griddle 1\nartboard A 1x1 {\n  ${head} bind ${text.replace(/\n/g, " ")}\n}\n`;
+  const { file, diagnostics } = parse(src);
+  const errors = diagnostics.filter((d) => d.severity === "error");
+  if (hasErrors(diagnostics)) return { ok: false, message: errors[0]?.message ?? "not a valid expression" };
+  const board = file.decls.find((d) => d.kind === "artboard");
+  const node = board !== undefined && board.kind === "artboard" ? board.nodes[0] : undefined;
+  if (node === undefined || node.bind === null) return { ok: false, message: "not a valid expression" };
+  return { ok: true, expr: node.bind };
+}
+
+/** The binding as text for the input. */
+export function bindText(node: SceneNode): string {
+  return node.bind === null ? "" : printExpr(node.bind);
+}
+
+/** The palette that colors the artboard: the palette of the first sprite that names one, else the first palette. */
+export function activePalette(file: FileNode): PaletteNode | null {
+  for (const d of file.decls) {
+    if (d.kind === "sprite" && d.palette !== null) {
+      const p = file.decls.find((x) => x.kind === "palette" && x.name === d.palette);
+      if (p !== undefined && p.kind === "palette") return p;
+    }
+  }
+  const first = file.decls.find((d) => d.kind === "palette");
+  return first !== undefined && first.kind === "palette" ? first : null;
+}
+
+/** A palette swatch: a character, its CSS color (`null` for transparent) and its name for assistive technology. */
+export interface Swatch {
+  char: string;
+  color: string | null;
+}
+
+/** The characters and colors of the active palette. */
+export function swatchesOf(file: FileNode): Swatch[] {
+  const p = activePalette(file);
+  return p === null ? [] : p.entries.map((e) => ({ char: e.char, color: e.color === "transparent" ? null : e.color }));
+}
+
+/** The names of the sprites of the file. */
+export function spriteNames(file: FileNode): string[] {
+  return file.decls.flatMap((d) => (d.kind === "sprite" ? [d.name] : []));
+}
+
+/** The names of the prefabs of the file. */
+export function prefabNames(file: FileNode): string[] {
+  return file.decls.flatMap((d) => (d.kind === "prefab" ? [d.name] : []));
+}
+
+/** The names of the view models of the file. */
+export function viewModelNames(file: FileNode): string[] {
+  return file.decls.flatMap((d) => (d.kind === "viewmodel" ? [d.name] : []));
+}
+
+/** The ids of every node of an owner. */
+export function nodeIdsOf(file: FileNode, owner: string): string[] {
+  const o = file.decls.find((d) => (d.kind === "artboard" || d.kind === "prefab") && d.name === owner);
+  const out: string[] = [];
+  const visit = (nodes: readonly SceneNode[]): void => {
+    for (const n of nodes) {
+      out.push(n.id);
+      visit(n.children);
+    }
+  };
+  if (o !== undefined && (o.kind === "artboard" || o.kind === "prefab")) visit(o.kind === "artboard" ? o.nodes : o.children);
+  return out;
+}
+
+/** A palette preset: a name and the color of each palette character (`null` is transparent). */
+export interface PalettePresetDef {
+  name: string;
+  label: string;
+  colors: Readonly<Record<string, string | null>>;
+}
+
+/** The presets of the design mockup. "artboard" (the file's own colors) is not listed: it is the absence of a preset. */
+export const PALETTE_PRESETS: readonly PalettePresetDef[] = [
+  { name: "dusk", label: "dusk", colors: { ".": null, k: "#120e1e", s: "#2b2140", n: "#4a2f5e", p: "#7a2f5e", w: "#f2e3d0", g: "#6fbf8f", r: "#d9455b", y: "#f2a65a", c: "#9ad1d4" } },
+  { name: "swamp", label: "swamp", colors: { ".": null, k: "#0f1a14", s: "#1f3326", n: "#24402f", p: "#3d2b1f", w: "#e8f0c8", g: "#7fbf3f", r: "#c0583a", y: "#d9c35a", c: "#6fc0a8" } },
+  { name: "moss_mono", label: "moss mono", colors: { ".": null, k: "#0b0f0b", s: "#2f3a2f", n: "#2f3a2f", p: "#2f3a2f", w: "#e6efe6", g: "#9fb59f", r: "#5f735f", y: "#c7d6c7", c: "#9fb59f" } },
+];
+
+/**
+ * The preset `name` as the renderer takes it: for every palette of the file, the preset's color for each of its characters
+ * that the preset knows. `null` when there is no such preset.
+ */
+export function presetFor(file: FileNode, name: string): Readonly<Record<string, Readonly<Record<string, string>>>> | null {
+  const def = PALETTE_PRESETS.find((p) => p.name === name);
+  if (def === undefined) return null;
+  const out: Record<string, Record<string, string>> = {};
+  for (const d of file.decls) {
+    if (d.kind !== "palette") continue;
+    const colors: Record<string, string> = {};
+    for (const e of d.entries) {
+      const c = def.colors[e.char];
+      if (typeof c === "string") colors[e.char] = c;
+    }
+    out[d.name] = colors;
+  }
+  return out;
+}

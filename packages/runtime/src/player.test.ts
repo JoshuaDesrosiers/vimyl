@@ -286,6 +286,24 @@ describe("the player API (task 4, R2)", () => {
     player.destroy();
   });
 
+  it("redraw draws the current state again without advancing time, and applies pending field edits", async () => {
+    const t = testPage();
+    const player = await start(t);
+    t.loop.run(3);
+    player.pause();
+    const frames = player.scene.time.frame;
+    const now = player.scene.time.now;
+    const draws = t.canvases[0]!.gl!.draws.length;
+    player.scene.find("start_btn")!.x = 20;
+    player.redraw();
+    expect(player.scene.time.frame).toBe(frames);
+    expect(player.scene.time.now).toBe(now);
+    expect(t.canvases[0]!.gl!.draws.length).toBe(draws + 1);
+    expect(player.playing).toBe(false);
+    player.destroy();
+    expect(() => player.redraw()).not.toThrow();
+  });
+
   it("play, pause and step: the loop starts and stops, and step advances exactly one fixed step and draws it", async () => {
     const t = testPage();
     const player = await start(t);

@@ -1,0 +1,127 @@
+/**
+ * Cold-load budget of the editor (spec `editor-shell`, R9.2; `quality-bar.md`: "Editor cold load <= 2 s on a 4G mid-range
+ * laptop"). It builds the editor with Vite and measures what a first visit has to download: the entry script, the chunks it
+ * imports statically, the style sheet and the fonts the style sheet names. Lazy chunks (the runtime's components, esbuild-wasm
+ * and its worker) are not on the path of the first frame.
+ *
+ * The network is modelled, not slept: "Fast 4G" is 1.6 Mbit/s with a 150 ms round trip (Chrome DevTools' preset). The page costs
+ * one round trip for the HTML, one for the entry script and its siblings (the browser fetches them in parallel), one for
+ * the lazy chunks the first mount needs, and the bytes of all of them at the line rate. The remaining half second of the
+ * 2 s budget is for parsing and running the code, which `e2e/editor/perf.spec.ts` measures in a browser with a throttled CPU.
+ */
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/** The budgets. Measured on the build below and kept about 10% above it; raising one needs a reason in the pull request. */
+const BUDGET = {
+  /** Gzipped bytes the first paint needs: HTML, entry chunks, CSS, fonts. */
+  firstLoadGz: 220_000,
+  /** The largest single script chunk, gzipped. A bigger one means something heavy joined the entry. */
+  largestChunkGz: 125_000,
+  /** The modelled time on Fast 4G until the last first-load byte arrives. */
+  networkMs: 1_500,
+};
+
+const NETWORK = { bytesPerMs: 1_600_000 / 8 / 1000, rttMs: 150 };
+
+const here = dirname(fileURLToPath(import.meta.url));
+const editorDir = join(here, "..");
+let out = "";
+
+const gz = (path: string): number => gzipSync(readFileSync(path), { level: 9 }).length;
+
+/** Every `./x.js` a built chunk imports statically (minified `from"./x.js"` and `import"./x.js"`). */
+function staticImports(code: string): string[] {
+  const found: string[] = [];
+  for (const m of code.matchAll(/(?:\bfrom|\bimport)\s*["']\.\/([^"']+\.js)["']/g)) found.push(m[1]!);
+  return found;
+}
+
+/** The files of the first load, from `index.html`: entry scripts, preloads, style sheets, then the fonts the sheets name. */
+function firstLoad(root: string): { html: number; scripts: Map<string, number>; css: Map<string, number>; fonts: Map<string, number> } {
+  const html = readFileSync(join(root, "index.html"), "utf8");
+  const refs = [...html.matchAll(/(?:src|href)="\/?([^"]+\.(?:js|css))"/g)].map((m) => m[1]!);
+  const scripts = new Map<string, number>();
+  const css = new Map<string, number>();
+  const visit = (file: string): void => {
+    if (scripts.has(file)) return;
+    const path = join(root, file);
+    scripts.set(file, gz(path));
+    const dir = dirname(file);
+    for (const dep of staticImports(readFileSync(path, "utf8"))) visit(dir === "." ? dep : `${dir}/${dep}`);
+  };
+  for (const ref of refs) {
+    if (ref.endsWith(".css")) css.set(ref, gz(join(root, ref)));
+    else visit(ref);
+  }
+  const fonts = new Map<string, number>();
+  for (const sheet of css.keys()) {
+    const text = readFileSync(join(root, sheet), "utf8");
+    for (const m of text.matchAll(/url\(([^)]+\.woff2)\)/g)) {
+      const rel = m[1]!.replace(/["']/g, "").replace(/^\.\.?\//, "").replace(/^\//, "");
+      const path = join(root, dirname(sheet) === "." ? "" : dirname(sheet).replace(/[^/\\]+/g, "..").replace(/\.\.$/, ""), rel);
+      const candidates = [path, join(root, rel), join(root, "assets", rel.split("/").pop()!)];
+      const hit = candidates.find((p) => {
+        try {
+          return statSync(p).isFile();
+        } catch {
+          return false;
+        }
+      });
+      if (hit !== undefined) fonts.set(rel, statSync(hit).size);
+    }
+  }
+  return { html: gzipSync(Buffer.from(html)).length, scripts, css, fonts };
+}
+
+describe("editor cold-load budget", () => {
+  beforeAll(() => {
+    const viteBin = join(createRequire(join(editorDir, "package.json")).resolve("vite/package.json"), "..", "bin", "vite.js");
+    out = mkdtempSync(join(tmpdir(), "griddle-bundle-"));
+    execFileSync(process.execPath, [viteBin, "build", "--logLevel", "error", "--outDir", out, "--emptyOutDir"], { cwd: editorDir, stdio: "pipe", env: { ...process.env, NODE_ENV: "production" } });
+  }, 120_000);
+
+  afterAll(() => {
+    if (out !== "") rmSync(out, { recursive: true, force: true });
+  });
+
+  it("downloads no more than the budget on a first visit, and the modelled Fast 4G time is within 1.5 s", () => {
+    const load = firstLoad(out);
+    const sum = (m: Map<string, number>): number => [...m.values()].reduce((a, b) => a + b, 0);
+    // Fonts are already compressed; they count at their file size.
+    const total = load.html + sum(load.scripts) + sum(load.css) + sum(load.fonts);
+    // HTML, then scripts and the sheet in parallel, then the lazy chunks of the first mount and the fonts the sheet names.
+    const rounds = 3;
+    const ms = rounds * NETWORK.rttMs + total / NETWORK.bytesPerMs;
+    console.log(
+      `editor first load: ${(total / 1000).toFixed(1)} kB gz (html ${load.html}, scripts ${sum(load.scripts)} in ${load.scripts.size} files, css ${sum(load.css)}, fonts ${sum(load.fonts)}); ` +
+        `Fast 4G model ${ms.toFixed(0)} ms (budget ${BUDGET.networkMs} ms, ${BUDGET.firstLoadGz} bytes)`,
+    );
+    expect(load.scripts.size).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(BUDGET.firstLoadGz);
+    expect(ms).toBeLessThanOrEqual(BUDGET.networkMs);
+  });
+
+  it("keeps the heavy dependencies out of the entry: esbuild-wasm, its wasm and the Rapier wasm load only on demand", () => {
+    const load = firstLoad(out);
+    const biggest = Math.max(...load.scripts.values());
+    expect(biggest).toBeLessThanOrEqual(BUDGET.largestChunkGz);
+    const assets = readdirSync(join(out, "assets"));
+    const wasm = assets.filter((f) => f.endsWith(".wasm"));
+    // The wasm files are built (the build worker and the physics chunk need them) but no first-load file names them.
+    for (const w of wasm) for (const file of load.scripts.keys()) expect(readFileSync(join(out, file), "utf8")).not.toContain(w);
+  });
+
+  it("serves the play frame its own page, so the editor's entry never carries the sandboxed frame's code", () => {
+    const play = readFileSync(join(out, "play.html"), "utf8");
+    const index = readFileSync(join(out, "index.html"), "utf8");
+    expect(play).not.toBe(index);
+    expect(play).toMatch(/<script type="module"[^>]*src="[^"]+\.js"/);
+  });
+});

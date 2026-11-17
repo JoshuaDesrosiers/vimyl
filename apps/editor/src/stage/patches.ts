@@ -1,0 +1,123 @@
+﻿/**
+ * Turning document operations into patches of the running scene. The editor never reloads the scene for an edit it can apply
+ * in place: moving or resizing a node, changing its text or look, setting a component field, setting a view model default.
+ * Everything else (adding, removing and moving nodes, enabling components, changing the artboard) returns `null` and the
+ * stage rebuilds the scene from the AST.
+ */
+import type { Scene } from "@griddle/core";
+import type { FileNode, SchemaRegistry, Value } from "@griddle/lang";
+import type { Op } from "../model/ops";
+import { componentAt } from "../model/tree";
+
+/** One in-place change of the scene. */
+export type LivePatch =
+  | { k: "pos"; id: string; x: number; y: number }
+  | { k: "size"; id: string; w: number; h: number }
+  | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite"; value: string }
+  | { k: "field"; id: string; type: string; key: string; value: Value }
+  | { k: "vm"; vm: string; prop: string; value: number | string | boolean };
+
+/** What decides whether an operation can be patched. */
+export interface PatchContext {
+  /** The artboard the stage shows. Operations on other owners are not visible and need no patch (they return `[]`). */
+  owner: string;
+  /** The document after the operations (to read the component a field belongs to). */
+  file: FileNode;
+  registry: SchemaRegistry;
+}
+
+const STR_PROPS = new Set(["text", "fill", "color", "align", "sprite"]);
+
+/**
+ * The patches for a list of applied operations, or `null` when the scene must be rebuilt. An empty list means nothing visible changed.
+ *
+ * @example
+ * const patches = patchesFor(change.ops, { owner: "Hud", file, registry });
+ * if (patches === null) rebuild(); else applyPatches(scene, patches);
+ */
+export function patchesFor(ops: readonly Op[], ctx: PatchContext): LivePatch[] | null {
+  const out: LivePatch[] = [];
+  for (const op of ops) {
+    switch (op.t) {
+      case "setProp": {
+        if (op.node.owner !== ctx.owner) break;
+        const v = op.value;
+        if (op.key === "at" && v !== null && v.t === "vec") out.push({ k: "pos", id: op.node.id, x: v.x, y: v.y });
+        else if (op.key === "size" && v !== null && v.t === "vec") out.push({ k: "size", id: op.node.id, w: v.x, h: v.y });
+        else if (STR_PROPS.has(op.key) && v !== null && (v.t === "str" || v.t === "ident")) out.push({ k: "str", id: op.node.id, prop: op.key as "text", value: v.v });
+        else return null;
+        break;
+      }
+      case "setField": {
+        if (op.at.owner !== ctx.owner || op.at.id === null) {
+          if (op.at.owner === ctx.owner) return null;
+          break;
+        }
+        const c = componentAt(ctx.file, op.at);
+        const fs = c === null ? undefined : ctx.registry.get(c.type)?.fields.find((f) => f.key === op.key);
+        if (c === null || fs === undefined) return null;
+        out.push({ k: "field", id: op.at.id, type: c.type, key: op.key, value: op.value ?? fs.default });
+        break;
+      }
+      case "replaceVmProp": {
+        const decl = ctx.file.decls.find((d) => d.kind === "viewmodel" && d.name === op.vm);
+        const v = op.prop.default;
+        if (decl === undefined || decl.kind !== "viewmodel" || v === null || (v.t !== "num" && v.t !== "str" && v.t !== "bool")) return null;
+        out.push({ k: "vm", vm: op.vm, prop: op.prop.name, value: v.v });
+        break;
+      }
+      default:
+        return null;
+    }
+  }
+  return out;
+}
+
+/**
+ * Applies patches to a scene. Returns false when a target is missing (the scene is out of step with the document), so the
+ * caller rebuilds. Field edits take effect with `scene.refresh()`.
+ */
+export function applyPatches(scene: Scene, patches: readonly LivePatch[]): boolean {
+  let ok = true;
+  for (const p of patches) {
+    switch (p.k) {
+      case "pos": {
+        const n = scene.find(p.id);
+        if (n === null) ok = false;
+        else {
+          n.x = p.x;
+          n.y = p.y;
+        }
+        break;
+      }
+      case "size": {
+        const n = scene.find(p.id);
+        if (n === null) ok = false;
+        else {
+          n.width = p.w;
+          n.height = p.h;
+        }
+        break;
+      }
+      case "str": {
+        const n = scene.find(p.id);
+        if (n === null) ok = false;
+        else n[p.prop] = p.value;
+        break;
+      }
+      case "field": {
+        const n = scene.find(p.id);
+        const c = n?.components.find((x) => x.__info.schema.type === p.type);
+        if (c === undefined) ok = false;
+        else scene.setField(c, p.key, p.value);
+        break;
+      }
+      case "vm": {
+        const vm = scene.viewModels.get(p.vm);
+        if (vm === undefined || !vm.set(p.prop, p.value)) ok = false;
+        break;
+      }
+    }
+  }
+  return ok;
+}

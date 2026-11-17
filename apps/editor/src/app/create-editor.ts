@@ -1,0 +1,34 @@
+﻿import { browserEnv, Session } from "../io/session";
+import { createDraftStore } from "../io/idb";
+import { safeStore } from "../layout/layout";
+import { Project } from "../model/project";
+import { browserPlayDeps } from "../play/browser";
+import { announce } from "../theme/announce";
+import { Editor } from "./editor";
+import { sampleFiles } from "./sample";
+
+/**
+ * Builds the editor for a page: the sample project, the browser's file access and recovery drafts, the saved layout, and the
+ * script compiler worker. Recovery drafts of an earlier session are looked for in the background.
+ *
+ * @example
+ * const editor = createEditor(window);
+ */
+export function createEditor(w: Window & typeof globalThis): Editor {
+  const env = browserEnv(w, createDraftStore(w), announce);
+  const session = new Session(Project.fromFiles("hud", sampleFiles()), env);
+  const editor = new Editor(session, safeStore(w));
+  editor.play.configure(browserPlayDeps());
+  void session.start();
+  const onHide = () => {
+    if (w.document.visibilityState === "hidden") void session.flushDraft();
+  };
+  w.document.addEventListener("visibilitychange", onHide);
+  w.addEventListener("beforeunload", (e) => {
+    if (session.project.peek().dirty.peek()) {
+      e.preventDefault();
+      e.returnValue = "";
+    }
+  });
+  return editor;
+}

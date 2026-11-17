@@ -9,6 +9,7 @@
     { "path": "packages/a11y" },
     { "path": "packages/runtime" },
     { "path": "packages/react" },
+    { "path": "apps/editor" },
     { "path": "bench" },
     { "path": "e2e" }
   ]

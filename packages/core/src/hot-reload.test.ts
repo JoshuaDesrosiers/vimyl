@@ -172,6 +172,22 @@ describe("hot reload (R3.5, R5.1)", () => {
     scene.advance(1 / 60);
     expect(scene.diagnostics).toEqual([]);
   });
+
+  it("refresh applies pending field edits at once without advancing time (a paused editor scene)", () => {
+    const { scene } = setup();
+    const n = addNode(scene, "a");
+    const c = n.addComponent(V1)!;
+    run(scene, 2);
+    log.length = 0;
+    const frame = scene.time.frame;
+    const now = scene.time.now;
+    scene.setField(c, "speed", { t: "num", v: 77 });
+    scene.refresh();
+    expect((c as unknown as { speed: number }).speed).toBe(77);
+    expect(scene.time.frame).toBe(frame);
+    expect(scene.time.now).toBe(now);
+    expect(log).toEqual([]); // no update hook ran
+  });
 });
 
 describe("schema diff", () => {

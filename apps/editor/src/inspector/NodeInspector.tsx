@@ -1,0 +1,277 @@
+﻿import { useMemo } from "react";
+import type { FileNode, SceneNode } from "@griddle/lang";
+import { addComponent, newScriptComponent, renameSelected } from "../app/actions";
+import { useEditor } from "../app/context";
+import { addComponentEntries, NEW_SCRIPT_ID } from "../model/schemas";
+import { findNode } from "../model/tree";
+import { nodeGlyph, validateNodeId } from "../panels/hierarchy-model";
+import { announce } from "../theme/announce";
+import { MenuButton } from "../theme/MenuButton";
+import { useSignalValue } from "../theme/use-signal";
+import { ComponentSection } from "./ComponentSection";
+import { FieldControl, type FieldContext } from "./FieldControl";
+import { NumberField } from "./NumberField";
+import { ALIGNS, PROP_SPECS, bindText, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
+import { canMove, sharedComponents, type Target } from "./multi";
+import { useState } from "react";
+
+/** The property rows the selected nodes have in common (their intersection by key). */
+export function commonSpecs(nodes: readonly SceneNode[]): PropSpec[] {
+  if (nodes.length === 0) return [];
+  const [first, ...rest] = nodes;
+  return PROP_SPECS[first!.nodeType].filter((s) => rest.every((n) => PROP_SPECS[n.nodeType].some((x) => x.key === s.key && x.kind === s.kind)));
+}
+
+function BindingRow({ owner, nodes }: { owner: string; nodes: readonly SceneNode[] }) {
+  const editor = useEditor();
+  const doc = useSignalValue(editor.doc)!;
+  const node = nodes[0]!;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const text = draft ?? bindText(node);
+  const commit = () => {
+    if (draft === null) return;
+    const t = draft.trim();
+    if (t === "") {
+      setDraft(null);
+      doc.run("Clear binding", nodes.map((n) => ({ t: "setBind" as const, node: { owner, id: n.id }, bind: null })));
+      return;
+    }
+    const r = parseBind(node.nodeType as "text" | "progress", t);
+    if (!r.ok) {
+      setError(r.message);
+      announce(`Binding is not valid: ${r.message}`);
+      return;
+    }
+    setError(null);
+    setDraft(null);
+    doc.run("Set binding", nodes.map((n) => ({ t: "setBind" as const, node: { owner, id: n.id }, bind: r.expr })));
+  };
+  const same = nodes.every((n) => bindText(n) === bindText(node));
+  return (
+    <div>
+      <div className="prop one">
+        <span className="lbl">
+          <span className="glyph" aria-hidden="true">$</span>
+          <span>bind</span>
+        </span>
+        <input
+          className={`inp${same ? "" : " mixed"}`}
+          aria-label="Data binding expression"
+          aria-invalid={error !== null}
+          placeholder={same ? "Player.hp / 100" : "\u2014"}
+          value={same ? text : (draft ?? "")}
+          onChange={(e) => {
+            setDraft(e.currentTarget.value);
+            setError(null);
+          }}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            else if (e.key === "Escape") {
+              setDraft(null);
+              setError(null);
+            }
+          }}
+        />
+      </div>
+      {error !== null ? (
+        <div role="alert" style={{ padding: "0 10px", color: "var(--acc-pink)" }}>
+          Error: {error}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; owner: string; nodes: readonly SceneNode[]; ctx: FieldContext; file: FileNode }) {
+  const editor = useEditor();
+  const doc = useSignalValue(editor.doc)!;
+  const key = `prop:${owner}:${nodes.map((n) => n.id).join(",")}:${spec.key}`;
+  const run = (label: string, ops: Parameters<typeof doc.run>[1]) => doc.run(label, ops, { coalesce: key });
+  const gesture = (phase: "start" | "end") => (phase === "start" ? doc.history.beginGesture(key) : doc.history.endGesture());
+  let control;
+  switch (spec.kind) {
+    case "vec": {
+      const [a, b] = spec.axes!;
+      control = (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+          <NumberField label={`${spec.label} ${a}`} prefix={a} int value={sharedAxis(nodes, spec.key, 0)} step={1} min={spec.key === "size" ? 1 : undefined} onChange={(n) => run(`Set ${spec.label}`, setAxisOps(owner, nodes, spec.key, 0, n))} onGesture={gesture} />
+          <NumberField label={`${spec.label} ${b}`} prefix={b} int value={sharedAxis(nodes, spec.key, 1)} step={1} min={spec.key === "size" ? 1 : undefined} onChange={(n) => run(`Set ${spec.label}`, setAxisOps(owner, nodes, spec.key, 1, n))} onGesture={gesture} />
+        </div>
+      );
+      break;
+    }
+    case "str": {
+      const v = sharedText(nodes, spec.key);
+      control = <input className={`inp${v === null ? " mixed" : ""}`} aria-label={spec.label} placeholder={v === null ? "\u2014" : undefined} value={v ?? ""} onChange={(e) => run(`Set ${spec.label}`, setTextOps(owner, nodes, spec.key, "str", e.currentTarget.value))} />;
+      break;
+    }
+    case "char": {
+      const v = sharedText(nodes, spec.key);
+      control = (
+        <FieldControl
+          fs={{ key: spec.key, type: "color", default: { t: "ident", v: "" } }}
+          value={{ t: "ident", v: v ?? "" }}
+          mixed={v === null}
+          ctx={ctx}
+          label={spec.label}
+          onChange={(val) => run(`Set ${spec.label}`, setTextOps(owner, nodes, spec.key, "char", val.t === "ident" ? val.v : ""))}
+        />
+      );
+      break;
+    }
+    case "sprite": {
+      const v = sharedText(nodes, spec.key);
+      control = (
+        <FieldControl
+          fs={{ key: spec.key, type: "enum", options: spriteNames(file), default: { t: "ident", v: "" } }}
+          value={{ t: "ident", v: v ?? "" }}
+          mixed={v === null}
+          ctx={ctx}
+          label={spec.label}
+          onChange={(val) => run(`Set ${spec.label}`, setTextOps(owner, nodes, spec.key, "sprite", val.t === "ident" ? val.v : ""))}
+        />
+      );
+      break;
+    }
+    case "align": {
+      const v = sharedText(nodes, spec.key);
+      control = (
+        <select className={`inp${v === null ? " mixed" : ""}`} aria-label={spec.label} value={v ?? "\u0000mixed"} onChange={(e) => run(`Set ${spec.label}`, setTextOps(owner, nodes, spec.key, "align", e.currentTarget.value))}>
+          {v === null ? <option value={"\u0000mixed"} disabled>{"\u2014"}</option> : null}
+          <option value="">(default)</option>
+          {ALIGNS.map((a) => (
+            <option key={a} value={a}>{a}</option>
+          ))}
+        </select>
+      );
+      break;
+    }
+  }
+  return (
+    <div className="prop one" data-prop={spec.key}>
+      <span className="lbl">{spec.label}</span>
+      {control}
+    </div>
+  );
+}
+
+/**
+ * The inspector for a selection of nodes or a prefab: header, transform and the properties of the node form, the
+ * data binding, then the components (generated from their schemas) and the Add component menu.
+ */
+export function NodeInspector({ targets, file }: { targets: readonly Target[]; file: FileNode }) {
+  const editor = useEditor();
+  const project = useSignalValue(editor.project);
+  const registry = useSignalValue(project.registry);
+  const doc = useSignalValue(editor.doc)!;
+  const nodes = useMemo(() => targets.flatMap((t) => (t.id === null ? [] : [findNode(file, { owner: t.owner, id: t.id })].filter((n): n is SceneNode => n !== null))), [targets, file]);
+  const isPrefab = targets.length === 1 && targets[0]!.id === null;
+  const owner = targets[0]!.owner;
+  const shared = useMemo(() => sharedComponents(file, targets), [file, targets]);
+  const specs = useMemo(() => (isPrefab ? [] : commonSpecs(nodes)), [isPrefab, nodes]);
+  // The reference pickers need names and palette colors, not the file: the context is the same object until one of those changes.
+  const ctxKey = JSON.stringify([nodeIdsOf(file, owner), prefabNames(file), viewModelNames(file), [...project.assets.peek().keys()], swatchesOf(file)]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const ctx: FieldContext = useMemo(() => ({ nodes: nodeIdsOf(file, owner), prefabs: prefabNames(file), viewModels: viewModelNames(file), assets: [...project.assets.peek().keys()], swatches: swatchesOf(file) }), [ctxKey]);
+  const bindable = nodes.length > 0 && nodes.every((n) => n.nodeType === "text" || n.nodeType === "progress");
+  const hideTypes = useMemo(() => new Set(shared.map((s) => s.type)), [shared]);
+  const entries = useMemo(() => addComponentEntries(registry, hideTypes), [registry, hideTypes]);
+  const single = nodes.length === 1 ? nodes[0]! : null;
+  const kind = single !== null ? single.nodeType : isPrefab ? "prefab" : "mixed";
+
+  const [idDraft, setIdDraft] = useState<string | null>(null);
+  const [idError, setIdError] = useState<string | null>(null);
+  const commitId = () => {
+    if (single === null || idDraft === null) return;
+    const bad = validateNodeId(file, idDraft, single.id);
+    if (bad !== null) {
+      setIdError(bad);
+      announce(`Id is not valid: ${bad}`);
+      return;
+    }
+    setIdError(null);
+    const to = idDraft;
+    setIdDraft(null);
+    if (to !== single.id && doc.run("Rename node", [{ t: "renameNode", node: { owner, id: single.id }, to }])) {
+      project.selection.set([{ kind: "node", owner, id: to }]);
+      announce(`Renamed ${single.id} to ${to}`);
+    }
+  };
+
+  const onPick = (type: string) => {
+    if (type === NEW_SCRIPT_ID) newScriptComponent(editor, targets[0] ?? null);
+    else addComponent(editor, targets, type);
+  };
+
+  return (
+    <div data-testid="node-inspector">
+      <div className="ins-h">
+        <span className="glyph" aria-hidden="true">{single !== null ? nodeGlyph(single.nodeType) : isPrefab ? "P" : "#"}</span>
+        <span className="px">{single !== null ? `${single.nodeType}` : isPrefab ? "prefab" : `${targets.length} selected`}</span>
+        {single !== null ? (
+          <input
+            className="inp"
+            style={{ flex: 2 }}
+            aria-label="Node id"
+            aria-invalid={idError !== null}
+            value={idDraft ?? single.id}
+            onChange={(e) => {
+              setIdDraft(e.currentTarget.value);
+              setIdError(null);
+            }}
+            onBlur={commitId}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") commitId();
+              else if (e.key === "Escape") {
+                setIdDraft(null);
+                setIdError(null);
+              } else if (e.key === "F2") renameSelected(editor);
+            }}
+          />
+        ) : isPrefab ? (
+          <span>{owner}</span>
+        ) : (
+          <span className="dim">{kind}</span>
+        )}
+      </div>
+      {idError !== null ? (
+        <div role="alert" style={{ padding: "2px 10px", color: "var(--acc-pink)" }}>
+          Error: {idError}
+        </div>
+      ) : null}
+
+      {specs.length > 0 ? (
+        <section className="sec" aria-label="Transform and properties">
+          <div className="sec-body" style={{ paddingTop: 6 }}>
+            {specs.map((s) => (
+              <PropRowControl key={s.key} spec={s} owner={owner} nodes={nodes} ctx={ctx} file={file} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {bindable ? (
+        <section className="sec" aria-label="Data binding">
+          <div className="sec-body" style={{ paddingTop: 6 }}>
+            <BindingRow owner={owner} nodes={nodes} />
+          </div>
+        </section>
+      ) : null}
+
+      <div className="comps-h">
+        <span className="px">Components</span>
+        <span className="dim">{shared.length}</span>
+      </div>
+      {shared.map((s) => (
+        <ComponentSection key={s.type} shared={s} schema={registry.get(s.type)} ctx={ctx} canUp={canMove(file, s, -1)} canDown={canMove(file, s, 1)} />
+      ))}
+      <div className="add-wrap">
+        <MenuButton label="Add component" entries={entries} searchable placement="above" className="btn" onPick={onPick}>
+          + Add component
+        </MenuButton>
+      </div>
+    </div>
+  );
+}

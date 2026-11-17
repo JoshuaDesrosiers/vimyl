@@ -1,4 +1,4 @@
-/**
+﻿/**
  * The scene: nodes, components and the per-frame pipeline.
  *
  * Frame order (`advance`):
@@ -573,6 +573,16 @@ ull and report raw stacks.
     this.tickMachines();
     this.tickPlaybacks();
     updateBindings(this.bindings);
+  }
+
+  /**
+   * Applies the pending field edits (`setField`) and evaluates machines, timelines and bindings once, without advancing
+   * time. An editor calls it to show a change in a paused scene.
+   */
+  refresh(): void {
+    this.applyEdits();
+    this.flushStart();
+    this.settle();
   }
 
   /** Makes `node` the scene camera and gives it the artboard size. The default camera is removed. */

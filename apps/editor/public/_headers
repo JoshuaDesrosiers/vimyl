@@ -1,0 +1,4 @@
+/assets/*
+  Access-Control-Allow-Origin: *
+/play.html
+  Content-Security-Policy: sandbox allow-scripts
