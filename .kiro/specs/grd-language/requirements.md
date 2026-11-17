@@ -44,7 +44,7 @@
 2. Node forms SHALL include:
    - `camera <id>`
    - `rect <id> at X,Y size WxH fill=<char>`
-   - `sprite <id> at X,Y`
+   - `sprite <id>[: <sprite>] at X,Y` (without `: <sprite>`, the id is the sprite name; to place several nodes with one sprite, use the explicit form)
    - `nineslice <id>: <sprite> at X,Y size WxH`
    - `text <id> [at X,Y] ["literal"] [color=<char>] [align ...] [bind ...]`
    - `progress <id>: <sprite> bind <expr>`
@@ -83,4 +83,4 @@
 2. The parser SHALL recover and report all errors in one pass. It SHALL never throw.
 3. FOR ALL valid ASTs, `parse(print(ast))` SHALL equal `ast` (spans ignored), and `print` SHALL be idempotent.
 4. Parsing a 1 MB file SHALL take ≤ 50 ms on desktop (benchmark), using a single pass with no regex backtracking hot spots.
-5. Comments `//` SHALL be preserved when attached to a declaration or node (leading comments), so editor round-trips keep them.
+5. Comments `//` SHALL be preserved so editor round-trips keep them: as leading comments of the declaration, node, component or list item they precede, and as trailing comments of the enclosing block when they appear before its closing `}`.

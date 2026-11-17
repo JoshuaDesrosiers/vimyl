@@ -1,7 +1,7 @@
 # Design: Griddle Markup Language (.grd)
 
 ## Overview
-Hand-written lexer + recursive-descent parser in `@griddle/lang`, producing a typed AST with spans and attached leading comments. Validation runs as a separate pass given a **component schema registry**: built-ins plus schemas extracted from user scripts. The printer emits canonical text.
+Hand-written lexer + recursive-descent parser in `@griddle/lang`, producing a typed AST with spans and attached comments: leading comments on declarations, nodes, components and list items (palette entries, view model props, component fields, tracks, states, transitions), and trailing comments (`trailingComments`) on every `{ ... }` block for comments that appear before its closing `}`. Validation runs as a separate pass given a **component schema registry**: built-ins plus schemas extracted from user scripts. The printer emits canonical text.
 
 ```
 source ─lex─▶ tokens ─parse─▶ AST + syntax diags ─validate(schemas)─▶ semantic diags
@@ -78,7 +78,7 @@ artboard   = "artboard" , IDENT , SIZE , [ "bg" , "=" , PCHAR ] , "{" , { node }
 node       = nodeHead , [ "{" , { node | component } , "}" ] ;
 nodeHead   = "camera" IDENT
            | "rect" IDENT "at" VEC "size" SIZE "fill" "=" PCHAR
-           | "sprite" IDENT "at" VEC
+           | "sprite" IDENT [ ":" IDENT ] "at" VEC
            | "nineslice" IDENT ":" IDENT "at" VEC "size" SIZE
            | "text" IDENT [ "at" VEC ] [ STRING ] { textOpt }
            | "progress" IDENT ":" IDENT "bind" expr
@@ -93,6 +93,8 @@ transition = ( IDENT | "*" ) , "->" , IDENT , ( "when" expr | "on" path | "after
 ```
 Components are distinguished from nodes because node keywords are lowercase and component types are PascalCase. That keeps the grammar LL(1).
 
+A `sprite` node names the sprite it draws with `: <sprite>`, like `nineslice` and `progress`. When the `: <sprite>` part is omitted, the id is the sprite name (`sprite ghost at 10,42` is shorthand for `sprite ghost: ghost at 10,42`). The AST always stores the resolved name in `props.sprite`, and the printer writes the shorthand when it equals the id. Several nodes can therefore share one sprite: `sprite ghost_a: ghost at 10,42` and `sprite ghost_b: ghost at 40,42`.
+
 ## Component schema registry
 ```ts
 type FieldType = "number" | "int" | "bool" | "text" | "enum" | "color" | "node" | "prefab" | "data" | "asset" | "vec2" | "list";
@@ -105,8 +107,8 @@ Schemas for user scripts are produced by `@griddle/core`'s `extractSchema()`, wh
 
 ## AST highlights
 ```ts
-interface ComponentNode { kind: "component"; type: string; disabled: boolean; fields: { key: string; value: Value; span: Span }[]; span: Span; comments: string[] }
-interface SceneNode { kind: "node"; nodeType: "camera" | "rect" | "sprite" | "nineslice" | "text" | "progress" | "group"; id: string; props: Record<string, Value>; children: SceneNode[]; components: ComponentNode[]; span: Span; comments: string[] }
+interface ComponentNode { kind: "component"; type: string; disabled: boolean; fields: { key: string; value: Value; span: Span; comments: string[] }[]; span: Span; comments: string[]; trailingComments: string[] }
+interface SceneNode { kind: "node"; nodeType: "camera" | "rect" | "sprite" | "nineslice" | "text" | "progress" | "group"; id: string; props: Record<string, Value>; bind: Expr | null; children: SceneNode[]; components: ComponentNode[]; span: Span; comments: string[]; trailingComments: string[] }
 type Value = { t: "num"; v: number } | { t: "bool"; v: boolean } | { t: "ident"; v: string } | { t: "str"; v: string } | { t: "vec"; x: number; y: number } | { t: "list"; items: Value[] };
 ```
 

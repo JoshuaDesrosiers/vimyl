@@ -12,7 +12,8 @@
     "build": "pnpm -r build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "bench": "vitest bench --run"
   },
   "devDependencies": {
     "@types/node": "22.10.1",

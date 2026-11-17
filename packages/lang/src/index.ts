@@ -1,27 +1,28 @@
 /**
- * @griddle/lang — Griddle Markup (.grd) language.
+ * @griddle/lang: Griddle Markup (.grd) language.
  *
- * Implementation is driven by `.kiro/specs/grd-language/tasks.md`.
- * See `.kiro/specs/grd-language/design.md` for the grammar and AST.
+ * Pipeline: `parse(source)` returns an AST and syntax diagnostics, `validate(ast, registry)`
+ * returns semantic diagnostics, and `print(ast, registry?)` writes canonical source.
+ * Errors are values (`Diagnostic[]`), never exceptions. See `.kiro/specs/grd-language/design.md`.
+ *
+ * @example
+ * import { parse, validate, print, createRegistry, BUILTIN_SCHEMAS } from "@griddle/lang";
+ * const { file, diagnostics } = parse(source);
+ * const problems = [...diagnostics, ...validate(file, createRegistry(BUILTIN_SCHEMAS))];
+ * const text = print(file);
  */
 
-/** Current supported `.grd` format version. */
-export const GRD_VERSION = 1;
-
-/** Position of a node or diagnostic in source (1-based line/col). */
-export interface Span {
-  line: number;
-  col: number;
-  len: number;
-}
-
-/** A parser or validator message. Errors are values, never thrown. */
-export interface Diagnostic {
-  severity: "error" | "warning";
-  message: string;
-  span: Span;
-  hint?: string;
-}
-
-// TODO(spec task 1): full AST types — see design.md "AST (TypeScript)".
-// TODO(spec tasks 2–6): lex, parse, validate, print, evaluate.
+export { GRD_VERSION } from "./version";
+export { DIAGNOSTIC_CODES, ZERO_SPAN, diag, formatDiagnostic, hasErrors } from "./diagnostics";
+export type { Diagnostic, DiagnosticCode, Severity, Span } from "./diagnostics";
+export { ANY_STATE, NODE_TYPES, stripSpans } from "./ast";
+export type * from "./ast";
+export { TK, TOKEN_NAMES, lex, lineColAt, tokenText } from "./lexer";
+export type { TokenKind, TokenStream } from "./lexer";
+export { parse } from "./parser";
+export type { ParseResult } from "./parser";
+export { validate } from "./validator";
+export { formatNumber, print, printExpr, printValue } from "./printer";
+export { applyDefaults, createRegistry, normalizeScriptPath, valuesEqual } from "./schema";
+export type { ComponentSchema, FieldSchema, FieldType, SchemaRegistry, SchemaSource } from "./schema";
+export { BUILTIN_SCHEMAS } from "./builtin-schemas";

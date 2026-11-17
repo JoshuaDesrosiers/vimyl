@@ -3,6 +3,7 @@
   "references": [
     { "path": "packages/lang" },
     { "path": "packages/runtime" },
-    { "path": "packages/react" }
+    { "path": "packages/react" },
+    { "path": "bench" }
   ]
 }
