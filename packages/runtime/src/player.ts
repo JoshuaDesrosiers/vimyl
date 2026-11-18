@@ -1,4 +1,4 @@
-﻿/**
+/**
  * `mount()` and the {@link Player}.
  *
  * ```
@@ -84,6 +84,8 @@ export interface PlayerEvents {
   diagnostic: (d: CoreDiagnostic) => void;
   /** A button or checkbox was operated (pointer, keyboard, screen reader or switch). The node's id. */
   activate: (node: string) => void;
+  /** The player switched to another artboard (`switchArtboard`, a script, or a state's `goto`). */
+  artboard: (name: string) => void;
 }
 
 /** What {@link tryMount} returns. */
@@ -108,6 +110,7 @@ const reason = (e: unknown): string => (e instanceof Error ? e.message : String(
 interface Parts {
   target: HTMLElement;
   bundle: GriddleBundle;
+  registry: RuntimeRegistry;
   info: ArtboardInfo;
   scene: Scene;
   assets: RenderAssets;
@@ -130,12 +133,15 @@ interface Parts {
  * player.destroy();
  */
 export class Player<VM extends ViewModelTypes = ViewModelTypes> {
-  readonly #p: Parts;
+  #p: Parts;
   readonly #host: PlayerHost;
-  readonly #scene: Scene;
-  readonly #renderer: SceneRenderer;
+  #scene: Scene;
+  #renderer: SceneRenderer;
+  /** An artboard asked for by a script or a `goto` state; switched to after the frame. */
+  #pendingSwitch: string | null = null;
+  #switching = false;
   readonly #loop: FrameLoop;
-  readonly #listeners: { [K in keyof PlayerEvents]: PlayerEvents[K][] } = { state: [], event: [], diagnostic: [], activate: [] };
+  readonly #listeners: { [K in keyof PlayerEvents]: PlayerEvents[K][] } = { state: [], event: [], diagnostic: [], activate: [], artboard: [] };
   readonly #stops: (() => void)[] = [];
   readonly #triggers = new Map<string, { vm: ViewModelInstance; index: number }>();
   readonly #pauseHost: PauseHost;
@@ -184,10 +190,85 @@ export class Player<VM extends ViewModelTypes = ViewModelTypes> {
       resume: () => this.play(),
     };
 
-    const scene = parts.scene;
+    this.#hookScene(parts.scene);
+  }
+
+  #hookScene(scene: Scene): void {
     scene.onStateChange = (machine, state) => this.#emitState(machine, state);
     scene.onEvent = (name, payload) => this.#emitEvent(name, payload);
     scene.onDiagnostic = (d) => this.#emitDiagnostic(d);
+    // Scripts and `goto` states ask during a frame; the scene must not be replaced under its own feet.
+    scene.onSwitch = (name) => {
+      this.#pendingSwitch = name;
+    };
+  }
+
+  /** The names of the project's artboards. */
+  get artboards(): string[] {
+    return this.#p.bundle.artboards.map((a) => a.name);
+  }
+
+  /**
+   * Shows another artboard of the project in the same canvas (a menu to a settings screen). The old artboard's scene, its
+   * data and its machines are discarded; the new one starts fresh, with the same backend, settings and listeners. Resolves
+   * true when it switched, false for an unknown name (reported as a diagnostic) or a destroyed player.
+   *
+   * @example
+   * await player.switchArtboard("Settings");
+   */
+  async switchArtboard(name: string): Promise<boolean> {
+    if (this.#destroyed || this.#switching) return false;
+    const p = this.#p;
+    const info = p.bundle.artboards.find((a) => a.name === name);
+    if (info === undefined) {
+      const names = p.bundle.artboards.map((a) => a.name).join(", ");
+      this.#emitDiagnostic({ severity: "error", code: "runtime/unknown-artboard", message: `the project has no artboard called \`${name}\``, hint: `artboards: ${names}` } as never);
+      return false;
+    }
+    if (info.name === p.info.name) return true;
+    this.#switching = true;
+    try {
+      const diagnostics: Diagnostic[] = [];
+      const built = await buildArtboard(p.bundle, info, p.options, p.registry, diagnostics, p.assets);
+      if (this.#destroyed) {
+        built.physics?.dispose();
+        built.scene.dispose();
+        return false;
+      }
+      const wasRunning = this.#loop.running;
+      this.#loop.stop();
+      // Release what is bound to the old scene; the backend and the uploaded assets stay.
+      this.#detachInput?.();
+      this.#detachInput = null;
+      this.#a11y?.dispose();
+      this.#a11y = null;
+      const old = this.#scene;
+      old.onStateChange = null;
+      old.onEvent = null;
+      old.onDiagnostic = null;
+      old.onSwitch = null;
+      old.nodeInputs = null;
+      p.physics?.dispose();
+      old.dispose();
+      this.#triggers.clear();
+      this.#p = { ...p, info, scene: built.scene, renderer: built.renderer, fx: built.fx, physics: built.physics };
+      this.#scene = built.scene;
+      this.#renderer = built.renderer;
+      this.#hookScene(built.scene);
+      for (const d of diagnostics) this.#hostDiagnostics.push(d);
+      if (this.#backend !== null) this.#attachScene(this.#backend);
+      this.#cssW = -1;
+      this.#cssH = -1;
+      this.#plan = null;
+      this.#relayout();
+      (this.#a11y as A11y | null)?.update(); // attachScene made a new one
+      this.#draw();
+      for (const fn of [...this.#listeners.artboard]) fn(info.name);
+      if (wasRunning) this.play();
+      return true;
+    } finally {
+      this.#switching = false;
+    }
   }
 
   // ------------------------------------------------------------------ public API
@@ -416,6 +497,11 @@ export class Player<VM extends ViewModelTypes = ViewModelTypes> {
 
   #advance(dt: number): void {
     this.#scene.advance(dt);
+    if (this.#pendingSwitch !== null) {
+      const name = this.#pendingSwitch;
+      this.#pendingSwitch = null;
+      void this.switchArtboard(name);
+    }
     this.#a11y?.update();
     // A script or a `Camera` component can change the view size; the whole-number scale follows.
     const cam = this.#scene.camera.slot;
@@ -482,7 +568,14 @@ export class Player<VM extends ViewModelTypes = ViewModelTypes> {
     this.#cssW = -1;
     this.#cssH = -1;
     this.#plan = null;
+    this.#attachScene(backend);
+    this.#relayout();
+  }
 
+  /** Binds the scene to the output: the accessibility layer and the input. */
+  #attachScene(backend: Backend): void {
+    const p = this.#p;
+    const canvas = this.#canvas;
     const o = p.options;
     const a11yOption = o.a11y ?? true;
     if (a11yOption !== false && p.a11yModule !== null) {
@@ -519,7 +612,6 @@ export class Player<VM extends ViewModelTypes = ViewModelTypes> {
         this.#detachInput = p.scene.input.attach(wrapped, { mapPointer: (x, y, out) => this.#mapPointer(x, y, out) });
       }
     }
-    this.#relayout();
   }
 
   /** Releases what `#attachOutput` made. The scene, assets and renderer stay. */
@@ -647,6 +739,37 @@ async function buildRegistry(bundle: GriddleBundle, o: MountOptions, diagnostics
   return registry;
 }
 
+/** Builds one artboard's scene (with physics when it uses it), its renderer and its effects, over shared assets. */
+async function buildArtboard(
+  bundle: GriddleBundle,
+  info: ArtboardInfo,
+  options: MountOptions,
+  registry: RuntimeRegistry,
+  diagnostics: Diagnostic[],
+  assets: RenderAssets,
+): Promise<{ scene: Scene; physics: { dispose(): void } | null; renderer: SceneRenderer; fx: { passes(): readonly PostPass[] } | null }> {
+  const loadOptions = { registry, artboard: info.name, dev: options.dev ?? false };
+  let scene: Scene;
+  let physics: { dispose(): void } | null = null;
+  if (info.uses.physics) {
+    const mod = (await loadPhysics()) as typeof import("@griddle/physics/load");
+    const r = await mod.loadSceneWithPhysics(bundle.file, { ...loadOptions, force: true, ...(options.physics?.loader === undefined ? {} : { loader: options.physics.loader }) });
+    scene = r.scene;
+    physics = r.physics;
+  } else {
+    scene = loadScene(bundle.file, loadOptions).scene;
+  }
+  const renderer = new SceneRenderer(assets);
+  renderer.background = assets.backgroundOf(info.name);
+  let fx: { passes(): readonly PostPass[] } | null = null;
+  if (info.uses.fx.length > 0) {
+    const mod = (await loadFxState()) as typeof import("@griddle/fx/state");
+    fx = mod.fxOf(scene).bind(renderer);
+  }
+  void diagnostics;
+  return { scene, physics, renderer, fx };
+}
+
 /**
  * Mounts a project on a container (a canvas is made inside it) or on a canvas you made. Resolves with the player, or with
  * `{ ok: false, diagnostics }`; it never rejects. Use {@link mount} when you would rather catch an exception.
@@ -675,34 +798,13 @@ export async function tryMount<VM extends ViewModelTypes = ViewModelTypes>(targe
     const registry = await buildRegistry(bundle, options, diagnostics);
     if (options.signal?.aborted) return abort();
 
-    const dev = options.dev ?? loaded.fromSource;
-    const loadOptions = { registry, artboard: info.name, dev };
-    let scene: Scene;
-    let physics: { dispose(): void } | null = null;
-    if (info.uses.physics) {
-      const mod = (await loadPhysics()) as typeof import("@griddle/physics/load");
-      if (options.signal?.aborted) return abort();
-      const r = await mod.loadSceneWithPhysics(bundle.file, { ...loadOptions, force: true, ...(options.physics?.loader === undefined ? {} : { loader: options.physics.loader }) });
-      scene = r.scene;
-      physics = r.physics;
-      if (options.signal?.aborted) {
-        physics?.dispose();
-        scene.dispose();
-        return abort();
-      }
-    } else {
-      scene = loadScene(bundle.file, loadOptions).scene;
-    }
-    built.push({ stop: () => (physics?.dispose(), scene.dispose()) });
-
     const assets = new RenderAssets(bundle.assets);
-    const renderer = new SceneRenderer(assets);
-    renderer.background = assets.backgroundOf(info.name);
-
-    let fx: { passes(): readonly PostPass[] } | null = null;
-    if (info.uses.fx.length > 0) {
-      const mod = (await loadFxState()) as typeof import("@griddle/fx/state");
-      fx = mod.fxOf(scene).bind(renderer);
+    const art = await buildArtboard(bundle, info, { ...options, dev: options.dev ?? loaded.fromSource }, registry, diagnostics, assets);
+    const { scene, physics, renderer, fx } = art;
+    built.push({ stop: () => (physics?.dispose(), scene.dispose()) });
+    if (options.signal?.aborted) {
+      built.pop()?.stop();
+      return abort();
     }
 
     const a11yOn = options.a11y !== false;
@@ -737,7 +839,7 @@ export async function tryMount<VM extends ViewModelTypes = ViewModelTypes>(targe
       canvas = target as HTMLCanvasElement;
     }
 
-    const player = new Player<VM>({ target, bundle, info, scene, assets, renderer, fx, a11yModule, physics, options, host, diagnostics }, canvas, owned);
+    const player = new Player<VM>({ target, bundle, registry, info, scene, assets, renderer, fx, a11yModule, physics, options: { ...options, dev: options.dev ?? loaded.fromSource }, host, diagnostics }, canvas, owned);
     built.length = 0;
     try {
       player._start();

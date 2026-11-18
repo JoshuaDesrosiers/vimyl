@@ -16,7 +16,7 @@ import { sampleFiles } from "./sample";
  */
 export function createEditor(w: Window & typeof globalThis): Editor {
   const env = browserEnv(w, lazyDraftStore(w), announce);
-  const session = new Session(Project.fromFiles("hud", sampleFiles()), env);
+  const session = new Session(Project.fromFiles("home", sampleFiles()), env);
   const editor = new Editor(session, safeStore(w));
   editor.play.configure(browserPlayDeps());
   // The worker importer's client loads with the first import.

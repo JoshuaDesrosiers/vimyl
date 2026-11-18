@@ -32,7 +32,8 @@ const BUDGET = {
   /** Every piece summed (entry, accessibility, all fx, all physics components, the `.grd` compiler), wasm excluded. */
   allBytes: Math.ceil(87_831 * 1.05),
   /** `<griddle-player>` on top of the entry. */
-  elementBytes: Math.ceil(1_150 * 1.05),
+  // Measured as the difference of two gzipped bundles, so it moves a little when the entry changes (1213 B after clipping masks).
+  elementBytes: Math.ceil(1_215 * 1.05),
 } as const;
 
 const SHARED = ["@griddle/core", "@griddle/lang", "@griddle/render", "@dimforge/*"];

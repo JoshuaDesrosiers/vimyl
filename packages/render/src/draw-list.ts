@@ -71,6 +71,12 @@ export class DrawList {
   count = 0;
   /** {@link lookBits} added to every quad pushed while set (the renderer sets it per node). `clear()` resets it. */
   look = 0;
+  /**
+   * Clip runs: `[first, x, y, w, h]` per run, in instance order. From `first` on, quads are clipped to the rectangle (a
+   * negative `w` means no clip). Only `clipCount` runs are meaningful; the array only grows.
+   */
+  clips = new Int32Array(5 * 8);
+  clipCount = 0;
 
   constructor(capacity = 256) {
     this.data = new Float32Array(Math.max(1, capacity) * STRIDE);
@@ -80,6 +86,38 @@ export class DrawList {
   clear(): void {
     this.count = 0;
     this.look = 0;
+    this.clipCount = 0;
+  }
+
+  /**
+   * Clips the quads pushed from now on to a rectangle (whole pixels); `w < 0` turns clipping off. A run that would start where
+   * the previous one does replaces it, and a run equal to the previous one is not added.
+   *
+   * @example
+   * list.clip(10, 10, 40, 12); // children of a clipping node
+   * list.clip(0, 0, -1, -1);   // back to no clip
+   */
+  clip(x: number, y: number, w: number, h: number): void {
+    let n = this.clipCount;
+    const c = this.clips;
+    if (n > 0) {
+      const o = (n - 1) * 5;
+      if (c[o + 1] === x && c[o + 2] === y && c[o + 3] === w && c[o + 4] === h) return;
+      if (c[o] === this.count) n--;
+    } else if (w < 0) return;
+    let o = n * 5;
+    if (o + 5 > c.length) {
+      const next = new Int32Array(c.length * 2);
+      next.set(c);
+      this.clips = next;
+    }
+    const d = this.clips;
+    d[o++] = this.count;
+    d[o++] = x;
+    d[o++] = y;
+    d[o++] = w;
+    d[o] = h;
+    this.clipCount = n + 1;
   }
 
   /** Instances the list holds without growing. */

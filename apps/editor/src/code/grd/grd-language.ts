@@ -25,7 +25,7 @@ export const NODE_KEYWORDS: readonly string[] = ["camera", "rect", "sprite", "ni
 /** Every word the language gives a meaning to (they are highlighted as keywords). */
 export const KEYWORDS: ReadonlySet<string> = new Set([
   "griddle", ...DECL_KEYWORDS, ...NODE_KEYWORDS,
-  "at", "size", "fill", "color", "align", "bind", "font", "opacity", "blend", "advance", "palette", "initial", "state", "play", "when", "on", "after", "end", "loop", "from", "range",
+  "at", "size", "fill", "color", "align", "bind", "font", "opacity", "blend", "frame", "clip", "fit", "pad", "goto", "advance", "palette", "initial", "state", "play", "when", "on", "after", "end", "loop", "from", "range",
   "true", "false", "and", "or", "not", "fps", "gravity", "scale", "rate", "layers", "deterministic", "top", "right", "bottom", "left", "stretch", "tile",
   "number", "bool", "trigger", "ms", "transparent", "disabled", "label", "bg",
 ]);

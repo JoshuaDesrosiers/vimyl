@@ -101,6 +101,8 @@ ull and report raw stacks.
   onDiagnostic: ((d: CoreDiagnostic) => void) | null = null;
   /** Called when a state machine changes state (for live-region announcements). */
   onStateChange: ((machine: string, state: string) => void) | null = null;
+  /** Called by {@link Scene.switchArtboard}; the player sets it (and switches after the current frame). */
+  onSwitch: ((artboard: string) => void) | null = null;
   /** Called by {@link Scene.emit}: how a script talks to the host page (`player.on("event", ...)`). */
   onEvent: ((name: string, payload: unknown) => void) | null = null;
   /** Interaction state of the nodes, read by `when node.hovered` conditions. `null` reads as nothing hovered, pressed or focused. */
@@ -185,6 +187,17 @@ ull and report raw stacks.
   get registry(): RuntimeRegistry {
     if (this.registryRef === null) throw new Error("This scene was created without a component registry");
     return this.registryRef;
+  }
+
+  /**
+   * Asks the player to show another artboard of the project (a menu to a settings screen). The switch happens after the
+   * current frame; this scene is then disposed. Without a player (a test, a bare scene) nothing happens.
+   *
+   * @example
+   * this.scene.switchArtboard("Settings");
+   */
+  switchArtboard(name: string): void {
+    this.onSwitch?.(name);
   }
 
   // ------------------------------------------------------------------ nodes

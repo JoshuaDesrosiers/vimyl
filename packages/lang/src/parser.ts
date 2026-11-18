@@ -1100,6 +1100,12 @@ class Parser {
   /** `frame=2` (sprites and nine-slices), `opacity=0.5` and `blend=add` (every node), after the node's form. */
   parseLook(node: SceneNode): void {
     for (;;) {
+      // `clip`: the node clips its children to its box (a clipping mask).
+      if (this.isWord("clip") && this.kindAt(this.pos + 1) !== TK.Equals) {
+        this.pos++;
+        node.props.clip = { t: "bool", v: true };
+        continue;
+      }
       if (this.isWord("frame") && this.kindAt(this.pos + 1) === TK.Equals) {
         this.pos += 2;
         if (this.kind() === TK.Number) node.props.frame = { t: "num", v: Number(this.text(this.pos++)) };
@@ -1757,6 +1763,7 @@ class Parser {
     const name = this.text(nameTok);
     if (this.expect(TK.LBrace) < 0) return null;
     const plays: { name: string; span: Span }[] = [];
+    let goto: { name: string; span: Span } | null = null;
     let trailingComments: string[] = [];
     for (;;) {
       const k = this.kind();
@@ -1773,12 +1780,16 @@ class Parser {
         this.pos++;
         const t = this.expectIdent("a timeline name");
         if (t >= 0) plays.push({ name: this.text(t), span: this.spanAt(t) });
+      } else if (this.isWord("goto")) {
+        this.pos++;
+        const t = this.expectIdent("an artboard name");
+        if (t >= 0) goto = { name: this.text(t), span: this.spanAt(t) };
       } else {
-        this.errorHere("parse/unexpected-token", `unexpected ${this.describe(this.pos)} in state, expected \`play <timeline>\``);
+        this.errorHere("parse/unexpected-token", `unexpected ${this.describe(this.pos)} in state, expected \`play <timeline>\` or \`goto <Artboard>\``);
         this.pos++;
       }
     }
-    return { kind: "state", name, plays, span, comments: stateComments, trailingComments };
+    return goto === null ? { kind: "state", name, plays, span, comments: stateComments, trailingComments } : { kind: "state", name, plays, goto, span, comments: stateComments, trailingComments };
   }
 
   parseTransition(): TransitionNode | null {

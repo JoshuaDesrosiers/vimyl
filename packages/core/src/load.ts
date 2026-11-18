@@ -205,8 +205,18 @@ export function loadScene(file: FileNode, options: LoadOptions): LoadResult {
     if (d.kind !== "machine") continue;
     const machine = compileMachine(scene, d);
     if (machine === null) continue;
+    // States with `goto <Artboard>` switch the player when they are entered.
+    const gotos = d.states.map((s) => s.goto?.name ?? null);
     scene.machines.push(
-      new MachineRunner(machine, (mm, _from, to) => scene.onStateChange?.(mm.name, mm.states[to]!), scene.onTimelineRestore),
+      new MachineRunner(
+        machine,
+        (mm, _from, to) => {
+          scene.onStateChange?.(mm.name, mm.states[to]!);
+          const g = gotos[to];
+          if (g !== null && g !== undefined) scene.switchArtboard(g);
+        },
+        scene.onTimelineRestore,
+      ),
     );
   }
 

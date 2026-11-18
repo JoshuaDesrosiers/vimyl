@@ -407,6 +407,7 @@ class Printer {
         break;
     }
     if (p.frame !== undefined) head += ` frame=${printValue(p.frame)}`;
+    if (p.clip !== undefined && p.clip.t === "bool" && p.clip.v) head += " clip";
     if (p.opacity !== undefined) head += ` opacity=${printValue(p.opacity)}`;
     if (p.blend !== undefined) head += ` blend=${printValue(p.blend)}`;
     if (n.components.length === 0 && n.children.length === 0 && n.trailingComments.length === 0) {
@@ -495,11 +496,12 @@ class Printer {
       if (s.trailingComments.length > 0) {
         this.lines.push(`  state ${pad(s.name, sw)} {`);
         for (const p of s.plays) this.lines.push(`    play ${p.name}`);
+        if (s.goto) this.lines.push(`    goto ${s.goto.name}`);
         this.comments(s.trailingComments, "    ");
         this.lines.push("  }");
         continue;
       }
-      const plays = s.plays.map((p) => `play ${p.name}`).join("  ");
+      const plays = [...s.plays.map((p) => `play ${p.name}`), ...(s.goto ? [`goto ${s.goto.name}`] : [])].join("  ");
       this.lines.push(`  state ${pad(s.name, sw)} { ${plays}${plays.length > 0 ? " " : ""}}`);
     }
     if (m.transitions.length > 0) {

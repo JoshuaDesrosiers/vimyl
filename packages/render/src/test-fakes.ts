@@ -452,6 +452,9 @@ ame(args)`. */
   blendFuncSeparate(): void {
     this.n("blendFuncSeparate");
   }
+  scissor(): void {
+    this.n("scissor");
+  }
   isContextLost(): boolean {
     this.counts.isContextLost = (this.counts.isContextLost ?? 0) + 1;
     return this.lost;

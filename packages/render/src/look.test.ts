@@ -131,6 +131,7 @@ describe("WebGL2: blend runs", () => {
     expect(f.gl.draws.slice(-2)).toEqual([2, 2]);
     expect(f.gl.counts.enable).toBe(1);
     expect(f.gl.counts.blendFuncSeparate).toBe(2);
-    expect(f.gl.counts.disable).toBe(1);
+    // Blending and the scissor are both turned off after the runs.
+    expect(f.gl.counts.disable).toBe(2);
   });
 });

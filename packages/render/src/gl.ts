@@ -54,6 +54,7 @@ type Methods =
   | "disable"
   | "enable"
   | "blendFuncSeparate"
+  | "scissor"
   | "isContextLost";
 
 /** What the WebGL2 backend needs from a context. */

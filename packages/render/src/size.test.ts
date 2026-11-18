@@ -2,8 +2,8 @@
  * Size budget of `@griddle/render`.
  *
  * The runtime entry (core, render, player) must fit in 40 kB min+gz (`quality-bar.md`, owner decision
- * 2026-11-17; enforced in `@griddle/runtime`'s `size.test.ts`). The renderer's share is 12 kB (raised from
- * 11 kB when per-node opacity and blend modes were added to both backends).
+ * 2026-11-17; enforced in `@griddle/runtime`'s `size.test.ts`). The renderer's share is 13 kB (11 kB, then
+ * 12 kB with per-node opacity and blend modes, 13 kB with clipping masks and fit-to-text layout).
  *
  * What counts is the code a shipped game imports (`size-entry.ts`): both backends, the shaders,
  * the four built-in post passes, the scene renderer, the assets and the layout math. Asset
@@ -16,7 +16,7 @@ import { gzipSync } from "node:zlib";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 
-const RENDER_BUDGET_BYTES = 12 * 1024;
+const RENDER_BUDGET_BYTES = 13 * 1024;
 
 async function bundle(file: string): Promise<{ min: number; gz: number }> {
   const result = await build({

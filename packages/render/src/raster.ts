@@ -63,7 +63,35 @@ export function rasterize(
 ): void {
   const data = list.data;
   const count = list.count;
+  const clips = list.clips;
+  const clipCount = list.clipCount;
+  let run = -1;
+  let cx0 = 0;
+  let cy0 = 0;
+  let cx1 = w;
+  let cy1 = h;
   for (let n = 0; n < count; n++) {
+    // Advance to the clip run of this quad.
+    while (run + 1 < clipCount && clips[(run + 1) * 5]! <= n) {
+      run++;
+      const o = run * 5;
+      const cw = clips[o + 3]!;
+      if (cw < 0) {
+        cx0 = 0;
+        cy0 = 0;
+        cx1 = w;
+        cy1 = h;
+      } else {
+        cx0 = clips[o + 1]!;
+        cy0 = clips[o + 2]!;
+        cx1 = cx0 + cw;
+        cy1 = cy0 + clips[o + 4]!;
+        if (cx0 < 0) cx0 = 0;
+        if (cy0 < 0) cy0 = 0;
+        if (cx1 > w) cx1 = w;
+        if (cy1 > h) cy1 = h;
+      }
+    }
     const o = n * STRIDE;
     // Every field is converted to int32 once: a Float32Array read is a double, and a double loop counter slows every pixel.
     const qx = data[o]! | 0;
@@ -84,10 +112,11 @@ export function rasterize(
     const flipX = (flags & FLAG.FLIP_X) !== 0;
     const flipY = (flags & FLAG.FLIP_Y) !== 0;
 
-    const x0 = qx < 0 ? 0 : qx;
-    const y0 = qy < 0 ? 0 : qy;
-    const x1 = qx + qw > w ? w : qx + qw;
-    const y1 = qy + qh > h ? h : qy + qh;
+    const x0 = qx < cx0 ? cx0 : qx;
+    const y0 = qy < cy0 ? cy0 : qy;
+    const x1 = qx + qw > cx1 ? cx1 : qx + qw;
+    const y1 = qy + qh > cy1 ? cy1 : qy + qh;
+    if (x1 <= x0 || y1 <= y0) continue;
 
     if ((flags & LOOK_MASK) !== 0) {
       // Composited quads take one general path: map every pixel, then blend it over what is there.

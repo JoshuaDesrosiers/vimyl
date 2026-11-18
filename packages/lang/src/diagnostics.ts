@@ -136,6 +136,8 @@ export const DIAGNOSTIC_CODES = [
   "grd/opacity-range",
   "grd/frame-range",
   "grd/frame-not-allowed",
+  "grd/clip-not-allowed",
+  "grd/unknown-artboard",
   "grd/unknown-blend",
   "grd/bad-align",
   "grd/bad-size-value",

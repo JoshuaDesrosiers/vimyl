@@ -91,6 +91,8 @@ export class SceneNode {
   private _align = "";
   private _font = "";
   private _fontSize = 1;
+  /** Clips its descendants to its box when drawn (`.grd` `clip`): a clipping mask. */
+  clip = false;
   /** Sized by its text children plus `padX`/`padY` (`.grd` `size fit pad=X,Y`); the renderer's layout writes width and height. */
   fit = false;
   padX = 0;

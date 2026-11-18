@@ -674,6 +674,9 @@ class Validator {
         }
       }
     }
+    if (props.clip !== undefined && n.nodeType !== "rect" && n.nodeType !== "nineslice") {
+      this.error("grd/clip-not-allowed", `\`${n.id}\` is a ${n.nodeType}; only rects and nine-slices (which have a box) can clip their children`, n.span, "put the children in a rect or nine-slice with `clip`");
+    }
     const fr = props.frame;
     if (fr !== undefined && fr.t === "num") {
       const ref = n.nodeType === "sprite" || n.nodeType === "nineslice" ? (props.sprite?.t === "ident" ? props.sprite.v : n.id) : null;
@@ -1029,6 +1032,10 @@ class Validator {
       if (prev) {
         this.error("grd/machine-duplicate-state", `state \`${s.name}\` is declared twice in \`${m.name}\``, s.span, `first declared on line ${prev.line}`);
       } else states.set(s.name, s.span);
+      if (s.goto) {
+        const names = this.file.decls.flatMap((d) => (d.kind === "artboard" ? [d.name] : []));
+        if (!names.includes(s.goto.name)) this.error("grd/unknown-artboard", `state \`${s.name}\` goes to artboard \`${s.goto.name}\`, which is not declared`, s.goto.span, nearby(s.goto.name, names, "artboards"));
+      }
       for (const p of s.plays) {
         if (!this.timelines.has(p.name)) {
           this.error("grd/machine-unknown-timeline", `state \`${s.name}\` plays timeline \`${p.name}\`, which is not declared`, p.span, nearby(p.name, this.timelines.keys(), "timelines"));

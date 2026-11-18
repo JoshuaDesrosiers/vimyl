@@ -15,6 +15,7 @@
  * - a rect or nine-slice with `size fit` takes the size of its widest and tallest visible text child, plus its padding on
  *   both sides and, for a nine-slice, its border (the rule's insets). It is laid out before it is drawn, every frame, so a
  *   bound label resizes its button at once.
+ * - a rect or nine-slice with `clip` clips its descendants to its box (intersected with any outer clip): a clipping mask.
  * - `opacity` multiplies down the tree (a fully transparent subtree is skipped); `blend` applies to the node and to
  *   the descendants that keep `normal`. Both travel as look bits on the quads (see `lookBits`).
  *
@@ -65,6 +66,11 @@ export class SceneRenderer {
   fx: RenderFx = NO_FX;
   #slices = new NineSliceCache();
   #target: FrameTarget = { w: 0, h: 0, clear: 0 };
+  /** The current clip rectangle while drawing (`#cw < 0`: none). */
+  #cx = 0;
+  #cy = 0;
+  #cw = -1;
+  #ch = -1;
 
   constructor(readonly assets: RenderAssets) {
     const names = Object.keys(assets.backgrounds);
@@ -95,8 +101,11 @@ export class SceneRenderer {
     const main = cam === scene.camera;
     const ox = (0 - Math.round(scene.px[cam.slot]!) + (main ? fx.shakeX : 0)) | 0;
     const oy = (0 - Math.round(scene.py[cam.slot]!) + (main ? fx.shakeY : 0)) | 0;
+    this.#cw = -1;
+    this.#ch = -1;
     this.#children(scene, scene.root, ox, oy, 255, 0);
     this.list.look = 0;
+    this.list.clip(0, 0, -1, -1);
     fx.overlay(this.list, ox, oy);
   }
 
@@ -161,7 +170,36 @@ export class SceneRenderer {
       default:
         break;
     }
-    if (n.children.length > 0) this.#children(scene, n, x, y, alpha, blend);
+    if (n.children.length > 0) {
+      if (n.clip) {
+        // Clip the subtree to this node's box (inside any outer clip), then put the outer clip back.
+        const px = this.#cx;
+        const py = this.#cy;
+        const pw = this.#cw;
+        const ph = this.#ch;
+        let x0 = x;
+        let y0 = y;
+        let x1 = (x + Math.round(scene.pw[slot]!)) | 0;
+        let y1 = (y + Math.round(scene.ph[slot]!)) | 0;
+        if (pw >= 0) {
+          if (px > x0) x0 = px;
+          if (py > y0) y0 = py;
+          if (px + pw < x1) x1 = (px + pw) | 0;
+          if (py + ph < y1) y1 = (py + ph) | 0;
+        }
+        this.#cx = x0;
+        this.#cy = y0;
+        this.#cw = x1 > x0 ? (x1 - x0) | 0 : 0;
+        this.#ch = y1 > y0 ? (y1 - y0) | 0 : 0;
+        this.list.clip(this.#cx, this.#cy, this.#cw, this.#ch);
+        this.#children(scene, n, x, y, alpha, blend);
+        this.#cx = px;
+        this.#cy = py;
+        this.#cw = pw;
+        this.#ch = ph;
+        this.list.clip(px, py, pw, ph);
+      } else this.#children(scene, n, x, y, alpha, blend);
+    }
   }
 
   #fit(scene: Scene, n: SceneNode): void {

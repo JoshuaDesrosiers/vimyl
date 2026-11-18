@@ -398,6 +398,23 @@ export function NodeInspector({ targets, file }: { targets: readonly Target[]; f
             {LOOK_SPECS.map((s) => (
               <PropRowControl key={s.key} spec={s} owner={owner} nodes={nodes} ctx={ctx} file={file} />
             ))}
+            {nodes.every((n) => n.nodeType === "rect" || n.nodeType === "nineslice") ? (
+              <div className="prop one" data-prop="clip">
+                <span className="lbl">clip</span>
+                <label className="fit-tog" title="Clip children to this node's box (a clipping mask)">
+                  <input
+                    type="checkbox"
+                    className="chk"
+                    checked={nodes.every((n) => n.props.clip?.t === "bool" && n.props.clip.v)}
+                    onChange={(e) => {
+                      const on = e.currentTarget.checked;
+                      editor.doc.peek()?.run(on ? "Clip children" : "Stop clipping", nodes.map((n) => ({ t: "setProp" as const, node: { owner, id: n.id }, key: "clip", value: on ? ({ t: "bool", v: true } as const) : null })));
+                    }}
+                  />
+                  children
+                </label>
+              </div>
+            ) : null}
           </div>
         </details>
       ) : null}

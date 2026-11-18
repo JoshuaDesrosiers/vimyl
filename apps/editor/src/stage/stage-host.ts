@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The stage's runtime: the real `@griddle/runtime` player (WebGL2, or Canvas2D when it is not there) running the paused
  * artboard. The stage never has a renderer of its own. A rebuild mounts a new player on a fresh surface and swaps it in when
  * it is ready, so the picture never goes blank; edits that can be patched in place are applied to the live scene instead.
@@ -124,6 +124,8 @@ export class StageHost {
     const old = this.current;
     const oldSurface = this.surface;
     this.current = r.player;
+    // The stage edits one artboard: a `goto` state or a script must not switch it away (only Play does).
+    r.player.scene.onSwitch = null;
     this.surface = surface;
     this.source = src;
     this.visionBackend = sim !== null && r.player.backend instanceof sim.VisionBackend ? r.player.backend : null;

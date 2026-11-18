@@ -117,6 +117,7 @@ function applyProps(node: SceneNode, ast: AstSceneNode): void {
   if (p.sprite?.t === "ident") node.sprite = p.sprite.v;
   if (p.text?.t === "str") node.text = p.text.v;
   if (p.frame?.t === "num") node.frame = p.frame.v;
+  if (p.clip?.t === "bool") node.clip = p.clip.v;
   if (p.opacity?.t === "num") node.opacity = p.opacity.v;
   if (p.blend?.t === "ident") node.blend = p.blend.v;
   if (ast.nodeType === "progress") node.value = 1;

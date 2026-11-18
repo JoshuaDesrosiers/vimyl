@@ -428,18 +428,31 @@ export class WebGL2Backend implements Backend {
         break;
       }
     }
-    if (!looks) {
+    const clips = list.clips;
+    const clipCount = list.clipCount;
+    if (!looks && clipCount === 0) {
       gl.uniform1i(sprite.uMode ?? null, 0);
       gl.drawArraysInstanced(TRIANGLE_STRIP, 0, 4, count);
       return;
     }
-    // Opacity or blend modes: blending on, one draw per run of quads that share a blend mode.
-    gl.enable(BLEND);
+    // Opacity, blend modes or clipping: one draw per run of quads that share a blend mode and a clip rectangle.
+    if (looks) gl.enable(BLEND);
+    let run = -1;
     let start = 0;
     while (start < count) {
+      while (run + 1 < clipCount && clips[(run + 1) * 5]! <= start) {
+        run++;
+        const o = run * 5;
+        if (clips[o + 3]! < 0) gl.disable(SCISSOR_TEST);
+        else {
+          gl.enable(SCISSOR_TEST);
+          gl.scissor(clips[o + 1]!, clips[o + 2]!, Math.max(0, clips[o + 3]!), Math.max(0, clips[o + 4]!));
+        }
+      }
+      const nextClip = run + 1 < clipCount ? clips[(run + 1) * 5]! : count;
       const mode = ((d[start * STRIDE + 9]! | 0) >> BLEND_SHIFT) & 3;
       let end = start + 1;
-      while (end < count && (((d[end * STRIDE + 9]! | 0) >> BLEND_SHIFT) & 3) === mode) end++;
+      while (end < nextClip && (((d[end * STRIDE + 9]! | 0) >> BLEND_SHIFT) & 3) === mode) end++;
       if (mode === 1) gl.blendFuncSeparate(ONE, ONE, ONE, ONE_MINUS_SRC_ALPHA);
       else if (mode === 2) gl.blendFuncSeparate(DST_COLOR, ZERO, ONE, ONE_MINUS_SRC_ALPHA);
       else if (mode === 3) gl.blendFuncSeparate(ONE_MINUS_DST_COLOR, ONE, ONE, ONE_MINUS_SRC_ALPHA);
@@ -451,6 +464,7 @@ export class WebGL2Backend implements Backend {
     }
     if (start > 0) this.#pointInstances(0);
     gl.disable(BLEND);
+    gl.disable(SCISSOR_TEST);
   }
 
   /** Points the instance attributes at instance `first` (WebGL2 has no base instance). */

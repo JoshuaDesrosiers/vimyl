@@ -369,6 +369,8 @@ export interface StateNode {
   kind: "state";
   name: string;
   plays: { name: string; span: Span }[];
+  /** `goto <Artboard>`: entering the state switches the player to that artboard. */
+  goto?: { name: string; span: Span } | null;
   span: Span;
   comments: string[];
   /** Comments inside the state body, before its closing `}`. */
