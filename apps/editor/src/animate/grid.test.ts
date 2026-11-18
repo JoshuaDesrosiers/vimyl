@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ZERO_SPAN, type TimelineNode, type TimelineTrackNode } from "@griddle/lang";
-import { KEY_SIZE, paintGrid, paintRuler, type DrawCtx } from "./grid-draw";
+import { KEY_SIZE, paintGrid, paintRuler, type DrawCtx, trackColor } from "./grid-draw";
 import { BEAT, CELL_W, ROW_H, RULER_H, TAIL_CELLS, clampFrame, contentSize, frameAtX, scrollToCell, trackAtY, visibleCells, xOfFrame, yOfTrack, type GridView } from "./grid-layout";
 import { keyId } from "./timeline-model";
 
@@ -116,10 +116,11 @@ describe("paintGrid", () => {
     }
   });
 
-  it("uses black and white only", () => {
+  it("is black and white, with each track's keys in its property's accent (a selected key is white with a black core)", () => {
     const rec = new Recorder();
     paintGrid(rec, 1, view(), { timeline: timeline(20, 3), selected: new Set([keyId(0, 0)]), drag: null });
-    expect(new Set(rec.rects.map((r) => r.style))).toEqual(new Set(["#fff", "#000"]));
+    const accents = new Set(timeline(20, 3).tracks.map((t) => trackColor(t.prop)));
+    expect(new Set(rec.rects.map((r) => r.style))).toEqual(new Set(["#fff", "#000", ...accents]));
   });
 
   it("draws a diamond for every visible key, and a selected key differs from an unselected one", () => {
@@ -129,7 +130,7 @@ describe("paintGrid", () => {
     const sel = new Recorder();
     paintGrid(sel, 1, view(), { timeline: tl, selected: new Set([keyId(0, 4)]), drag: null });
     // A diamond is KEY_SIZE bars (one per row); count the bars that are exactly the key's center row.
-    const centerBars = (rec: Recorder) => rec.rects.filter((r) => r.style === "#fff" && r.alpha === 1 && r.w === KEY_SIZE && r.h === 1).length;
+    const centerBars = (rec: Recorder) => rec.rects.filter((r) => r.style !== "#000" && r.alpha === 1 && r.w === KEY_SIZE && r.h === 1).length;
     expect(centerBars(plain)).toBe(20);
     expect(sel.rects.length).toBeGreaterThan(plain.rects.length);
     expect(sel.rects.some((r) => r.style === "#000" && r.w < KEY_SIZE && r.alpha === 1)).toBe(true);

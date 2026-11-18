@@ -5,7 +5,7 @@ import type { MenuEntry } from "../theme/Menu";
 import { MenuButton } from "../theme/MenuButton";
 import { useComputedValue, useSignalValue } from "../theme/use-signal";
 import { glyphOfKind, kindOf, nameOfKind } from "./animatable";
-import { paintGrid, paintRuler } from "./grid-draw";
+import { paintGrid, paintRuler, trackColor } from "./grid-draw";
 import { GridGesture } from "./grid-gesture";
 import { gridKey } from "./grid-keys";
 import { CELL_W, ROW_H, RULER_H, clampFrame, contentSize, frameAtX, scrollToCell, visibleCells, type GridView } from "./grid-layout";
@@ -200,7 +200,7 @@ export function TimelineBody({ ctl }: { ctl: TimelineController }) {
             const kind: PropKind | null = type === undefined ? null : kindOf(type, track.prop);
             return (
               <div key={`${track.node}.${track.prop}`} role="listitem" aria-setsize={tl.tracks.length} aria-posinset={t + 1} className="tl-track" aria-current={cell.track === t ? "true" : undefined} style={{ top: t * ROW_H - view.scrollY }}>
-                <span className="glyph" aria-hidden="true" title={kind === null ? undefined : nameOfKind(kind)}>
+                <span className="glyph" aria-hidden="true" title={kind === null ? undefined : nameOfKind(kind)} style={cell.track === t ? undefined : { color: trackColor(track.prop) }}>
                   {kind === null ? "!" : glyphOfKind(kind)}
                 </span>
                 <button type="button" className="tl-tname" title={`${track.node} > ${track.prop}${kind === null ? " (not animatable)" : `, ${nameOfKind(kind)}`}`} onClick={() => ctl.moveCell(t, editor.animate.frame.peek())}>

@@ -45,3 +45,33 @@ describe("browser zoom stays the browser's outside the stage", () => {
     r.unmount();
   });
 });
+
+describe("tab, sidebar, frame and help shortcuts", () => {
+  const k = (key: string, mods: Partial<{ ctrlKey: boolean; shiftKey: boolean; altKey: boolean; code: string }> = {}) =>
+    shortcutFor({ key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...mods } as Parameters<typeof shortcutFor>[0]);
+
+  it("maps the editor's own keys, using Alt where browsers keep Ctrl for their tabs", () => {
+    expect(k("p", { ctrlKey: true })).toBe("quickOpen");
+    expect(k("w", { altKey: true })).toBe("tabClose");
+    expect(k("T", { altKey: true, shiftKey: true })).toBe("tabReopen");
+    expect([k("PageDown", { altKey: true }), k("PageUp", { altKey: true })]).toEqual(["tabNext", "tabPrev"]);
+    expect([k("PageDown", { altKey: true, shiftKey: true }), k("PageUp", { altKey: true, shiftKey: true })]).toEqual(["tabMoveRight", "tabMoveLeft"]);
+    // Alt+Shift+digit types a symbol on most layouts: the physical key decides.
+    expect(k("!", { altKey: true, shiftKey: true, code: "Digit1" })).toBe("side1");
+    expect(k("%", { altKey: true, shiftKey: true, code: "Digit5" })).toBe("side5");
+    expect([k(","), k("."), k("?", { shiftKey: true })]).toEqual(["framePrev", "frameNext", "shortcuts"]);
+  });
+
+  it("the sidebar and frame commands do what they say", () => {
+    const { editor } = hudEditor();
+    editor.run("side2");
+    expect(editor.sideView.value).toBe("assets");
+    editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" });
+    editor.run("frameNext");
+    expect(editor.paint.frameChoice.value).toEqual({ sprite: "ghost", frame: 1 });
+    editor.run("frameNext");
+    expect(editor.paint.frameChoice.value).toEqual({ sprite: "ghost", frame: 0 });
+    editor.run("shortcuts");
+    expect(editor.shortcutsOpen.value).toBe(true);
+  });
+});

@@ -159,6 +159,8 @@ export class Editor {
   });
   /** Whether the Quick open list (Ctrl+P: any artboard, prefab, sprite, script or source by name) is showing. */
   readonly quickOpen = signal(false);
+  /** Whether the keyboard shortcuts sheet (`?`) is open. */
+  readonly shortcutsOpen = signal(false);
   /** The section the left sidebar shows. */
   readonly sideView = signal<SideView>("hierarchy");
   /** The sprite open in the Quick edit popover, if any. */
@@ -514,6 +516,35 @@ export class Editor {
       case "quickOpen":
         this.quickOpen.value = true;
         break;
+      case "shortcuts":
+        this.shortcutsOpen.value = true;
+        break;
+      case "side1":
+      case "side2":
+      case "side3":
+      case "side4":
+      case "side5": {
+        const order: SideView[] = ["hierarchy", "assets", "scripts", "animations", "data"];
+        this.sideView.value = order[Number(cmd.slice(4)) - 1]!;
+        announce(`${this.sideView.peek()} sidebar`);
+        break;
+      }
+      case "framePrev":
+      case "frameNext": {
+        // In a drawing tab: the previous or next frame of the sprite (wrapping), as Aseprite's , and . do.
+        const t = this.activeTab.peek();
+        const doc = this.doc.peek();
+        if (t === null || t.kind !== "sprite" || doc === null) break;
+        const sprite = doc.file.peek().decls.find((d) => d.kind === "sprite" && d.name === t.name);
+        const count = sprite !== undefined && sprite.kind === "sprite" ? sprite.frames.length : 0;
+        if (count < 2) break;
+        const c = this.paint.frameChoice.peek();
+        const cur = c !== null && c.sprite === t.name ? c.frame : 0;
+        const next = (cur + (cmd === "frameNext" ? 1 : -1) + count) % count;
+        this.paint.frameChoice.value = { sprite: t.name, frame: next };
+        announce(`Frame ${next + 1} of ${count}`);
+        break;
+      }
       case "toolPencil":
       case "toolEraser":
       case "toolFill":

@@ -103,3 +103,9 @@
 .ml-add { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .ml .err, .mp .err { font-style: normal; }
 .ml .warn, .mp .warn { opacity: .8; }
+/* IDE accents: the playhead, the ruler's beats and the dock's titles. */
+.tl-playhead { background: var(--acc-pink); }
+.dock-h .dtab[aria-selected="true"] { color: var(--acc); }
+.tl-bar .px, .mp-bar .px { color: var(--acc-purple); }
+.mg .mg-node.active .body { fill: var(--acc-green); }
+.mg .mg-node .port { fill: var(--acc); }

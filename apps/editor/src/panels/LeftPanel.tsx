@@ -55,7 +55,8 @@ export function LeftPanel() {
             aria-selected={v.id === view}
             aria-controls="side-panel"
             aria-label={v.label}
-            title={v.label}
+            title={`${v.label} (Alt+Shift+${i + 1})`}
+            aria-keyshortcuts={`Alt+Shift+${i + 1}`}
             tabIndex={v.id === view ? 0 : -1}
             onClick={() => (editor.sideView.value = v.id)}
             onKeyDown={(e) => onKey(e, i)}

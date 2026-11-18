@@ -28,6 +28,35 @@ export interface GridModel {
   drag: { refs: readonly KeyRef[]; delta: number; copy: boolean } | null;
 }
 
+/**
+ * The accent of a track by the property it animates (the IDE accents of tokens.css: one color per kind everywhere): position
+ * cyan, size blue, frame and sprite yellow, colors and visibility pink, text green, opacity purple, values orange.
+ */
+export function trackColor(prop: string): string {
+  switch (prop) {
+    case "x":
+    case "y":
+      return "#7dcfff";
+    case "w":
+    case "h":
+      return "#8aadf4";
+    case "frame":
+    case "sprite":
+      return "#f9e2af";
+    case "fill":
+    case "color":
+    case "visible":
+      return "#ff7ab2";
+    case "text":
+    case "align":
+      return "#a6e3a1";
+    case "opacity":
+      return "#c099ff";
+    default:
+      return "#ffb46b";
+  }
+}
+
 /** The size of a diamond key in CSS pixels (odd, so it has a center pixel). */
 export const KEY_SIZE = 9;
 
@@ -99,9 +128,10 @@ export function paintGrid(ctx: DrawCtx, dpr: number, view: GridView, m: GridMode
   // Out of range: dither from the end of the timeline to the right edge, over the whole height.
   dither(ctx, s, Math.max(0, endX), 0, W, H, Math.round(-view.scrollX * s), Math.round(-view.scrollY * s));
 
-  ctx.fillStyle = "#fff";
   for (let t = v.track0; t <= v.track1; t++) {
     const track = tl.tracks[t]!;
+    const color = trackColor(track.prop);
+    ctx.fillStyle = color;
     const cy = yOfTrack(view, t) + ROW_H / 2;
     // Hold spans: a line from each key to the next one (or to the end of the timeline), only where it is visible.
     const first = Math.max(0, indexAtOrBefore(track.keys, v.frame0));
@@ -123,7 +153,7 @@ export function paintGrid(ctx: DrawCtx, dpr: number, view: GridView, m: GridMode
       if (k.frame < v.frame0) continue;
       const cx = xOfFrame(view, k.frame) + CELL_W / 2;
       const on = m.selected.has(keyId(t, k.frame));
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = on ? "#fff" : color;
       diamond(ctx, s, cx, cy, false);
       if (on) {
         // A selected key has a black core: inverted, not colored.

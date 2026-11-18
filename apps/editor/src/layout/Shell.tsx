@@ -37,7 +37,8 @@ export function Shell({ left, center, inspector, status, tools }: ShellProps) {
   const rightW = useSignalValue(l.right);
   const prompt = useSignalValue(editor.prompt);
   const confirmation = useSignalValue(editor.confirmation);
-  const dialogs = useLoaded(dialogsChunk, prompt === null && confirmation === null);
+  const sheet = useSignalValue(editor.shortcutsOpen);
+  const dialogs = useLoaded(dialogsChunk, prompt === null && confirmation === null && !sheet);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,7 +77,7 @@ export function Shell({ left, center, inspector, status, tools }: ShellProps) {
         {inspector}
       </main>
       {status}
-      {dialogs !== null && (prompt !== null || confirmation !== null) ? <dialogs.default /> : null}
+      {dialogs !== null && (prompt !== null || confirmation !== null || sheet) ? <dialogs.default /> : null}
     </div>
   );
 }

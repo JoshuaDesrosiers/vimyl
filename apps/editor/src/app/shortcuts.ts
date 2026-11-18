@@ -23,6 +23,14 @@ export type CommandId =
   | "tabMoveLeft"
   | "tabMoveRight"
   | "quickOpen"
+  | "shortcuts"
+  | "side1"
+  | "side2"
+  | "side3"
+  | "side4"
+  | "side5"
+  | "framePrev"
+  | "frameNext"
   | "zoomIn"
   | "zoomOut"
   | "zoomFit"
@@ -106,6 +114,12 @@ export function shortcutFor(e: KeyLike): CommandId | null {
     if (k === "p" && !e.shiftKey) return "quickOpen";
     return null;
   }
+  // Sidebar sections: Alt+Shift+1..5 (Hierarchy, Assets, Scripts, Animations, Data). `code` keeps them layout-independent.
+  if (e.altKey && e.shiftKey && !mod) {
+    const code = (e as { code?: string }).code ?? "";
+    const n = /^Digit([1-5])$/.exec(code)?.[1] ?? (k >= "1" && k <= "5" ? k : null);
+    if (n !== null && n !== undefined) return `side${n}` as CommandId;
+  }
   // Document tabs. Browsers keep Ctrl+W, Ctrl+Tab and Ctrl+PageUp for their own tabs, so the editor's use Alt.
   if (e.altKey && !mod) {
     if (k === "w" && !e.shiftKey) return "tabClose";
@@ -122,6 +136,8 @@ export function shortcutFor(e: KeyLike): CommandId | null {
   if (mod || e.altKey) return null;
   if (isInteractiveTarget(e.target, e.key)) return null;
   if (k === " ") return "togglePlay";
+  if (k === "?") return "shortcuts";
+  if (!ownsPlainKeys(e.target) && (k === "," || k === ".")) return k === "," ? "framePrev" : "frameNext";
   if (k === "Escape") return "stop";
   if (!e.shiftKey && !ownsPlainKeys(e.target)) {
     const tool = TOOL_COMMANDS[k];

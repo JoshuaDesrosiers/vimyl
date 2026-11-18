@@ -1,0 +1,7 @@
+/* The keyboard shortcuts sheet (a lazy chunk with the dialogs). */
+.keys-sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px 20px; max-width: 760px; max-height: 70vh; overflow: auto; }
+.keys-sheet h3 { margin: 0 0 6px; font-weight: normal; color: var(--acc); }
+.keys-sheet dl { margin: 0; display: grid; gap: 3px; }
+.keys-sheet dl > div { display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 10px; }
+.keys-sheet dt, .keys-sheet dd { margin: 0; }
+.keys-sheet kbd { font: inherit; color: var(--acc-yellow); }
