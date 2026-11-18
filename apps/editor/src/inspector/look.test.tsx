@@ -59,3 +59,20 @@ describe("Inspector: the Look section (opacity and blend)", () => {
     expect(patchesFor(setBlendOps("Hud", [ghost], "normal"), ctx)).toEqual([{ k: "str", id: "ghost", prop: "blend", value: "normal" }]);
   });
 });
+
+describe("Inspector: size to text (`size fit`)", () => {
+  it("the fit switch writes size fit pad=4,2, shows padding fields, and switches back to a fixed size", () => {
+    const { editor, project } = hudEditor();
+    const r = renderIn(editor, <Inspector />);
+    const doc = project.activeDoc.value!;
+    select(project, "floor");
+    const fit = () => r.container.querySelector<HTMLInputElement>(".fit-tog input")!;
+    expect(fit().checked).toBe(false);
+    flush(() => fit().click());
+    expect(doc.text()).toMatch(/rect floor at 0,54 size fit pad=4,2/);
+    expect(r.container.querySelector('[aria-label="padding x"]')).not.toBeNull();
+    flush(() => fit().click());
+    expect(doc.text()).toMatch(/rect floor at 0,54 size 32x16/);
+    r.unmount();
+  });
+});

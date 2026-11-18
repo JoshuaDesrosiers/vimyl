@@ -1142,10 +1142,25 @@ class Parser {
   parseSizeProp(node: SceneNode, required: boolean): void {
     if (this.isWord("size")) {
       this.pos++;
+      // `size fit [pad=X,Y]`: sized by the text it holds (a button that grows with its label).
+      if (this.isWord("fit")) {
+        this.pos++;
+        node.props.size = { t: "ident", v: "fit" };
+        if (this.isWord("pad") && this.kindAt(this.pos + 1) === TK.Equals) {
+          this.pos += 2;
+          const x = this.parseSignedNumber();
+          if (x === null) return;
+          if (this.expect(TK.Comma) < 0) return;
+          const y = this.parseSignedNumber();
+          if (y === null) return;
+          node.props.pad = { t: "vec", x, y };
+        }
+        return;
+      }
       if (this.kind() === TK.Size) {
         const s = this.parseSizeToken();
         node.props.size = { t: "vec", x: s.w, y: s.h };
-      } else this.expected("a size like 62x20");
+      } else this.expected("a size like 62x20, or `fit`");
     } else if (required) this.missing(node, "`size WxH`");
   }
 

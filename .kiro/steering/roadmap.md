@@ -22,6 +22,6 @@ Specs live in `.kiro/specs/<name>/` with `requirements.md` (EARS), `design.md` a
 | 12 | `editor-artboards` (artboard list, tabs, create/rename/duplicate/delete/resize, Fit all) | apps/editor | 8 | spec written |
 | 13 | `nested-artboards` (artboard instances with binds and trigger forwards; runtime, render, editor edit-in-place) | lang, core, render, physics, a11y, runtime, apps/editor | 1–12 | spec written |
 | 14 | `export-targets` (ESM, React, web component, single-file HTML, GIF/spritesheet) | runtime | 7 | spec written |
-| 15 | `demo-showcase` (HUD + platformer from `examples/`) | apps/demo | 7, 13 | spec written |
+| 15 | `demo-showcase` (component proof of concept: fit-to-text button, health bar, toggle, badge bound to page data; no game) | apps/demo | 7, 13 | spec written |
 
 When a spec is finished, update its row. When a spec changes the `.grd` format, update `grd-language` first.

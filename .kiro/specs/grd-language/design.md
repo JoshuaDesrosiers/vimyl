@@ -132,6 +132,14 @@ artboard Hud 96x64 { text title at 4,4 "HI" font=big size=2 color=y }
 - `font=<name>` and `size=<int>` are options of `text` nodes. `size` is a whole-number scale of the glyphs from 1 to 8 (default 1; `size=2` draws the 3x5 font as 6x10), never fractional, so text stays crisp. On a `rect` or `nineslice`, `size WxH` (no `=`) is unchanged.
 - Diagnostics: `grd/unknown-font`, `grd/text-size`, `grd/font-size`, `grd/font-advance`, `grd/font-no-glyphs`, `grd/font-reserved`, `grd/glyph-char`, `grd/glyph-duplicate`; the sprite codes `grd/row-length`, `grd/frame-rows`, `grd/char-not-in-palette` and `grd/unknown-palette` apply to glyph grids.
 
+### Fit-to-text size and frame (owner, 2026-11-17)
+
+- `rect` and `nineslice` accept `size fit [pad=X,Y]` instead of `size WxH`: the node is as big as its widest and tallest
+  visible text child, plus the padding on both sides, plus (nine-slice) the rule's border; at least 1 px of middle. The
+  renderer lays it out every frame, so a bound label resizes its button immediately.
+- `sprite` and `nineslice` accept `frame=N` (0-based, default 0): the frame shown when no timeline drives it
+  (`grd/frame-range`, `grd/frame-not-allowed`).
+
 ### Opacity, blend modes and relative position tracks (owner, 2026-11-17)
 
 - Every node may end its form with `opacity=<0..1>` and `blend=normal|add|multiply|screen` (after `bind` too):

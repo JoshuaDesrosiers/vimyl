@@ -11,7 +11,7 @@ export function RecoveryNotice() {
   const draft = useSignalValue(editor.session.pendingDraft);
   if (draft === null) return null;
   return (
-    <div role="region" aria-label="Recovered changes" style={{ position: "fixed", left: 12, bottom: 38, zIndex: 40, background: "#000", border: "1px solid #fff", boxShadow: "3px 3px 0 #fff", padding: 10, display: "grid", gap: 8, maxWidth: 360 }}>
+    <div role="region" aria-label="Recovered changes" style={{ position: "fixed", left: 12, bottom: 38, zIndex: 40, background: "var(--bk)", border: "1px solid #fff", boxShadow: "3px 3px 0 #fff", padding: 10, display: "grid", gap: 8, maxWidth: 360 }}>
       <span>
         Unsaved changes to <b>{draft.name}</b> from {new Date(draft.savedAt).toLocaleString()} were recovered.
       </span>

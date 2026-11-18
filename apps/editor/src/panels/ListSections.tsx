@@ -171,7 +171,7 @@ export function AssetsPanel() {
         {importControls !== null ? <importControls.ImportControls /> : null}
         <ul role="list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {sorted.map((r) => {
-            const kind = r.kind === "prefab" ? "prefab" : r.kind === "sprite" || r.kind === "nineslice" ? "sprite" : null;
+            const kind = r.kind === "artboard" ? "artboard" : r.kind === "prefab" ? "prefab" : r.kind === "sprite" || r.kind === "nineslice" ? "sprite" : null;
             const target: TabTarget | null = kind === null || doc === null ? null : { kind, doc: doc.path, name: r.name };
             const on = target !== null && activeTab !== null && activeTab.kind === target.kind && activeTab.doc === target.doc && activeTab.name === target.name;
             return (
@@ -181,7 +181,7 @@ export function AssetsPanel() {
                     type="button"
                     className="row"
                     aria-current={on ? "page" : undefined}
-                    title={`${r.kind === "prefab" ? "Edit prefab" : "Draw"} ${r.name}: click to preview, double-click to open${kind === "sprite" ? ", right-click for Quick edit" : ""}`}
+                    title={`${r.kind === "artboard" ? "Open artboard" : r.kind === "prefab" ? "Edit prefab" : "Draw"} ${r.name}: click to preview, double-click to open${kind === "sprite" ? ", right-click for Quick edit" : ""}`}
                     onClick={() => editor.openTab(target, { preview: true })}
                     onDoubleClick={() => editor.openTab(target)}
                     onKeyDown={(e) => {
@@ -201,7 +201,7 @@ export function AssetsPanel() {
                     }}
                     style={on ? { background: "#fff", color: "#000" } : undefined}
                   >
-                    <span className="glyph" data-t={r.kind} aria-hidden="true">{r.kind === "prefab" ? "P" : r.kind === "sprite" ? "S" : "N"}</span>
+                    <span className="glyph" data-t={r.kind} aria-hidden="true">{r.kind === "artboard" ? "A" : r.kind === "prefab" ? "P" : r.kind === "sprite" ? "S" : "N"}</span>
                     <span>{r.name}</span>
                     <span className="tail">{r.kind}, {r.detail}</span>
                   </button>

@@ -98,6 +98,13 @@ function applyProps(node: SceneNode, ast: AstSceneNode): void {
     node.x = p.at.x;
     node.y = p.at.y;
   }
+  if (p.size?.t === "ident" && p.size.v === "fit") {
+    node.fit = true;
+    if (p.pad?.t === "vec") {
+      node.padX = p.pad.x;
+      node.padY = p.pad.y;
+    }
+  }
   if (p.size?.t === "vec") {
     node.width = p.size.x;
     node.height = p.size.y;

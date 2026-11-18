@@ -1,5 +1,5 @@
 /* The code view and the Problems panel (a lazy chunk: not in the first load). */
-.code-view { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); background: #07080c; }
+.code-view { position: absolute; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr); background: #15161c; }
 .code-body { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
 .code-panes { position: relative; min-height: 0; }
 .code-pane, .code-cm { height: 100%; min-height: 0; }

@@ -666,7 +666,7 @@ class Validator {
   checkNode(n: SceneNode, ids: ReadonlyMap<string, Span>): void {
     this.naming("node", n.id, n.span, SNAKE, "snake_case");
     const props = n.props;
-    for (const key of ["at", "size"] as const) {
+    for (const key of ["at", "size", "pad"] as const) {
       const v = props[key];
       if (v !== undefined && v.t === "vec") {
         if (!Number.isInteger(v.x) || !Number.isInteger(v.y)) {

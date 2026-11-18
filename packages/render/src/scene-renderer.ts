@@ -12,6 +12,9 @@
  *   such a parent `at` is the anchor: its left edge, center or right edge by `align`.
  * - `camera` and `group` draw nothing themselves. Invisible, inactive and pooled nodes (and their
  *   subtrees) are skipped. The camera node's position scrolls the world.
+ * - a rect or nine-slice with `size fit` takes the size of its widest and tallest visible text child, plus its padding on
+ *   both sides and, for a nine-slice, its border (the rule's insets). It is laid out before it is drawn, every frame, so a
+ *   bound label resizes its button at once.
  * - `opacity` multiplies down the tree (a fully transparent subtree is skipped); `blend` applies to the node and to
  *   the descendants that keep `normal`. Both travel as look bits on the quads (see `lookBits`).
  *
@@ -132,6 +135,7 @@ export class SceneRenderer {
     // Integer alpha 0..255, multiplied down the tree; an own blend mode replaces the inherited one.
     const alpha = ((parentAlpha * ((scene.popacity[slot]! * 255 + 0.5) | 0) + 127) / 255) | 0;
     if (alpha <= 0) return;
+    if (n.fit) this.#fit(scene, n);
     const own = scene.pblend[slot]!;
     const blend = own !== 0 ? own : parentBlend;
     this.list.look = lookBits(alpha, blend);
@@ -158,6 +162,34 @@ export class SceneRenderer {
         break;
     }
     if (n.children.length > 0) this.#children(scene, n, x, y, alpha, blend);
+  }
+
+  #fit(scene: Scene, n: SceneNode): void {
+    let w = 0;
+    let h = 0;
+    const kids = n.children;
+    for (let i = 0; i < kids.length; i++) {
+      const c = kids[i]!;
+      if (c.type !== "text" || (scene.flags[c.slot]! & SHOWN) !== SHOWN || c.text.length === 0) continue;
+      const font = this.assets.fontOf(c.font);
+      const k = c.fontSize;
+      const tw = font.width(c.text) * k;
+      const th = font.glyphH * k;
+      if (tw > w) w = tw;
+      if (th > h) h = th;
+    }
+    let bw = 0;
+    let bh = 0;
+    if (n.type === "nineslice") {
+      const r = this.assets.nineSlices.get(n.sprite);
+      if (r !== undefined) {
+        bw = r.left + r.right;
+        bh = r.top + r.bottom;
+      }
+    }
+    // At least one pixel of middle, so a nine-slice's center can stretch.
+    scene.pw[n.slot] = (bw + 2 * n.padX + (w > 0 ? w : 1)) | 0;
+    scene.ph[n.slot] = (bh + 2 * n.padY + (h > 0 ? h : 1)) | 0;
   }
 
   #rect(scene: Scene, n: SceneNode, x: number, y: number): void {

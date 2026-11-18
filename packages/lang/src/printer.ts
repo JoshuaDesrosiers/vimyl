@@ -368,7 +368,13 @@ class Printer {
     const size = p.size;
     const sprite = p.sprite;
     const atText = at !== undefined && at.t === "vec" ? ` at ${printValue(at)}` : "";
-    const sizeText = size !== undefined && size.t === "vec" ? ` size ${formatNumber(size.x)}x${formatNumber(size.y)}` : "";
+    const pad = p.pad;
+    const sizeText =
+      size !== undefined && size.t === "vec"
+        ? ` size ${formatNumber(size.x)}x${formatNumber(size.y)}`
+        : size !== undefined && size.t === "ident" && size.v === "fit"
+          ? ` size fit${pad !== undefined && pad.t === "vec" ? ` pad=${formatNumber(pad.x)},${formatNumber(pad.y)}` : ""}`
+          : "";
     const spriteText = sprite !== undefined ? `: ${printValue(sprite)}` : "";
     const bindText = n.bind !== null ? ` bind ${printExpr(n.bind)}` : "";
     switch (n.nodeType) {

@@ -97,6 +97,43 @@ function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; own
   switch (spec.kind) {
     case "vec": {
       const [a, b] = spec.axes!;
+      if (spec.key === "size" && (nodes[0]!.nodeType === "rect" || nodes[0]!.nodeType === "nineslice")) {
+        // A rect or nine-slice can be sized by its text (`size fit pad=X,Y`): a button that grows with its bound label.
+        const fit = nodes.every((n) => n.props.size?.t === "ident");
+        const toggle = (
+          <label className="fit-tog" title="Size to the text inside (a button that grows with its label)">
+            <input
+              type="checkbox"
+              className="chk"
+              checked={fit}
+              onChange={(e) =>
+                run(
+                  e.currentTarget.checked ? "Size to text" : "Fixed size",
+                  nodes.flatMap((n) => [
+                    { t: "setProp" as const, node: { owner, id: n.id }, key: "size", value: e.currentTarget.checked ? ({ t: "ident", v: "fit" } as const) : ({ t: "vec", x: 32, y: 16 } as const) },
+                    { t: "setProp" as const, node: { owner, id: n.id }, key: "pad", value: e.currentTarget.checked ? ({ t: "vec", x: 4, y: 2 } as const) : null },
+                  ]),
+                )
+              }
+            />
+            fit text
+          </label>
+        );
+        control = fit ? (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 6, alignItems: "center" }}>
+            <NumberField label="padding x" prefix="px" int min={0} value={sharedAxis(nodes, "pad", 0)} step={1} onChange={(n) => run("Set padding", setAxisOps(owner, nodes, "pad", 0, n))} onGesture={gesture} />
+            <NumberField label="padding y" prefix="py" int min={0} value={sharedAxis(nodes, "pad", 1)} step={1} onChange={(n) => run("Set padding", setAxisOps(owner, nodes, "pad", 1, n))} onGesture={gesture} />
+            {toggle}
+          </div>
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr auto", gap: 6, alignItems: "center" }}>
+            <NumberField label={`${spec.label} ${a}`} prefix={a} int value={sharedAxis(nodes, spec.key, 0)} step={1} min={1} onChange={(n) => run(`Set ${spec.label}`, setAxisOps(owner, nodes, spec.key, 0, n))} onGesture={gesture} />
+            <NumberField label={`${spec.label} ${b}`} prefix={b} int value={sharedAxis(nodes, spec.key, 1)} step={1} min={1} onChange={(n) => run(`Set ${spec.label}`, setAxisOps(owner, nodes, spec.key, 1, n))} onGesture={gesture} />
+            {toggle}
+          </div>
+        );
+        break;
+      }
       control = (
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
           <NumberField label={`${spec.label} ${a}`} prefix={a} int value={sharedAxis(nodes, spec.key, 0)} step={1} min={spec.key === "size" ? 1 : undefined} onChange={(n) => run(`Set ${spec.label}`, setAxisOps(owner, nodes, spec.key, 0, n))} onGesture={gesture} />
