@@ -1,0 +1,32 @@
+# Implementation Plan: Pixel FX Components
+
+- [ ] 1. `Effect` base class, pooled surfaces, node-effect pass in SceneRenderer (CPU + WebGL2 ping-pong), margins
+  - _Requirements: R1.1–R1.3, R1.6, R5.1_
+- [ ] 2. Language: `node.Component.field` timeline tracks; `field: bind <expr>` in component blocks; new field types (gradient, curve, node, vec)
+  - _Requirements: R1.4, R3.1_
+- [ ] 3. Basic effects: Glow, Shadow, Outline (inner/outer), Shine, Bevel, Blobify, Fluffify, Sdf
+  - _Requirements: R2.1_
+- [ ] 4. Color effects: Colorize, PaletteShift, Posterize, BitReduce, Dither (ordered, diffuse), ColorReplace/Remove, Invert, Threshold, Levels, Hsv, Lut, GradientMap
+  - _Requirements: R2.3_
+- [ ] 5. Post passes: Bloom, ChromaticAberration, Grain, Jpeg, BlendEdge
+  - _Requirements: R2.2_
+- [ ] 6. Warp: Wave/Displace, Twirl, Bend, Spherize, Polar, Mirror, Offset, Skew, Refract, radial push
+  - _Requirements: R2.4_
+- [ ] 7. Pixel ops: PixelSort, Pixelate, Shuffle, PixelCloud, Trail, Interlaced
+  - _Requirements: R2.6_
+- [ ] 8. Generators: `generate` node form; Noise family, gradients, patterns, Sky, Caustic, Shape, Line/Ribbon
+  - _Requirements: R2.7_
+- [ ] 9. Particles 2: continuous emitters, shapes, per-particle sprites, over-life curves, effectors, physics collisions, sub-emitters
+  - _Requirements: R2.8_
+- [ ] 10. Light: Light2D (point/line/spot) with optional normal maps, ShadowCast, Emboss, Extrude2D, SpriteStack
+  - _Requirements: R2.5_
+- [ ] 11. Compose: Mask (alpha from node/generator), Repeat, Scatter, Tile
+  - _Requirements: R2.10_
+- [ ] 12. Interaction: `node` field inputs, published values, events into machines (`when node.Component.event`), script `Effect` subclasses with CPU/GLSL paths
+  - _Requirements: R3_
+- [ ] 13. MK presets: Rain, Snow, Sparkle, Fire, Smoke, Cloud, Saber, Blast, Flag, Grass, Parallax, Dialog, Glitch, Circuit, Wireframe
+  - _Requirements: R2.9_
+- [ ] 14. Editor: categorized Add component with live thumbnails, fx badges, stack reorder/solo, gradient and curve editors; `examples/fx.grd`
+  - _Requirements: R4_
+- [ ] 15. Tests: CPU/GPU goldens per effect, allocation, budgets, axe, reduced motion
+  - _Requirements: R5_
