@@ -204,7 +204,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
         <span className="dim">{art.w}x{art.h}</span>
       </div>
       {problem !== "" ? (
-        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, background: "#000", border: "1px solid #fff", padding: "4px 8px", maxWidth: "60%" }}>
+        <div role="alert" style={{ position: "absolute", left: 12, bottom: 12, background: "var(--bk)", border: "1px solid var(--line)", borderRadius: 6, boxShadow: "var(--shadow)", padding: "4px 8px", maxWidth: "60%" }}>
           Error: {problem}
         </div>
       ) : null}

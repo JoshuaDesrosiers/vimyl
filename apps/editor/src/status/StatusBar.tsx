@@ -63,7 +63,7 @@ export function StatusBar() {
           {summary.text}
         </button>
         {open ? (
-          <div id="problems-list" role="region" aria-label="Problems" style={{ position: "absolute", bottom: 26, left: 0, minWidth: 360, maxHeight: 240, overflow: "auto", background: "#000", border: "1px solid #fff", boxShadow: "3px 3px 0 #fff", padding: 6, zIndex: 30 }}>
+          <div id="problems-list" role="region" aria-label="Problems" style={{ position: "absolute", bottom: 26, left: 0, minWidth: 360, maxHeight: 240, overflow: "auto", background: "var(--bk)", border: "1px solid var(--line)", borderRadius: 6, boxShadow: "var(--shadow)", padding: 6, zIndex: 30 }}>
             {problems.length === 0 ? <p style={{ margin: 0 }}>No problems.</p> : null}
             <ul role="list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
               {problems.slice(0, 200).map((d, i) => (

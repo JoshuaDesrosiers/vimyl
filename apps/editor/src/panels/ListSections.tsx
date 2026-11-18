@@ -205,7 +205,7 @@ export function AssetsPanel() {
                       e.preventDefault();
                       setMenu({ sprite: r.name, x: e.clientX, y: e.clientY });
                     }}
-                    style={on ? { background: "#fff", color: "#000" } : undefined}
+                    style={on ? { background: "var(--sel)", color: "var(--sel-fg)" } : undefined}
                   >
                     <span className="glyph" data-t={r.kind} aria-hidden="true">{r.kind === "artboard" ? "A" : r.kind === "prefab" ? "P" : r.kind === "sprite" ? "S" : "N"}</span>
                     <span>{r.name}</span>

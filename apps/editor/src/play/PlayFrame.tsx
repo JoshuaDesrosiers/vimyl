@@ -31,7 +31,7 @@ function FrameBox({ stage, id }: { stage: StageController; id: number }) {
       sandbox="allow-scripts"
       allow="gamepad"
       data-testid="play-frame"
-      style={{ position: "absolute", left: board.left, top: board.top, width: board.width, height: board.height, border: 0, background: "#000", boxShadow: "6px 6px 0 #fff" }}
+      style={{ position: "absolute", left: board.left, top: board.top, width: board.width, height: board.height, border: 0, background: "transparent", boxShadow: "var(--shadow)" }}
     />
   );
 }

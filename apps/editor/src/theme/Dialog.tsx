@@ -47,8 +47,8 @@ export function Dialog({ title, children, onCancel }: DialogProps) {
     }
   };
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,.6)", zIndex: 50, display: "grid", placeItems: "center" }}>
-      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKey} style={{ background: "#000", border: "1px solid #fff", boxShadow: "3px 3px 0 #fff", padding: 14, minWidth: 300, display: "grid", gap: 10 }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(17,24,39,.25)", zIndex: 50, display: "grid", placeItems: "center" }}>
+      <div ref={ref} role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKey} style={{ background: "var(--bk)", border: "1px solid var(--line)", borderRadius: 8, boxShadow: "var(--shadow)", padding: 16, minWidth: 300, display: "grid", gap: 10 }}>
         <div id={titleId} className="px" style={{ color: "var(--acc)" }}>
           {title}
         </div>

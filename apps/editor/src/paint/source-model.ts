@@ -189,7 +189,8 @@ export interface SourceView {
 }
 
 const CLEAR_A = "#fff";
-const CLEAR_B = "#000";
+// A light checkerboard for transparent pixels (the light theme), like a modern image editor.
+const CLEAR_B = "#e5e7eb";
 
 function colorOf(palette: PaintPalette | null, code: number): PaintColor | null {
   if (palette === null) return null;

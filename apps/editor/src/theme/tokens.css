@@ -267,7 +267,7 @@ details.sec.off > summary { opacity: .55; }
 [data-t=nineslice],[data-t=progress],[data-t=timeline],[data-tab-kind=source] .pxi,[data-k=animations]{color:var(--acc-purple)}
 [data-t=group],[data-t=font],[data-t=image]{color:var(--acc-blue)}
 .rail [aria-selected=true]{color:var(--bk)}
-.tool[aria-pressed=true]{background:var(--acc)}
+.tool[aria-pressed=true]{background:var(--sel);color:var(--acc)}
 .sec-h:not([data-k]){color:var(--acc)}
 .sec-h .meta{color:var(--wh)}
 .frame-pick { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -284,3 +284,6 @@ details.sec.off > summary { opacity: .55; }
 .menu, .color-picker, .quick-edit { border-radius: 4px; }
 .doctab[aria-selected="true"] { background: var(--bk); }
 .rail button[aria-selected="true"] { background: var(--sel); color: var(--acc); }
+.tool { border-radius: 8px; border-color: transparent; }
+.tool:hover { background: var(--tab); }
+.tool[aria-pressed="true"]:hover { background: var(--sel); }
