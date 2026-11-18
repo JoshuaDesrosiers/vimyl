@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent as RWheelEvent } from "react";
 import { useEditor } from "../app/context";
 import { useSignalValue } from "../theme/use-signal";
 import { ConditionEditor } from "./ConditionEditor";
@@ -138,30 +138,38 @@ export function MachineGraph({ ctl }: { ctl: MachineController }) {
   const connectFrom = useSignalValue(ctl.connectFrom);
   const svg = useRef<SVGSVGElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{ kind: "node"; id: string; start: Pt; origin: Pt; moved: boolean } | { kind: "wire"; from: string } | null>(null);
+  const [drag, setDrag] = useState<{ kind: "node"; id: string; start: Pt; origin: Pt; moved: boolean } | { kind: "wire"; from: string } | { kind: "pan"; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  // The canvas is infinite: a view (pan in screen pixels, zoom) over graph space.
+  const [view, setView] = useState({ x: 0, y: 0, z: 1 });
+  // React's onWheel is passive; the native listener lets the canvas keep the wheel from scrolling the page.
+  useEffect(() => {
+    const el = svg.current;
+    if (el === null) return;
+    const stop = (e: WheelEvent) => e.preventDefault();
+    el.addEventListener("wheel", stop, { passive: false });
+    return () => el.removeEventListener("wheel", stop);
+  });
 
   const boxes = useMemo(() => (m === null ? new Map<string, Box>() : boxesOf(m, layout)), [m, layout]);
   const edges = useMemo(() => (m === null ? [] : edgesOf(m, layout)), [m, layout]);
   if (m === null) return <p className="dim mg-empty">This file has no state machines. Add a machine to the .grd source in Code mode.</p>;
 
   const state = live.get(m.name);
-  const extent = (() => {
-    let w = 480;
-    let h = 240;
-    for (const b of boxes.values()) {
-      w = Math.max(w, b.x + b.w + PAD);
-      h = Math.max(h, b.y + b.h + PAD);
-    }
-    for (const e of edges) for (const p of e.points) {
-      w = Math.max(w, p.x + PAD);
-      h = Math.max(h, p.y + PAD);
-    }
-    return { w, h };
-  })();
-
   const toGraph = (e: { clientX: number; clientY: number }): Pt => {
     const r = svg.current!.getBoundingClientRect();
-    return { x: Math.round(e.clientX - r.left), y: Math.round(e.clientY - r.top) };
+    return { x: Math.round((e.clientX - r.left - view.x) / view.z), y: Math.round((e.clientY - r.top - view.y) / view.z) };
+  };
+  /** Wheel and trackpad: pan; with Ctrl (or a pinch, which browsers send as Ctrl+wheel) zoom about the pointer. */
+  const onWheel = (e: RWheelEvent<SVGSVGElement>) => {
+    if (e.ctrlKey || e.metaKey) {
+      const r = svg.current!.getBoundingClientRect();
+      const mx = e.clientX - r.left;
+      const my = e.clientY - r.top;
+      setView((v) => {
+        const z = Math.min(3, Math.max(0.25, v.z * Math.exp(-e.deltaY / 300)));
+        return { z, x: mx - ((mx - v.x) * z) / v.z, y: my - ((my - v.y) * z) / v.z };
+      });
+    } else setView((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
   };
   const nodeAt = (p: Pt): string | null => {
     for (const [id, b] of boxes) if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return id;
@@ -200,11 +208,20 @@ export function MachineGraph({ ctl }: { ctl: MachineController }) {
       ctl.editing.value = t.edge;
       return;
     }
-    ctl.selection.value = null;
-    ctl.editing.value = null;
+    // Empty space: drag pans the canvas; a click without a drag clears the selection.
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDrag({ kind: "pan", sx: e.clientX, sy: e.clientY, ox: view.x, oy: view.y, moved: false });
   };
   const onMove = (e: PointerEvent<SVGSVGElement>) => {
     if (drag === null) return;
+    if (drag.kind === "pan") {
+      const dx = e.clientX - drag.sx;
+      const dy = e.clientY - drag.sy;
+      if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+      if (!drag.moved) setDrag({ ...drag, moved: true });
+      setView((v) => ({ ...v, x: drag.ox + dx, y: drag.oy + dy }));
+      return;
+    }
     const p = toGraph(e);
     if (drag.kind === "wire") {
       ctl.rubber.value = { from: drag.from, to: p };
@@ -224,6 +241,13 @@ export function MachineGraph({ ctl }: { ctl: MachineController }) {
     setDrag(null);
     ctl.rubber.value = null;
     if (d === null) return;
+    if (d.kind === "pan") {
+      if (!d.moved) {
+        ctl.selection.value = null;
+        ctl.editing.value = null;
+      }
+      return;
+    }
     if (d.kind === "wire") {
       const target = nodeAt(toGraph(e));
       if (target !== null) ctl.connect(d.from, target);
@@ -291,9 +315,14 @@ export function MachineGraph({ ctl }: { ctl: MachineController }) {
       <svg
         ref={svg}
         className="mg"
-        width={extent.w}
-        height={extent.h}
+        width="100%"
+        height="100%"
         shapeRendering="crispEdges"
+        style={{ cursor: drag?.kind === "pan" ? "grabbing" : undefined }}
+        onWheel={onWheel}
+        onDoubleClick={(e) => {
+          if (e.target === svg.current) setView({ x: 0, y: 0, z: 1 });
+        }}
         role="group"
         aria-label={`State machine ${m.name}. Tab moves between states and transitions. Arrow keys move a state, Enter edits, Delete removes, T starts a transition from the state, I makes it the initial state.`}
         onPointerDown={onDown}
@@ -306,6 +335,7 @@ export function MachineGraph({ ctl }: { ctl: MachineController }) {
         onKeyDown={onKey}
         onFocus={onFocus}
       >
+        <g transform={`translate(${view.x} ${view.y}) scale(${view.z})`}>
         <g className="edges">
           {edges.map((e) => {
             const t = e.index >= 0 ? m.transitions[e.index] : undefined;
@@ -338,9 +368,10 @@ export function MachineGraph({ ctl }: { ctl: MachineController }) {
             );
           })}
         </g>
+        </g>
       </svg>
       {popoverEdge !== null && popoverEdge !== undefined && editing !== null ? (
-        <div className="mg-pop" style={{ left: Math.max(8, Math.min(extent.w - 330, popoverEdge.label.x - 150)), top: popoverEdge.label.y + 16 }} role="dialog" aria-label="Edit transition" onKeyDown={(e) => e.key === "Escape" && (ctl.editing.value = null)}>
+        <div className="mg-pop" style={{ left: Math.max(8, popoverEdge.label.x * view.z + view.x - 150), top: popoverEdge.label.y * view.z + view.y + 16 }} role="dialog" aria-label="Edit transition" onKeyDown={(e) => e.key === "Escape" && (ctl.editing.value = null)}>
           <ConditionEditor ctl={ctl} index={editing} onClose={() => {
             ctl.editing.value = null;
             // Back to the edge that was being edited.

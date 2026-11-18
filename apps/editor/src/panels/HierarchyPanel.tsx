@@ -96,7 +96,7 @@ export function HierarchyPanel() {
           name: `${owner}, ${isPrefab ? "prefab" : "artboard"}`,
           content: (
             <>
-              <span className="glyph" aria-hidden="true">{isPrefab ? "P" : "A"}</span>
+              <span className="glyph" data-t={isPrefab ? "prefab" : "artboard"} aria-hidden="true">{isPrefab ? "P" : "A"}</span>
               <span>{owner}</span>
               <span className="tail dim">{isPrefab ? "prefab" : "artboard"}</span>
             </>
@@ -121,7 +121,7 @@ export function HierarchyPanel() {
         name: bits.join(", "),
         content: (
           <>
-            <span className="glyph" title={n.nodeType} aria-hidden="true">{nodeGlyph(n.nodeType)}</span>
+            <span className="glyph" data-t={n.nodeType} title={n.nodeType} aria-hidden="true">{nodeGlyph(n.nodeType)}</span>
             <span>{n.id}</span>
             <span className="tail">
               {n.bind !== null ? <span title="bound to data" aria-hidden="true">$</span> : null}
@@ -295,7 +295,7 @@ export function HierarchyPanel() {
 
   return (
     <section className="sec side-sec">
-      <h2 className="sec-h">
+      <h2 className="sec-h" data-k="hierarchy">
         Hierarchy <span className="meta">{count} {count === 1 ? "node" : "nodes"}</span>
         <MenuButton label="Add node" className="sec-act" wrapClassName="menu-wrap" entries={addNodeEntries(file)} onPick={(id) => addNode(editor, id.slice(4) as Parameters<typeof addNode>[1])}>
           <span aria-hidden="true">+</span>

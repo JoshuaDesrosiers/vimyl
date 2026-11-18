@@ -1097,9 +1097,15 @@ class Parser {
     return node;
   }
 
-  /** `opacity=0.5` and `blend=add`, allowed on every node after its form. */
+  /** `frame=2` (sprites and nine-slices), `opacity=0.5` and `blend=add` (every node), after the node's form. */
   parseLook(node: SceneNode): void {
     for (;;) {
+      if (this.isWord("frame") && this.kindAt(this.pos + 1) === TK.Equals) {
+        this.pos += 2;
+        if (this.kind() === TK.Number) node.props.frame = { t: "num", v: Number(this.text(this.pos++)) };
+        else this.expected("a frame number (0 is the first frame)", "write the frame as `frame=1`");
+        continue;
+      }
       if (this.isWord("opacity") && this.kindAt(this.pos + 1) === TK.Equals) {
         this.pos += 2;
         if (this.kind() === TK.Number) node.props.opacity = { t: "num", v: Number(this.text(this.pos++)) };

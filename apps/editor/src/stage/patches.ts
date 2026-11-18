@@ -15,6 +15,7 @@ export type LivePatch =
   | { k: "size"; id: string; w: number; h: number }
   | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite" | "font" | "blend"; value: string }
   | { k: "opacity"; id: string; value: number }
+  | { k: "frame"; id: string; value: number }
   | { k: "tsize"; id: string; size: number }
   | { k: "field"; id: string; type: string; key: string; value: Value }
   | { k: "vm"; vm: string; prop: string; value: number | string | boolean }
@@ -54,6 +55,7 @@ export function patchesFor(ops: readonly Op[], ctx: PatchContext): LivePatch[] |
         if (op.key === "at" && v !== null && v.t === "vec") out.push({ k: "pos", id: op.node.id, x: v.x, y: v.y });
         else if (op.key === "size" && v !== null && v.t === "vec") out.push({ k: "size", id: op.node.id, w: v.x, h: v.y });
         else if (STR_PROPS.has(op.key) && v !== null && (v.t === "str" || v.t === "ident")) out.push({ k: "str", id: op.node.id, prop: op.key as "text", value: v.v });
+        else if (op.key === "frame") out.push({ k: "frame", id: op.node.id, value: v !== null && v.t === "num" ? v.v : 0 });
         else if (op.key === "opacity") out.push({ k: "opacity", id: op.node.id, value: v !== null && v.t === "num" ? v.v : 1 });
         else if (op.key === "blend" && v === null) out.push({ k: "str", id: op.node.id, prop: "blend", value: "normal" });
         // `font=` and `size=` are removed from the file when they go back to the default: the scene gets the default too.
@@ -134,6 +136,12 @@ export function applyPatches(scene: Scene, patches: readonly LivePatch[], pixels
         const n = scene.find(p.id);
         if (n === null) ok = false;
         else n.opacity = p.value;
+        break;
+      }
+      case "frame": {
+        const n = scene.find(p.id);
+        if (n === null) ok = false;
+        else n.frame = p.value;
         break;
       }
       case "field": {

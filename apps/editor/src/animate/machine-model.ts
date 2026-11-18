@@ -155,7 +155,8 @@ export function boxesOf(m: MachineNode, layout: GraphLayout): Map<string, Box> {
 
 /** A whole snapped position (what dragging and arrow keys produce). */
 export function snapPoint(p: Pt, step = SNAP): Pt {
-  return { x: Math.max(0, Math.round(p.x / step) * step), y: Math.max(0, Math.round(p.y / step) * step) };
+  // No bound: the canvas is infinite (negative positions are fine).
+  return { x: Math.round(p.x / step) * step, y: Math.round(p.y / step) * step };
 }
 
 /** The offset of the `i`th of several parallel edges: 0, +20, -20, +40, ... so their labels (18 high) do not lie on one another. */

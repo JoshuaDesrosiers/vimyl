@@ -357,7 +357,7 @@ describe("transition edits", () => {
         // Every state keeps a box; positions are whole snapped numbers.
         const layout = completeLayout(m);
         for (const s of m.states) expect(layout[s.name]).toBeDefined();
-        for (const p of Object.values(parseLayout(m))) expect(p.x % SNAP === 0 && p.y % SNAP === 0 && p.x >= 0 && p.y >= 0).toBe(true);
+        for (const p of Object.values(parseLayout(m))) expect(Math.abs(p.x % SNAP) === 0 && Math.abs(p.y % SNAP) === 0).toBe(true);
       }),
       { numRuns: 150 },
     );
@@ -365,14 +365,14 @@ describe("transition edits", () => {
 });
 
 describe("snapPoint and moveNode", () => {
-  it("snaps to the grid and never goes negative", () => {
+  it("snaps to the grid anywhere, negative positions included (the canvas is infinite)", () => {
     fc.assert(
       fc.property(fc.integer({ min: -500, max: 900 }), fc.integer({ min: -500, max: 900 }), (x, y) => {
         const p = snapPoint({ x, y });
-        expect(p.x % SNAP).toBe(0);
-        expect(p.y % SNAP).toBe(0);
-        expect(Math.min(p.x, p.y)).toBeGreaterThanOrEqual(0);
-        expect(Math.abs(p.x - Math.max(0, x))).toBeLessThanOrEqual(SNAP / 2);
+        expect(Math.abs(p.x % SNAP)).toBe(0);
+        expect(Math.abs(p.y % SNAP)).toBe(0);
+        expect(Math.abs(p.x - x)).toBeLessThanOrEqual(SNAP / 2);
+        expect(Math.abs(p.y - y)).toBeLessThanOrEqual(SNAP / 2);
       }),
     );
   });

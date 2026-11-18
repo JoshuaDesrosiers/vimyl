@@ -37,7 +37,8 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
   const view = useSignalValue(editor.view);
   const canPaint = useSignalValue(editor.canPaint);
   const off = !canPaint;
-  // The paint tools are shown only in a drawing tab (or with Quick edit open): elsewhere there is nothing to paint.
+  // The tools are shown only in a drawing tab (or with Quick edit open). Elsewhere the select tool is the only one, so it is
+  // implied: leaving a drawing tab puts it back (Editor.applyTab).
   const toolButton = (t: PaintTool) => (
     <button key={t} type="button" className="tool" aria-pressed={tool === t} title={`${TOOL_LABELS[t]} (${TOOL_ICON[t].key})`} aria-label={`${TOOL_LABELS[t]} tool`} aria-keyshortcuts={TOOL_ICON[t].key} onClick={() => editor.setTool(t)}>
       <PixelIcon name={TOOL_ICON[t].icon} />
@@ -46,11 +47,11 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
   return (
     <section className="toolbar" aria-label="Toolbar">
       <div role="group" aria-label="Tools" style={{ display: "flex", gap: 2, alignItems: "center" }}>
-        <button type="button" className="tool" aria-pressed={tool === "select"} title="Select (V)" aria-label="Select tool" aria-keyshortcuts="V" onClick={() => (editor.tool.value = "select")}>
-          <PixelIcon name="select" />
-        </button>
         {off ? null : (
           <>
+            <button type="button" className="tool" aria-pressed={tool === "select"} title="Select (V)" aria-label="Select tool" aria-keyshortcuts="V" onClick={() => (editor.tool.value = "select")}>
+              <PixelIcon name="select" />
+            </button>
             <span className="tsep" aria-hidden="true" />
             {DRAW_TOOLS.map(toolButton)}
             <span className="tsep" aria-hidden="true" />
@@ -65,9 +66,9 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
             <button type="button" className="tool" aria-pressed={filled} title="Filled rectangles" aria-label="Filled rectangles" onClick={() => (editor.paint.rectFilled.value = !filled)}>
               <PixelIcon name="frame" />
             </button>
+            <span className="tsep" aria-hidden="true" />
           </>
         )}
-        <span className="tsep" aria-hidden="true" />
         {extra}
       </div>
       <div className="tright">

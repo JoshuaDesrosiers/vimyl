@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { Thumb } from "../paint/Thumb";
+import { spriteNamed } from "../paint/pixels";
 import { editSwatchOf } from "./swatch-edit";
 import type { FileNode, SceneNode } from "@griddle/lang";
 import { addComponent, newScriptComponent, renameSelected } from "../app/actions";
@@ -12,7 +14,7 @@ import { useSignalValue } from "../theme/use-signal";
 import { ComponentSection } from "./ComponentSection";
 import { FieldControl, type FieldContext } from "./FieldControl";
 import { NumberField } from "./NumberField";
-import { ALIGNS, BLENDS, DEFAULT_FONT, LOOK_SPECS, PROP_SPECS, setBlendOps, setOpacityOps, sharedOpacity, TEXT_SIZE_RANGE, TEXT_SPECS, bindText, fontNames, setTextSizeOps, sharedTextSize, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
+import { ALIGNS, BLENDS, setFrameOps, sharedFrame, spriteOfNode, DEFAULT_FONT, LOOK_SPECS, PROP_SPECS, setBlendOps, setOpacityOps, sharedOpacity, TEXT_SIZE_RANGE, TEXT_SPECS, bindText, fontNames, setTextSizeOps, sharedTextSize, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
 import { canMove, sharedComponents, type Target } from "./multi";
 import { useState } from "react";
 
@@ -169,6 +171,24 @@ function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; own
       );
       break;
     }
+    case "frame": {
+      const f = sharedFrame(nodes);
+      const sprite = spriteNamed(file, spriteOfNode(nodes[0]!));
+      const count = sprite?.frames.length ?? 1;
+      control =
+        sprite !== null && count > 1 && nodes.every((n) => spriteOfNode(n) === sprite.name) ? (
+          <div className="frame-pick" role="group" aria-label="Frame">
+            {sprite.frames.map((_, i) => (
+              <button key={i} type="button" className="frame-opt" aria-pressed={f === i} aria-label={`Frame ${i + 1} of ${count}`} title={`Frame ${i + 1}`} onClick={() => run("Set frame", setFrameOps(owner, nodes, i))}>
+                <Thumb file={file} sprite={sprite} frame={i} size={28} />
+              </button>
+            ))}
+          </div>
+        ) : (
+          <NumberField label="Frame" prefix="#" int min={0} max={Math.max(0, count - 1)} step={1} value={f} onChange={(n) => run("Set frame", setFrameOps(owner, nodes, n))} onGesture={gesture} />
+        );
+      break;
+    }
     case "opacity": {
       const o = sharedOpacity(nodes);
       control = (
@@ -190,8 +210,8 @@ function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; own
     case "blend": {
       const v = sharedText(nodes, "blend");
       control = (
-        <select className={`inp${v === null ? " mixed" : ""}`} aria-label="Blend mode" value={v === null ? " mixed" : v === "" ? "normal" : v} onChange={(e) => run("Set blend mode", setBlendOps(owner, nodes, e.currentTarget.value))}>
-          {v === null ? <option value={" mixed"} disabled>{"—"}</option> : null}
+        <select className={`inp${v === null ? " mixed" : ""}`} aria-label="Blend mode" value={v === null ? "\u0000mixed" : v === "" ? "normal" : v} onChange={(e) => run("Set blend mode", setBlendOps(owner, nodes, e.currentTarget.value))}>
+          {v === null ? <option value={"\u0000mixed"} disabled>{"—"}</option> : null}
           {BLENDS.map((b) => (
             <option key={b} value={b}>{b}</option>
           ))}

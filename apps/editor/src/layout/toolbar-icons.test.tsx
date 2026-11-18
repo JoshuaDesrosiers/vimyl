@@ -94,8 +94,9 @@ describe("the toolbar buttons", () => {
   it("every tool button is an icon with an accessible name, a tooltip, and no text of its own", async () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <Toolbar extra={null} />);
-    // Outside a drawing tab only the select tool shows; the paint tools appear in a sprite's tab.
-    expect(tools(r.container).map((b) => b.getAttribute("aria-label"))).toEqual(["Select tool"]);
+    // Outside a drawing tab the select tool is implied and no tool shows; the tools appear in a sprite's tab.
+    expect(tools(r.container)).toEqual([]);
+    expect(editor.tool.value).toBe("select");
     flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
     const buttons = tools(r.container);
     expect(buttons.length).toBeGreaterThanOrEqual(10);
@@ -138,7 +139,7 @@ describe("the toolbar buttons", () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <Toolbar extra={null} />);
     const q = (name: string) => r.container.querySelector<HTMLButtonElement>(`button[aria-label='${name}']`)!;
-    expect(q("Select tool").getAttribute("aria-pressed")).toBe("true");
+    expect(r.container.querySelector("button[aria-label='Select tool']")).toBeNull();
     // Paint tools work in a sprite's drawing tab (which picks the pencil).
     flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
     click(q("Select tool"));

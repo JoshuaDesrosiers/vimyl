@@ -400,6 +400,7 @@ class Printer {
         head += spriteText + bindText;
         break;
     }
+    if (p.frame !== undefined) head += ` frame=${printValue(p.frame)}`;
     if (p.opacity !== undefined) head += ` opacity=${printValue(p.opacity)}`;
     if (p.blend !== undefined) head += ` blend=${printValue(p.blend)}`;
     if (n.components.length === 0 && n.children.length === 0 && n.trailingComments.length === 0) {

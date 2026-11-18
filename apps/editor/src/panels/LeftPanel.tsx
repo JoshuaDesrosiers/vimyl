@@ -51,6 +51,7 @@ export function LeftPanel() {
             type="button"
             role="tab"
             id={`side-${v.id}`}
+            data-k={v.id}
             aria-selected={v.id === view}
             aria-controls="side-panel"
             aria-label={v.label}

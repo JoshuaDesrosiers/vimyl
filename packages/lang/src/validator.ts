@@ -674,6 +674,15 @@ class Validator {
         }
       }
     }
+    const fr = props.frame;
+    if (fr !== undefined && fr.t === "num") {
+      const ref = n.nodeType === "sprite" || n.nodeType === "nineslice" ? (props.sprite?.t === "ident" ? props.sprite.v : n.id) : null;
+      const count = ref === null ? 0 : (this.sprites.get(ref)?.frames.length ?? 0);
+      if (ref === null) this.error("grd/frame-not-allowed", `\`${n.id}\` is a ${n.nodeType}; only sprites and nine-slices have a frame`, n.span, "remove `frame=`");
+      else if (!Number.isInteger(fr.v) || fr.v < 0 || (count > 0 && fr.v >= count)) {
+        this.error("grd/frame-range", `frame of \`${n.id}\` is ${fr.v}; sprite \`${ref}\` has frames 0 to ${Math.max(0, count - 1)}`, n.span, "use a whole frame number in that range");
+      }
+    }
     const op = props.opacity;
     if (op !== undefined && op.t === "num" && !(op.v >= 0 && op.v <= 1)) {
       this.error("grd/opacity-range", `opacity of \`${n.id}\` is ${op.v}; it goes from 0 (invisible) to 1 (opaque)`, n.span, "use a number from 0 to 1");

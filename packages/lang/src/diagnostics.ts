@@ -134,6 +134,8 @@ export const DIAGNOSTIC_CODES = [
   "grd/unknown-char",
   "grd/whole-pixels",
   "grd/opacity-range",
+  "grd/frame-range",
+  "grd/frame-not-allowed",
   "grd/unknown-blend",
   "grd/bad-align",
   "grd/bad-size-value",

@@ -142,6 +142,8 @@ export function baseValue(node: SceneNode, prop: string): Value | null {
       return size !== undefined && size.t === "vec" ? { t: "num", v: size.y } : null;
     case "opacity":
       return node.props.opacity ?? { t: "num", v: 1 };
+    case "frame":
+      return node.props.frame ?? { t: "num", v: 0 };
     default:
       return node.props[prop] ?? null;
   }

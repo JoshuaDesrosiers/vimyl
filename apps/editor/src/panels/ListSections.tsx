@@ -26,7 +26,7 @@ export function ScriptsPanel() {
   const dirty = useComputedValue(() => [...project.scripts.value.values()].filter((s) => s.text !== s.saved).map((s) => s.path).join("|"), [project]);
   return (
     <section className="sec side-sec">
-      <h2 className="sec-h">
+      <h2 className="sec-h" data-k="scripts">
         Scripts <span className="meta">{rows.length} {rows.length === 1 ? "file" : "files"}</span>
         <button type="button" className="sec-act" aria-label="New script component" title="New script component" disabled={doc === null} onClick={() => newScriptComponent(editor, null)}>
           +
@@ -52,7 +52,7 @@ export function ScriptsPanel() {
                     }
                   }}
                 >
-                  <span className="glyph" aria-hidden="true">{"{}"}</span>
+                  <span className="glyph" data-t="script" aria-hidden="true">{"{}"}</span>
                   <span>
                     {r.components.length > 0 ? r.components.join(", ") : r.file.replace(/^scripts\//, "")}
                     {dirty.split("|").includes(r.file) ? <span className="dim"> (edited)</span> : null}
@@ -88,6 +88,14 @@ function newAsset(editor: Editor, id: string): void {
   }
 }
 
+/** Opens a timeline or a state machine in Animate mode (on the stage tab it belongs to). */
+function openAnimation(editor: Editor, kind: "timeline" | "machine", name: string): void {
+  editor.setMode("animate");
+  if (kind === "timeline") editor.animate.timeline.value = name;
+  else editor.animate.machine.value = name;
+  editor.animate.tab.value = kind;
+}
+
 /** The Animations section: timelines and state machines. */
 export function AnimationsPanel() {
   const editor = useEditor();
@@ -100,16 +108,29 @@ export function AnimationsPanel() {
   const machines = rows.length - timelines;
   return (
     <section className="sec side-sec">
-      <h2 className="sec-h">
+      <h2 className="sec-h" data-k="animations">
         Animations <span className="meta">{timelines} + {machines}</span>
       </h2>
       <div className="sec-body">
         <ul role="list" style={{ listStyle: "none", margin: 0, padding: 0 }}>
           {rows.map((r) => (
-            <li key={`${r.kind}:${r.name}`} className="row" style={{ cursor: "default" }}>
-              <span className="glyph" aria-hidden="true">{r.kind === "timeline" ? ">" : "o"}</span>
-              <span>{r.name}</span>
-              <span className="tail">{r.kind} {r.detail}</span>
+            <li key={`${r.kind}:${r.name}`}>
+              <button
+                type="button"
+                className="row"
+                title={`Open ${r.name} in Animate (double-click or Enter)`}
+                onDoubleClick={() => openAnimation(editor, r.kind, r.name)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    openAnimation(editor, r.kind, r.name);
+                  }
+                }}
+              >
+                <span className="glyph" data-t={r.kind} aria-hidden="true">{r.kind === "timeline" ? ">" : "o"}</span>
+                <span>{r.name}</span>
+                <span className="tail">{r.kind} {r.detail}</span>
+              </button>
             </li>
           ))}
         </ul>
@@ -139,7 +160,7 @@ export function AssetsPanel() {
   const sorted = useMemo(() => rows, [rows]);
   return (
     <section className="sec side-sec">
-      <h2 className="sec-h">
+      <h2 className="sec-h" data-k="assets">
         Assets <span className="meta">{rows.length}</span>
         <MenuButton label="New asset" className="sec-act" wrapClassName="menu-wrap" entries={NEW_ASSET_MENU} onPick={(id) => newAsset(editor, id)} disabled={doc === null}>
           <span aria-hidden="true">+</span>
@@ -180,13 +201,13 @@ export function AssetsPanel() {
                     }}
                     style={on ? { background: "#fff", color: "#000" } : undefined}
                   >
-                    <span className="glyph" aria-hidden="true">{r.kind === "prefab" ? "P" : r.kind === "sprite" ? "S" : "N"}</span>
+                    <span className="glyph" data-t={r.kind} aria-hidden="true">{r.kind === "prefab" ? "P" : r.kind === "sprite" ? "S" : "N"}</span>
                     <span>{r.name}</span>
                     <span className="tail">{r.kind}, {r.detail}</span>
                   </button>
                 ) : (
                   <div className="row" style={{ cursor: "default" }}>
-                    <span className="glyph" aria-hidden="true">{r.kind === "palette" ? "*" : r.kind === "font" ? "F" : "I"}</span>
+                    <span className="glyph" data-t={r.kind} aria-hidden="true">{r.kind === "palette" ? "*" : r.kind === "font" ? "F" : "I"}</span>
                     <span>{r.name}</span>
                     <span className="tail">{r.kind}, {r.detail}</span>
                   </div>

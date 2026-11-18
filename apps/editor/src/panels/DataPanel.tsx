@@ -177,7 +177,7 @@ export function DataPanel() {
 
   return (
     <section className="sec side-sec">
-      <h2 className="sec-h">
+      <h2 className="sec-h" data-k="data">
         Data <span className="meta">{summary}</span>
         <button type="button" className="sec-act" aria-label="New view model" title="New view model" onClick={addVm} disabled={doc === null}>
           +

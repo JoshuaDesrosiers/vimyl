@@ -37,10 +37,10 @@
 .tl-cell { position: absolute; pointer-events: none; }
 .tl-scroll:focus .tl-cell, .tl-scroll:focus-within .tl-cell { outline: 1px dashed var(--wh); outline-offset: -2px; }
 .mp-body { display: grid; grid-template-columns: minmax(0, 1fr) 210px; min-height: 0; }
-.mp-main { overflow: auto; min-height: 0; background-color: var(--bk); background-image: var(--diag); background-size: 8px 8px; }
+.mp-main { overflow: hidden; position: relative; min-height: 0; background-color: var(--bk); background-image: var(--diag); background-size: 8px 8px; }
 .mp-main:focus-visible { outline-offset: -3px; }
-.mg-wrap { position: relative; display: inline-block; min-width: 100%; min-height: 100%; }
-.mg { display: block; font-family: var(--font-ui); user-select: none; touch-action: none; }
+.mg-wrap { position: absolute; inset: 0; }
+.mg { display: block; cursor: grab; font-family: var(--font-ui); user-select: none; touch-action: none; }
 .mg text { fill: var(--wh); font-size: 17px; }
 .mg .mg-node .body { fill: var(--bk); stroke: var(--wh); stroke-width: 1; }
 .mg .mg-node .shadow { fill: var(--wh); }

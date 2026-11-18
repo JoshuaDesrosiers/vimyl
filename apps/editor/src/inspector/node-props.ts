@@ -7,7 +7,7 @@ import type { Op } from "../model/ops";
 import type { NodeAddr } from "../model/tree";
 
 /** How a node property is edited. */
-export type PropKind = "vec" | "char" | "str" | "sprite" | "align" | "font" | "textsize" | "opacity" | "blend";
+export type PropKind = "vec" | "char" | "str" | "sprite" | "align" | "font" | "textsize" | "opacity" | "blend" | "frame";
 
 /** One property row of a node form. */
 export interface PropSpec {
@@ -26,8 +26,8 @@ export const PROP_SPECS: Readonly<Record<NodeType, readonly PropSpec[]>> = {
   camera: [],
   group: [],
   rect: [AT, SIZE, { key: "fill", kind: "char", label: "fill" }],
-  sprite: [AT, { key: "sprite", kind: "sprite", label: "sprite" }],
-  nineslice: [AT, SIZE, { key: "sprite", kind: "sprite", label: "sprite" }],
+  sprite: [AT, { key: "sprite", kind: "sprite", label: "sprite" }, { key: "frame", kind: "frame", label: "frame" }],
+  nineslice: [AT, SIZE, { key: "sprite", kind: "sprite", label: "sprite" }, { key: "frame", kind: "frame", label: "frame" }],
   text: [AT, { key: "text", kind: "str", label: "text" }, { key: "color", kind: "char", label: "color" }, { key: "align", kind: "align", label: "align" }],
   progress: [{ key: "sprite", kind: "sprite", label: "fill sprite" }],
 };
@@ -100,6 +100,31 @@ export function setOpacityOps(owner: string, nodes: readonly SceneNode[], opacit
 export function setBlendOps(owner: string, nodes: readonly SceneNode[], blend: string): Op[] {
   const value: Value | null = blend === "normal" || blend === "" ? null : { t: "ident", v: blend };
   return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key: "blend", value }));
+}
+
+/** The frame shared by the nodes (`0` when none writes `frame=`), or `null` when they differ. */
+export function sharedFrame(nodes: readonly SceneNode[]): number | null {
+  let value: number | undefined;
+  for (const n of nodes) {
+    const v = n.props.frame;
+    const f = v !== undefined && v.t === "num" ? v.v : 0;
+    if (value === undefined) value = f;
+    else if (value !== f) return null;
+  }
+  return value ?? 0;
+}
+
+/** Operations that show frame `frame` on every node. Frame 0 is the default, so it removes `frame=`. */
+export function setFrameOps(owner: string, nodes: readonly SceneNode[], frame: number): Op[] {
+  const f = Math.max(0, Math.round(frame));
+  const value: Value | null = f === 0 ? null : { t: "num", v: f };
+  return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key: "frame", value }));
+}
+
+/** The sprite a node draws (its `sprite` prop, or for the `sprite id at` shorthand its id). */
+export function spriteOfNode(node: SceneNode): string {
+  const v = node.props.sprite;
+  return v !== undefined && v.t === "ident" ? v.v : node.id;
 }
 
 /** The values `align` can take. */
