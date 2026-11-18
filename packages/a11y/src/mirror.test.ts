@@ -357,13 +357,13 @@ describe("focus and activation (R2.1, R2.3)", () => {
     t.advance(2);
     const node = t.scene.find("jump_btn")!;
     const b = el(t, "jump_btn");
-    b.fire("pointerdown", { button: 0, pointerId: 1 });
+    b.fire("pointerdown", { button: 0, pointerId: 1 } as never);
     t.scene.advance(1 / 60);
     expect(t.a11y.inputs.pressed(node.slot)).toBe(true);
     b.fire("pointerleave");
     t.scene.advance(1 / 60);
     expect(t.a11y.inputs.pressed(node.slot)).toBe(true);
-    b.fire("lostpointercapture", { pointerId: 1 });
+    b.fire("lostpointercapture", { pointerId: 1 } as never);
     expect(t.a11y.inputs.pressed(node.slot)).toBe(false);
   });
 

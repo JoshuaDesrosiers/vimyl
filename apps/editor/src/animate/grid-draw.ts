@@ -57,6 +57,10 @@ export function trackColor(prop: string): string {
   }
 }
 
+/** The grid's ink and paper (the light theme's foreground and background). A selected key is ink with a paper core. */
+export const INK = "#1d2129";
+export const PAPER = "#ffffff";
+
 /** The size of a diamond key in CSS pixels (odd, so it has a center pixel). */
 export const KEY_SIZE = 9;
 
@@ -86,7 +90,7 @@ function diamond(ctx: DrawCtx, s: number, cx: number, cy: number, hollow: boolea
 function dither(ctx: DrawCtx, s: number, x0: number, y0: number, x1: number, y1: number, originX: number, originY: number): void {
   if (x1 <= x0 || y1 <= y0) return;
   ctx.globalAlpha = 0.55;
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = INK;
   const step = Math.max(1, Math.round(4 * s));
   const dot = Math.max(1, Math.round(s));
   const startX = x0 + ((((originX - x0) % step) + step) % step);
@@ -114,7 +118,7 @@ export function paintGrid(ctx: DrawCtx, dpr: number, view: GridView, m: GridMode
   const endX = Math.round(xOfFrame(view, tl.frames) * s);
 
   // Frame lines: every frame faintly, every beat more strongly.
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = INK;
   for (let f = v.frame0; f <= Math.min(v.frame1, tl.frames); f++) {
     const x = Math.round(xOfFrame(view, f) * s);
     ctx.globalAlpha = f % BEAT === 0 ? 0.3 : 0.12;
@@ -153,18 +157,18 @@ export function paintGrid(ctx: DrawCtx, dpr: number, view: GridView, m: GridMode
       if (k.frame < v.frame0) continue;
       const cx = xOfFrame(view, k.frame) + CELL_W / 2;
       const on = m.selected.has(keyId(t, k.frame));
-      ctx.fillStyle = on ? "#fff" : color;
+      ctx.fillStyle = on ? INK : color;
       diamond(ctx, s, cx, cy, false);
       if (on) {
         // A selected key has a black core: inverted, not colored.
-        ctx.fillStyle = "#000";
+        ctx.fillStyle = PAPER;
         diamond(ctx, s, cx, cy, false, 2);
       }
     }
   }
   // The drag preview: hollow diamonds where the keys would land.
   if (m.drag !== null && m.drag.delta !== 0) {
-    ctx.fillStyle = "#fff";
+    ctx.fillStyle = INK;
     for (const r of m.drag.refs) {
       const t = r.track;
       if (t < v.track0 || t > v.track1) continue;
@@ -196,7 +200,7 @@ export function paintRuler(ctx: DrawCtx, dpr: number, view: GridView, m: RulerMo
   ctx.globalAlpha = 1;
   ctx.clearRect(0, 0, W, H);
   const v = visibleCells({ ...view, height: RULER_H }, m.frames, 1);
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = INK;
   const endX = Math.round(xOfFrame(view, m.frames) * s);
   for (let f = v.frame0; f <= Math.min(v.frame1, m.frames); f++) {
     const x = Math.round(xOfFrame(view, f) * s);

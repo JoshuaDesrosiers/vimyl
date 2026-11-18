@@ -1,28 +1,28 @@
 /* The drawing tab and the Quick edit popover (a lazy chunk: not in the first load). */
 /* ---------- drawing tab ---------- */
 .draw-view { position: absolute; inset: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; background: var(--bk); background-image: var(--diag); background-size: 8px 8px; }
-.draw-side { grid-row: 1 / 3; border-right: 1px solid var(--wh); background: var(--bk); padding: 8px; overflow: auto; width: 200px; }
+.draw-side { grid-row: 1 / 3; border-right: 1px solid var(--line); background: var(--bk); padding: 8px; overflow: auto; width: 200px; }
 .draw-main { display: grid; place-items: center; min-width: 0; min-height: 0; overflow: auto; padding: 16px; }
-.draw-main .asset-ed { background: var(--bk); border: 1px solid var(--wh); padding: 8px; display: grid; gap: 6px; }
-.filmstrip { border-top: 1px solid var(--wh); background: var(--bk); display: grid; gap: 6px; padding: 6px 8px; }
+.draw-main .asset-ed { background: var(--bk); border: 1px solid var(--line); padding: 8px; display: grid; gap: 6px; }
+.filmstrip { border-top: 1px solid var(--line); background: var(--bk); display: grid; gap: 6px; padding: 6px 8px; }
 .film-frames { display: flex; gap: 6px; overflow-x: auto; }
-.film-frame { position: relative; flex: none; padding: 2px; border: 1px solid rgba(255,255,255,.35); background: var(--bk); cursor: pointer; }
+.film-frame { position: relative; flex: none; padding: 2px; border: 1px solid rgba(17, 24, 39,.35); background: var(--bk); cursor: pointer; }
 .film-frame[aria-pressed="true"] { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
 .film-frame .film-n { position: absolute; right: 2px; bottom: 0; font-size: 10px; background: var(--bk); padding: 0 2px; }
 .film-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
 /* ---------- quick edit popover ---------- */
-.quick-edit { background: var(--bk); border: 1px solid var(--wh); box-shadow: 4px 4px 0 var(--wh); padding: 8px; display: grid; gap: 8px; max-width: 320px; }
+.quick-edit { background: var(--bk); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 8px; display: grid; gap: 8px; max-width: 320px; }
 .qe-h { display: flex; gap: 6px; align-items: center; }
 .qe-h .px { margin-right: auto; }
 
 /* ---------- paint panels (editor-paint) ---------- */
 .paint-dock { position: absolute; left: 12px; top: 34px; width: 216px; display: grid; gap: 10px; z-index: 5; max-height: calc(100% - 46px); overflow: auto; padding: 0 4px 4px 0; }
-.ctx-palette, .asset-ed { background: var(--bk); border: 1px solid var(--wh); box-shadow: 3px 3px 0 var(--wh); padding: 6px; }
+.ctx-palette, .asset-ed { background: var(--bk); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 6px; }
 .ctx-palette { display: grid; gap: 6px; }
 .ctx-swatches { display: flex; flex-wrap: wrap; gap: 4px; }
-.psw { width: 24px; height: 24px; border: 1px solid var(--wh); padding: 0; cursor: pointer; display: inline-grid; place-items: center; font: 19px/1 var(--font-ui); flex: none; }
-.psw[aria-pressed="true"] { outline: 2px solid var(--wh); outline-offset: 1px; }
+.psw { width: 24px; height: 24px; border: 1px solid var(--line); padding: 0; cursor: pointer; display: inline-grid; place-items: center; font: 19px/1 var(--font-ui); flex: none; }
+.psw[aria-pressed="true"] { outline: 2px solid var(--line); outline-offset: 1px; }
 .psw.clear { background: var(--bk) var(--d50); background-size: 2px 2px; color: var(--wh); }
 .ctx-row { display: flex; gap: 4px; align-items: center; }
 .ctx-row select { min-width: 0; }
@@ -30,7 +30,7 @@
 .asset-ed .ae-h { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .asset-ed canvas { cursor: crosshair; }
 .asset-ed .ae-f { display: flex; gap: 4px; flex-wrap: wrap; }
-.asset-ed .ae-f .btn[aria-pressed="true"] { background: var(--wh); color: var(--bk); }
+.asset-ed .ae-f .btn[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
 
 .tree-twisty{flex:none;width:12px;margin-right:2px;cursor:pointer;text-align:center;opacity:.75}
 .tree-twisty:hover{opacity:1}

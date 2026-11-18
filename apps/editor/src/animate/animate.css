@@ -2,12 +2,12 @@
  * Styles of Animate mode's dock (spec editor-animate). They load with the dock's code, the first time Animate mode opens, so the editor's first load does not carry them.
  * Tokens and primitives come from theme/tokens.css (design-system.md).
  */
-.btn[aria-pressed="true"] { background: var(--wh); color: var(--bk); }
+.btn[aria-pressed="true"] { background: var(--sel); color: var(--sel-fg); }
 .dock-h { align-items: stretch; }
 .dock-tools { margin-left: auto; display: flex; align-items: center; padding: 0 8px; gap: 8px; }
 .dock-body.flush { padding: 0; overflow: hidden; display: grid; min-height: 0; }
 .tl, .mp { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; height: 100%; }
-.tl-bar, .mp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--wh); }
+.tl-bar, .mp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 4px 10px; border-bottom: 1px solid var(--line); }
 .tl-field { display: inline-flex; align-items: center; gap: 6px; }
 .tl-field .inp { height: 24px; }
 .tl-sep { width: 1px; height: 18px; background: var(--wh); opacity: .55; }
@@ -16,26 +16,26 @@
 .tl-onion { display: inline-flex; align-items: center; gap: 6px; }
 .tl-empty { padding: 14px; display: grid; gap: 8px; justify-items: start; }
 .tl-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 0; min-width: 0; }
-.tl-names { display: grid; grid-template-rows: 26px minmax(0, 1fr); min-height: 0; min-width: 0; border-right: 1px solid var(--wh); }
-.tl-corner { display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid var(--wh); overflow: hidden; }
+.tl-names { display: grid; grid-template-rows: 26px minmax(0, 1fr); min-height: 0; min-width: 0; border-right: 1px solid var(--line); }
+.tl-corner { display: flex; align-items: center; gap: 8px; padding: 0 8px; border-bottom: 1px solid var(--line); overflow: hidden; }
 .tl-names-body { position: relative; overflow: hidden; }
-.tl-track { position: absolute; left: 0; right: 0; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; border-bottom: 1px dashed rgba(255, 255, 255, .35); }
-.tl-track[aria-current="true"] { background: var(--wh); color: var(--bk); }
+.tl-track { position: absolute; left: 0; right: 0; height: 24px; display: flex; align-items: center; gap: 6px; padding: 0 2px 0 8px; border-bottom: 1px dashed rgba(17, 24, 39, .35); }
+.tl-track[aria-current="true"] { background: var(--sel); color: var(--sel-fg); }
 .tl-track .glyph { width: 12px; }
 .tl-track .mini { color: inherit; margin-left: auto; }
 .tl-track .mini:hover { border-color: currentColor; }
 .tl-tname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; background: none; border: 0; color: inherit; cursor: pointer; padding: 0; height: 24px; }
 .tl-right { display: grid; grid-template-rows: 26px minmax(0, 1fr); min-width: 0; min-height: 0; }
-.tl-ruler { position: relative; overflow: hidden; border-bottom: 1px solid var(--wh); cursor: ew-resize; touch-action: none; }
+.tl-ruler { position: relative; overflow: hidden; border-bottom: 1px solid var(--line); cursor: ew-resize; touch-action: none; }
 .tl-ruler canvas { display: block; }
 .tl-scroll { position: relative; overflow: auto; min-height: 0; touch-action: pan-x pan-y; }
 .tl-content { position: relative; min-width: 100%; min-height: 100%; }
 .tl-canvas { position: sticky; top: 0; left: 0; display: block; }
 .tl-playhead { position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--wh); pointer-events: none; z-index: 2; }
 .tl-playhead-ruler { height: 100%; }
-.tl-box { position: absolute; border: 1px dashed var(--wh); pointer-events: none; z-index: 3; }
+.tl-box { position: absolute; border: 1px dashed var(--line-strong); pointer-events: none; z-index: 3; }
 .tl-cell { position: absolute; pointer-events: none; }
-.tl-scroll:focus .tl-cell, .tl-scroll:focus-within .tl-cell { outline: 1px dashed var(--wh); outline-offset: -2px; }
+.tl-scroll:focus .tl-cell, .tl-scroll:focus-within .tl-cell { outline: 1px dashed var(--line-strong); outline-offset: -2px; }
 .mp-body { display: grid; grid-template-columns: minmax(0, 1fr) 210px; min-height: 0; }
 .mp-main { overflow: hidden; position: relative; min-height: 0; background-color: var(--bk); background-image: var(--diag); background-size: 8px 8px; }
 .mp-main:focus-visible { outline-offset: -3px; }
@@ -75,19 +75,19 @@
 .mg g:focus-visible .body, .mg g:focus-visible .chip { stroke-dasharray: 3 2; stroke-width: 2; }
 .mg g:focus-visible .line { stroke-dasharray: 5 3; stroke-width: 3; }
 .mg-empty { padding: 14px; }
-.mg-pop { position: absolute; z-index: 5; width: 320px; background: var(--bk); border: 1px solid var(--wh); box-shadow: 3px 3px 0 var(--wh); padding: 8px; }
+.mg-pop { position: absolute; z-index: 5; width: 320px; background: var(--bk); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 8px; }
 .cond { display: grid; gap: 6px; }
 .cond-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 6px; position: relative; }
-.cond-list { position: absolute; left: 84px; right: 0; top: 100%; z-index: 6; margin: 2px 0 0; padding: 0; list-style: none; background: var(--bk); border: 1px solid var(--wh); box-shadow: 3px 3px 0 var(--wh); max-height: 180px; overflow: auto; }
+.cond-list { position: absolute; left: 84px; right: 0; top: 100%; z-index: 6; margin: 2px 0 0; padding: 0; list-style: none; background: var(--bk); border: 1px solid var(--line); box-shadow: var(--shadow); max-height: 180px; overflow: auto; }
 .cond-list li { padding: 2px 8px; cursor: pointer; }
-.cond-list li.sel, .cond-list li:hover { background: var(--wh); color: var(--bk); }
+.cond-list li.sel, .cond-list li:hover { background: var(--sel); color: var(--sel-fg); }
 .cond-list li.sel .dim, .cond-list li:hover .dim { color: var(--bk); }
 .cond-problems p { margin: 0; }
 .cond-problems .err .px { color: var(--bk); background: var(--wh); padding: 0 3px; }
-.cond-problems .warn .px { border: 1px solid var(--wh); padding: 0 3px; }
+.cond-problems .warn .px { border: 1px solid var(--line); padding: 0 3px; }
 .cond-actions { display: flex; gap: 8px; justify-content: flex-end; }
 .cond-note { margin: 0; }
-.inputs { border-left: 1px solid var(--wh); overflow: auto; padding: 8px 10px; min-height: 0; }
+.inputs { border-left: 1px solid var(--line); overflow: auto; padding: 8px 10px; min-height: 0; }
 .inputs h3, .inputs h4 { margin: 0 0 6px; }
 .inputs-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; }
 .inputs-list li { display: flex; align-items: center; gap: 6px; }
@@ -95,11 +95,11 @@
 .ml { padding: 10px; display: grid; gap: 10px; align-content: start; overflow: auto; height: 100%; }
 .ml-table { border-collapse: collapse; width: 100%; }
 .ml-table caption { text-align: left; padding: 0 0 4px; color: var(--acc); }
-.ml-table th, .ml-table td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px dashed rgba(255, 255, 255, .35); vertical-align: middle; font-weight: normal; }
+.ml-table th, .ml-table td { text-align: left; padding: 3px 8px 3px 0; border-bottom: 1px dashed rgba(17, 24, 39, .35); vertical-align: middle; font-weight: normal; }
 .ml-table thead th { opacity: .75; }
 .ml-table tr.now { background: var(--tab); }
 .ml-plays { display: inline-flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.ml-chip { border: 1px solid var(--wh); padding: 0 2px 0 6px; display: inline-flex; gap: 2px; align-items: center; }
+.ml-chip { border: 1px solid var(--line); padding: 0 2px 0 6px; display: inline-flex; gap: 2px; align-items: center; }
 .ml-add { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .ml .err, .mp .err { font-style: normal; }
 .ml .warn, .mp .warn { opacity: .8; }

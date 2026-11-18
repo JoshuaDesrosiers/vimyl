@@ -16,15 +16,15 @@ export const codeTheme = EditorView.theme(
     ".cm-line": { padding: "0 12px 0 6px" },
     "&.cm-focused": { outline: "1px dashed var(--wh)", outlineOffset: "-3px" },
     ".cm-cursor, .cm-dropCursor": { borderLeft: "2px solid var(--wh)" },
-    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: "rgba(255,255,255,.35)" },
-    ".cm-gutters": { backgroundColor: "var(--bk)", color: "var(--muted)", border: "0", borderRight: "1px dashed rgba(255,255,255,.35)" },
+    "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection": { backgroundColor: "rgba(17,24,39,.35)" },
+    ".cm-gutters": { backgroundColor: "var(--bk)", color: "var(--muted)", border: "0", borderRight: "1px dashed rgba(17,24,39,.35)" },
     ".cm-lineNumbers .cm-gutterElement": { padding: "0 8px 0 10px", minWidth: "36px" },
-    ".cm-activeLine": { backgroundColor: "rgba(255,255,255,.06)" },
+    ".cm-activeLine": { backgroundColor: "rgba(17,24,39,.06)" },
     ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--wh)" },
     ".cm-foldPlaceholder": { backgroundColor: "transparent", border: "1px solid var(--wh)", color: "var(--wh)", borderRadius: "0", padding: "0 4px" },
     ".cm-matchingBracket": { outline: "1px solid var(--wh)", backgroundColor: "transparent" },
     ".cm-nonmatchingBracket": { outline: "1px solid var(--acc-pink)" },
-    ".cm-tooltip": { backgroundColor: "var(--bk)", color: "var(--wh)", border: "1px solid var(--wh)", borderRadius: "0", boxShadow: "3px 3px 0 var(--wh)" },
+    ".cm-tooltip": { backgroundColor: "var(--bk)", color: "var(--wh)", border: "1px solid var(--line)", borderRadius: "4px", boxShadow: "var(--shadow)" },
     ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-ui)", fontSize: "19px" },
     ".cm-tooltip-autocomplete > ul > li": { padding: "0 8px" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--wh)", color: "var(--bk)" },
@@ -40,7 +40,7 @@ export const codeTheme = EditorView.theme(
     ".cm-panels": { backgroundColor: "var(--bk)", color: "var(--wh)", borderTop: "1px solid var(--wh)" },
     ".cm-textfield, .cm-button": { backgroundImage: "none", backgroundColor: "var(--bk)", color: "var(--wh)", border: "1px solid var(--wh)", borderRadius: "0", fontFamily: "var(--font-ui)", fontSize: "17px" },
   },
-  { dark: true },
+  { dark: false },
 );
 
 /** Syntax colors: one per kind of token, the accents of the design system (all at least 4.5:1 on black). */

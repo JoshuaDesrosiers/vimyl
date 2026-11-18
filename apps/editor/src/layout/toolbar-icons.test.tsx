@@ -154,7 +154,8 @@ describe("the toolbar buttons", () => {
     await settle();
     r.unmount();
     const css = readFileSync(repoFile("apps/editor/src/theme/tokens.css"), "utf8");
-    expect(css).toMatch(/\.tool\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--wh\)[^}]*color:\s*var\(--bk\)/);
+    // Light theme: the pressed tool is an accent tint (the selection colors), not an inverted block.
+    expect(css).toMatch(/\.tool\[aria-pressed="true"\]\s*\{[^}]*background:\s*var\(--sel\)[^}]*color:\s*var\(--sel-fg\)/);
     expect(css).toMatch(/\.pxi\s*\{[^}]*crispEdges/);
   });
 
@@ -178,7 +179,9 @@ describe("the style sheet matches the mockup's title bar, toolbar and stage", ()
   const token = (text: string, name: string) => new RegExp(`--${name}:\\s*(url\\("[^"]+"\\));`).exec(text)![1]!;
 
   it("--diag is the mockup's diagonal-line pattern and the stage uses it at 8px", () => {
-    expect(token(css, "diag")).toBe(token(mock, "diag"));
+    // Same diagonal as the mockup; the light theme draws it in a faint dark instead of white.
+    const shape = (t: string) => t.replace(/fill='%23[0-9a-f]+'/i, "").replace(/fill-opacity='[.\d]+'/, "");
+    expect(shape(token(css, "diag"))).toBe(shape(token(mock, "diag")));
     expect(css).toMatch(/\.stage\s*\{[^}]*background-image:\s*var\(--diag\);\s*background-size:\s*8px 8px/);
     expect(css).not.toMatch(/\.stage\s*\{[^}]*var\(--d12\)/);
   });
