@@ -56,10 +56,13 @@ const FORBIDDEN_PALETTE_CHARS = "{}#\"/";
 const SNAKE = /^[a-z][a-z0-9_]*$/;
 const PASCAL = /^[A-Z][A-Za-z0-9_]*$/;
 
+/** The blend modes a node can draw with (`blend=` in `.grd`); `normal` is the default. */
+export const BLEND_MODES: readonly string[] = ["normal", "add", "multiply", "screen"];
+
 /** What kind of value a timeline key of an animatable property holds. */
 export type PropKind = "number" | "visible" | "str" | "char" | "sprite" | "align";
 
-const COMMON_PROPS: Readonly<Record<string, PropKind>> = { x: "number", y: "number", visible: "visible" };
+const COMMON_PROPS: Readonly<Record<string, PropKind>> = { x: "number", y: "number", visible: "visible", opacity: "number" };
 const NODE_PROPS: Readonly<Record<NodeType, Readonly<Record<string, PropKind>>>> = {
   camera: {},
   group: {},
@@ -670,6 +673,14 @@ class Validator {
           this.error("grd/whole-pixels", `\`${key}\` of \`${n.id}\` is ${v.x},${v.y}; every pixel is a whole pixel`, n.span, "use whole numbers");
         }
       }
+    }
+    const op = props.opacity;
+    if (op !== undefined && op.t === "num" && !(op.v >= 0 && op.v <= 1)) {
+      this.error("grd/opacity-range", `opacity of \`${n.id}\` is ${op.v}; it goes from 0 (invisible) to 1 (opaque)`, n.span, "use a number from 0 to 1");
+    }
+    const bl = props.blend;
+    if (bl !== undefined && bl.t === "ident" && !BLEND_MODES.includes(bl.v)) {
+      this.error("grd/unknown-blend", `blend of \`${n.id}\` is \`${bl.v}\`; it is one of ${BLEND_MODES.join(", ")}`, n.span, nearby(bl.v, BLEND_MODES, "blend modes"));
     }
     switch (n.nodeType) {
       case "rect": {

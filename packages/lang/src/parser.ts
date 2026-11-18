@@ -1086,6 +1086,7 @@ class Parser {
         break;
       }
     }
+    this.parseLook(node);
     if (this.kind() === TK.LBrace) {
       this.pos++;
       const body = this.parseBody(span, `${nodeType} \`${id}\``);
@@ -1094,6 +1095,21 @@ class Parser {
       node.trailingComments = body.trailing;
     }
     return node;
+  }
+
+  /** `opacity=0.5` and `blend=add`, allowed on every node after its form. */
+  parseLook(node: SceneNode): void {
+    for (;;) {
+      if (this.isWord("opacity") && this.kindAt(this.pos + 1) === TK.Equals) {
+        this.pos += 2;
+        if (this.kind() === TK.Number) node.props.opacity = { t: "num", v: Number(this.text(this.pos++)) };
+        else this.expected("a number from 0 to 1", "write the opacity as `opacity=0.5`");
+      } else if (this.isWord("blend") && this.kindAt(this.pos + 1) === TK.Equals) {
+        this.pos += 2;
+        const t = this.expectIdent("normal, add, multiply or screen");
+        if (t >= 0) node.props.blend = { t: "ident", v: this.text(t) };
+      } else return;
+    }
   }
 
   missing(node: SceneNode, what: string): void {

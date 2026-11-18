@@ -132,6 +132,18 @@ artboard Hud 96x64 { text title at 4,4 "HI" font=big size=2 color=y }
 - `font=<name>` and `size=<int>` are options of `text` nodes. `size` is a whole-number scale of the glyphs from 1 to 8 (default 1; `size=2` draws the 3x5 font as 6x10), never fractional, so text stays crisp. On a `rect` or `nineslice`, `size WxH` (no `=`) is unchanged.
 - Diagnostics: `grd/unknown-font`, `grd/text-size`, `grd/font-size`, `grd/font-advance`, `grd/font-no-glyphs`, `grd/font-reserved`, `grd/glyph-char`, `grd/glyph-duplicate`; the sprite codes `grd/row-length`, `grd/frame-rows`, `grd/char-not-in-palette` and `grd/unknown-palette` apply to glyph grids.
 
+### Opacity, blend modes and relative position tracks (owner, 2026-11-17)
+
+- Every node may end its form with `opacity=<0..1>` and `blend=normal|add|multiply|screen` (after `bind` too):
+  `rect glow at 0,0 size 8x8 fill=y opacity=0.5 blend=add`. Defaults (`1`, `normal`) are not printed.
+- Opacity multiplies down the tree; a node with `blend=normal` inherits its parent's blend mode. A subtree whose
+  effective opacity is 0 is not drawn. Diagnostics: `grd/opacity-range`, `grd/unknown-blend`.
+- `opacity` is animatable on every node (timeline track `node.opacity`), and bindable from scripts (`node.opacity`, `node.blend`).
+- Renderer: look bits travel in the draw-list `flags` (bits 6..7 blend, bits 16..23 `255 - alpha`); Canvas2D composites in
+  integer math (`compose`), WebGL2 draws one instanced call per run of equal blend mode with matching blend funcs.
+- Timeline `x`/`y` tracks are **relative**: keys are offsets added to the node's own `at` position (so moving a node in
+  the editor moves its animation with it). Stopping a timeline removes the offset.
+
 ## Component schema registry
 ```ts
 type FieldType = "number" | "int" | "bool" | "text" | "enum" | "color" | "node" | "prefab" | "data" | "asset" | "vec2" | "list";

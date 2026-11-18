@@ -36,6 +36,7 @@ const ACCESSORS: Readonly<Record<string, PropAccessor>> = {
   h: { name: "h", get: (n) => n.height, set: (n, v) => void (n.height = asNumber(v)) },
   frame: { name: "frame", get: (n) => n.frame, set: (n, v) => void (n.frame = asNumber(v)) },
   value: { name: "value", get: (n) => n.value, set: (n, v) => void (n.value = asNumber(v)) },
+  opacity: { name: "opacity", get: (n) => n.opacity, set: (n, v) => void (n.opacity = asNumber(v)) },
   visible: { name: "visible", get: (n) => n.visible, set: (n, v) => void (n.visible = asBool(v)) },
   sprite: { name: "sprite", get: (n) => n.sprite, set: (n, v) => void (n.sprite = asChar(v)) },
   text: { name: "text", get: (n) => n.text, set: (n, v) => void (n.text = asChar(v)) },

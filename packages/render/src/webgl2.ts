@@ -16,7 +16,7 @@ import type { Diagnostic } from "@griddle/lang";
 import type { IndexAtlas } from "./atlas";
 import { LUT_WIDTH, PASS_INTS, type Backend, type BackendOptions, type FrameTarget, type PostPass, type PostPassDef } from "./backend";
 import { DiagnosticLog } from "./diagnostic-log";
-import { STRIDE, type DrawList } from "./draw-list";
+import { BLEND_SHIFT, LOOK_MASK, STRIDE, type DrawList } from "./draw-list";
 import type { GL } from "./gl";
 import {
   ARRAY_BUFFER,
@@ -29,6 +29,12 @@ import {
   CULL_FACE,
   DEPTH_TEST,
   DITHER,
+  DST_COLOR,
+  ONE,
+  ONE_MINUS_DST_COLOR,
+  ONE_MINUS_SRC_ALPHA,
+  SRC_ALPHA,
+  ZERO,
   DRAW_FRAMEBUFFER,
   DYNAMIC_DRAW,
   FLOAT,
@@ -64,6 +70,7 @@ interface Program {
   program: WebGLProgram;
   uSize: WebGLUniformLocation | null;
   uP: WebGLUniformLocation | null;
+  uMode?: WebGLUniformLocation | null;
 }
 
 interface PostProgram {
@@ -204,7 +211,7 @@ export class WebGL2Backend implements Backend {
     gl.useProgram(r.program);
     gl.uniform1i(gl.getUniformLocation(r.program, "u_atlas"), 0);
     gl.uniform1i(gl.getUniformLocation(r.program, "u_lut"), 1);
-    this.#sprite = { program: r.program, uSize: gl.getUniformLocation(r.program, "u_size"), uP: null };
+    this.#sprite = { program: r.program, uSize: gl.getUniformLocation(r.program, "u_size"), uP: null, uMode: gl.getUniformLocation(r.program, "u_mode") };
 
     this.#cornerBuf = gl.createBuffer();
     gl.bindBuffer(ARRAY_BUFFER, this.#cornerBuf);
@@ -412,7 +419,48 @@ export class WebGL2Backend implements Backend {
     this.#bindTex(1, this.#lutTex);
     gl.bindFramebuffer(FRAMEBUFFER, this.#fbos[this.#cur] ?? null);
     gl.viewport(0, 0, this.#w, this.#h);
-    gl.drawArraysInstanced(TRIANGLE_STRIP, 0, 4, list.count);
+    const d = list.data;
+    const count = list.count;
+    let looks = false;
+    for (let i = 0; i < count; i++) {
+      if (((d[i * STRIDE + 9]! | 0) & LOOK_MASK) !== 0) {
+        looks = true;
+        break;
+      }
+    }
+    if (!looks) {
+      gl.uniform1i(sprite.uMode ?? null, 0);
+      gl.drawArraysInstanced(TRIANGLE_STRIP, 0, 4, count);
+      return;
+    }
+    // Opacity or blend modes: blending on, one draw per run of quads that share a blend mode.
+    gl.enable(BLEND);
+    let start = 0;
+    while (start < count) {
+      const mode = ((d[start * STRIDE + 9]! | 0) >> BLEND_SHIFT) & 3;
+      let end = start + 1;
+      while (end < count && (((d[end * STRIDE + 9]! | 0) >> BLEND_SHIFT) & 3) === mode) end++;
+      if (mode === 1) gl.blendFuncSeparate(ONE, ONE, ONE, ONE_MINUS_SRC_ALPHA);
+      else if (mode === 2) gl.blendFuncSeparate(DST_COLOR, ZERO, ONE, ONE_MINUS_SRC_ALPHA);
+      else if (mode === 3) gl.blendFuncSeparate(ONE_MINUS_DST_COLOR, ONE, ONE, ONE_MINUS_SRC_ALPHA);
+      else gl.blendFuncSeparate(SRC_ALPHA, ONE_MINUS_SRC_ALPHA, ONE, ONE_MINUS_SRC_ALPHA);
+      gl.uniform1i(sprite.uMode ?? null, mode);
+      this.#pointInstances(start);
+      gl.drawArraysInstanced(TRIANGLE_STRIP, 0, 4, end - start);
+      start = end;
+    }
+    if (start > 0) this.#pointInstances(0);
+    gl.disable(BLEND);
+  }
+
+  /** Points the instance attributes at instance `first` (WebGL2 has no base instance). */
+  #pointInstances(first: number): void {
+    const gl = this.#gl;
+    const bytes = STRIDE * 4;
+    const o = first * bytes;
+    gl.vertexAttribPointer(1, 4, FLOAT, false, bytes, o);
+    gl.vertexAttribPointer(2, 4, FLOAT, false, bytes, o + 16);
+    gl.vertexAttribPointer(3, 2, FLOAT, false, bytes, o + 32);
   }
 
   post(passes: readonly PostPass[]): void {

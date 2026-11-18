@@ -44,7 +44,7 @@ export { clamp, chance, mulberry32, rand, setRandomSource } from "./util";
 export { DEFAULT_ACTIONS, DEFAULT_AXES, InputState, input, setActiveInput } from "./input";
 export type { ActionBinding, AxisBinding, EventTargetLike, GamepadLike, InputEventLike } from "./input";
 
-export { NF, SceneNode } from "./node";
+export { BLEND_NAMES, NF, SceneNode } from "./node";
 export type { NodeOwner, NodeTemplate } from "./node";
 export { COLLISION, Scene } from "./scene";
 export type { PhysicsStepper, Playback, SceneOptions } from "./scene";

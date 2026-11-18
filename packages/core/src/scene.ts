@@ -2,8 +2,8 @@
  * The scene: nodes, components and the per-frame pipeline.
  *
  * Frame order (`advance`):
- * `input sample` ? `field edits` ? `start` ? `fixedUpdate � n` with physics steps and
- * collision callbacks ? `update` ? state machines ? timelines ? bindings ? `lateUpdate` ?
+ * `input sample` → `field edits` → `start` → `fixedUpdate × n` with physics steps and
+ * collision callbacks → `update` → state machines → timelines → bindings → `lateUpdate` →
  * deferred destroy. Rendering is the host's job and happens after `advance`.
  *
  * Nothing in `advance` allocates in steady state: the dispatch lists, queues and event
@@ -42,7 +42,7 @@ export interface SceneOptions {
   registry?: RuntimeRegistry;
   /** Initial node capacity. The typed arrays grow when it is exceeded. Default 256. */
   capacity?: number;
-  /** Artboard size in px. Default 96 � 64. */
+  /** Artboard size in px. Default 96 × 64. */
   width?: number;
   height?: number;
   /**
@@ -121,6 +121,10 @@ ull and report raw stacks.
   ph: Float32Array;
   pvalue: Float32Array;
   pframe: Float32Array;
+  /** Opacity 0..1 (multiplied down the tree when drawn). */
+  popacity: Float32Array;
+  /** Blend mode index into `BLEND_NAMES` (0 normal). */
+  pblend: Uint8Array;
   flags: Uint8Array;
   /** Node by slot. `null` for free slots. Pooled nodes keep their slot. */
   nodes: (SceneNode | null)[] = [];
@@ -164,6 +168,8 @@ ull and report raw stacks.
     this.ph = new Float32Array(cap);
     this.pvalue = new Float32Array(cap);
     this.pframe = new Float32Array(cap);
+    this.popacity = new Float32Array(cap);
+    this.pblend = new Uint8Array(cap);
     this.flags = new Uint8Array(cap);
     this.root = this.createNode("group", "scene", null);
     this.camera = this.createNode("camera", "camera", this.root);
@@ -204,6 +210,8 @@ ull and report raw stacks.
     this.ph[slot] = 0;
     this.pvalue[slot] = 0;
     this.pframe[slot] = 0;
+    this.popacity[slot] = 1;
+    this.pblend[slot] = 0;
     const inherited = parent === null ? NF.activeInHierarchy : this.flags[parent.slot]! & NF.activeInHierarchy;
     this.flags[slot] = NF.visible | NF.activeSelf | NF.dirty | inherited;
     if (parent !== null) {
@@ -225,6 +233,10 @@ ull and report raw stacks.
     this.ph = regrow(this.ph);
     this.pvalue = regrow(this.pvalue);
     this.pframe = regrow(this.pframe);
+    this.popacity = regrow(this.popacity);
+    const b = new Uint8Array(cap);
+    b.set(this.pblend);
+    this.pblend = b;
     const f = new Uint8Array(cap);
     f.set(this.flags);
     this.flags = f;

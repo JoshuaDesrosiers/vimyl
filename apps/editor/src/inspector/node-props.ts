@@ -2,12 +2,12 @@
  * What the inspector shows for a scene node besides its components: the transform and the properties of each node form,
  * the binding expression, and the artboard and palette helpers. Pure functions over the AST.
  */
-import { BUILTIN_FONT, MAX_TEXT_SIZE, hasErrors, parse, printExpr, type Expr, type FileNode, type NodeType, type PaletteNode, type SceneNode, type Value } from "@griddle/lang";
+import { BLEND_MODES, BUILTIN_FONT, MAX_TEXT_SIZE, hasErrors, parse, printExpr, type Expr, type FileNode, type NodeType, type PaletteNode, type SceneNode, type Value } from "@griddle/lang";
 import type { Op } from "../model/ops";
 import type { NodeAddr } from "../model/tree";
 
 /** How a node property is edited. */
-export type PropKind = "vec" | "char" | "str" | "sprite" | "align" | "font" | "textsize";
+export type PropKind = "vec" | "char" | "str" | "sprite" | "align" | "font" | "textsize" | "opacity" | "blend";
 
 /** One property row of a node form. */
 export interface PropSpec {
@@ -66,6 +66,40 @@ export function setTextSizeOps(owner: string, nodes: readonly SceneNode[], size:
   const s = Math.min(MAX_TEXT_SIZE, Math.max(1, Math.round(size)));
   const value: Value | null = s === 1 ? null : { t: "num", v: s };
   return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key: "size", value }));
+}
+
+/** The Look rows every node except the camera has: opacity (a 0..100% slider) and blend mode. */
+export const LOOK_SPECS: readonly PropSpec[] = [
+  { key: "opacity", kind: "opacity", label: "opacity" },
+  { key: "blend", kind: "blend", label: "blend" },
+];
+
+/** The blend modes, `normal` (the default, written as no `blend=`) first. */
+export const BLENDS: readonly string[] = BLEND_MODES;
+
+/** The opacity shared by the nodes (`1` when none writes `opacity=`), or `null` when they differ. */
+export function sharedOpacity(nodes: readonly SceneNode[]): number | null {
+  let value: number | undefined;
+  for (const n of nodes) {
+    const v = n.props.opacity;
+    const o = v !== undefined && v.t === "num" ? v.v : 1;
+    if (value === undefined) value = o;
+    else if (value !== o) return null;
+  }
+  return value ?? 1;
+}
+
+/** Operations that set the opacity (0..1, two decimals) of every node. 1 is the default, so it removes `opacity=`. */
+export function setOpacityOps(owner: string, nodes: readonly SceneNode[], opacity: number): Op[] {
+  const o = Math.round(Math.min(1, Math.max(0, opacity)) * 100) / 100;
+  const value: Value | null = o === 1 ? null : { t: "num", v: o };
+  return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key: "opacity", value }));
+}
+
+/** Operations that set the blend mode of every node. `normal` is the default, so it removes `blend=`. */
+export function setBlendOps(owner: string, nodes: readonly SceneNode[], blend: string): Op[] {
+  const value: Value | null = blend === "normal" || blend === "" ? null : { t: "ident", v: blend };
+  return nodes.map((n) => ({ t: "setProp", node: { owner, id: n.id } as NodeAddr, key: "blend", value }));
 }
 
 /** The values `align` can take. */

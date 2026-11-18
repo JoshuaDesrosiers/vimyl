@@ -91,7 +91,9 @@ function isPatch(x: unknown): x is LivePatch {
     case "size":
       return isStr(own(x, "id")) && isNum(own(x, "w")) && isNum(own(x, "h"));
     case "str":
-      return isStr(own(x, "id")) && ["text", "fill", "color", "align", "sprite", "font"].includes(own(x, "prop") as string) && isStr(own(x, "value"));
+      return isStr(own(x, "id")) && ["text", "fill", "color", "align", "sprite", "font", "blend"].includes(own(x, "prop") as string) && isStr(own(x, "value"));
+    case "opacity":
+      return isStr(own(x, "id")) && isNum(own(x, "value"));
     case "tsize":
       return isStr(own(x, "id")) && isNum(own(x, "size"));
     case "field":

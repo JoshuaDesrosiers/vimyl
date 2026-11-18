@@ -12,7 +12,7 @@ import { useSignalValue } from "../theme/use-signal";
 import { ComponentSection } from "./ComponentSection";
 import { FieldControl, type FieldContext } from "./FieldControl";
 import { NumberField } from "./NumberField";
-import { ALIGNS, DEFAULT_FONT, PROP_SPECS, TEXT_SIZE_RANGE, TEXT_SPECS, bindText, fontNames, setTextSizeOps, sharedTextSize, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
+import { ALIGNS, BLENDS, DEFAULT_FONT, LOOK_SPECS, PROP_SPECS, setBlendOps, setOpacityOps, sharedOpacity, TEXT_SIZE_RANGE, TEXT_SPECS, bindText, fontNames, setTextSizeOps, sharedTextSize, nodeIdsOf, parseBind, prefabNames, setAxisOps, setTextOps, sharedAxis, sharedText, spriteNames, swatchesOf, viewModelNames, type PropSpec } from "./node-props";
 import { canMove, sharedComponents, type Target } from "./multi";
 import { useState } from "react";
 
@@ -169,6 +169,36 @@ function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; own
       );
       break;
     }
+    case "opacity": {
+      const o = sharedOpacity(nodes);
+      control = (
+        <NumberField
+          label="Opacity"
+          prefix="%"
+          int
+          min={0}
+          max={100}
+          step={5}
+          title="Opacity in percent; children are multiplied by it"
+          value={o === null ? null : Math.round(o * 100)}
+          onChange={(n) => run("Set opacity", setOpacityOps(owner, nodes, n / 100))}
+          onGesture={gesture}
+        />
+      );
+      break;
+    }
+    case "blend": {
+      const v = sharedText(nodes, "blend");
+      control = (
+        <select className={`inp${v === null ? " mixed" : ""}`} aria-label="Blend mode" value={v === null ? " mixed" : v === "" ? "normal" : v} onChange={(e) => run("Set blend mode", setBlendOps(owner, nodes, e.currentTarget.value))}>
+          {v === null ? <option value={" mixed"} disabled>{"—"}</option> : null}
+          {BLENDS.map((b) => (
+            <option key={b} value={b}>{b}</option>
+          ))}
+        </select>
+      );
+      break;
+    }
     case "align": {
       const v = sharedText(nodes, spec.key);
       control = (
@@ -296,6 +326,19 @@ export function NodeInspector({ targets, file }: { targets: readonly Target[]; f
           </summary>
           <div className="sec-body">
             {TEXT_SPECS.map((s) => (
+              <PropRowControl key={s.key} spec={s} owner={owner} nodes={nodes} ctx={ctx} file={file} />
+            ))}
+          </div>
+        </details>
+      ) : null}
+
+      {nodes.length > 0 && nodes.every((n) => n.nodeType !== "camera") ? (
+        <details className="sec" open aria-label="Look">
+          <summary>
+            <span className="px">Look</span>
+          </summary>
+          <div className="sec-body">
+            {LOOK_SPECS.map((s) => (
               <PropRowControl key={s.key} spec={s} owner={owner} nodes={nodes} ctx={ctx} file={file} />
             ))}
           </div>

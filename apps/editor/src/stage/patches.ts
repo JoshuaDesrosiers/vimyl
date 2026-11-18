@@ -13,7 +13,8 @@ import { componentAt, findNode, type NodeAddr } from "../model/tree";
 export type LivePatch =
   | { k: "pos"; id: string; x: number; y: number }
   | { k: "size"; id: string; w: number; h: number }
-  | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite" | "font"; value: string }
+  | { k: "str"; id: string; prop: "text" | "fill" | "color" | "align" | "sprite" | "font" | "blend"; value: string }
+  | { k: "opacity"; id: string; value: number }
   | { k: "tsize"; id: string; size: number }
   | { k: "field"; id: string; type: string; key: string; value: Value }
   | { k: "vm"; vm: string; prop: string; value: number | string | boolean }
@@ -34,7 +35,7 @@ export interface PatchContext {
 /** Whether the node is a text node (the only form with `font=` and `size=`). */
 const isText = (file: FileNode, at: NodeAddr): boolean => findNode(file, at)?.nodeType === "text";
 
-const STR_PROPS = new Set(["text", "fill", "color", "align", "sprite", "font"]);
+const STR_PROPS = new Set(["text", "fill", "color", "align", "sprite", "font", "blend"]);
 
 /**
  * The patches for a list of applied operations, or `null` when the scene must be rebuilt. An empty list means nothing visible changed.
@@ -53,6 +54,8 @@ export function patchesFor(ops: readonly Op[], ctx: PatchContext): LivePatch[] |
         if (op.key === "at" && v !== null && v.t === "vec") out.push({ k: "pos", id: op.node.id, x: v.x, y: v.y });
         else if (op.key === "size" && v !== null && v.t === "vec") out.push({ k: "size", id: op.node.id, w: v.x, h: v.y });
         else if (STR_PROPS.has(op.key) && v !== null && (v.t === "str" || v.t === "ident")) out.push({ k: "str", id: op.node.id, prop: op.key as "text", value: v.v });
+        else if (op.key === "opacity") out.push({ k: "opacity", id: op.node.id, value: v !== null && v.t === "num" ? v.v : 1 });
+        else if (op.key === "blend" && v === null) out.push({ k: "str", id: op.node.id, prop: "blend", value: "normal" });
         // `font=` and `size=` are removed from the file when they go back to the default: the scene gets the default too.
         else if (op.key === "font" && v === null && isText(ctx.file, op.node)) out.push({ k: "str", id: op.node.id, prop: "font", value: "" });
         else if (op.key === "size" && v !== null && v.t === "num") out.push({ k: "tsize", id: op.node.id, size: v.v });
@@ -125,6 +128,12 @@ export function applyPatches(scene: Scene, patches: readonly LivePatch[], pixels
         const n = scene.find(p.id);
         if (n === null) ok = false;
         else n.fontSize = p.size;
+        break;
+      }
+      case "opacity": {
+        const n = scene.find(p.id);
+        if (n === null) ok = false;
+        else n.opacity = p.value;
         break;
       }
       case "field": {

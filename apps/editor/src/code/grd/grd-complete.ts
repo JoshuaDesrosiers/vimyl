@@ -207,6 +207,7 @@ export function completionsAt(input: CompletionInput): Completion | null {
   if (/\bfont=\S*$/.test(before)) return sw(info.fonts.map((f) => ({ label: f, type: "class" as const })), lineStart + before.lastIndexOf("=") + 1);
   if (/\bpalette=\S*$/.test(before)) return sw(info.palettes.map((p) => ({ label: p.name, type: "class" as const })), lineStart + before.lastIndexOf("=") + 1);
   if (/\balign\s+\w*$/.test(before)) return sw(["left", "center", "right"].map((a) => ({ label: a, type: "constant" as const })));
+  if (/\bblend=\w*$/.test(before)) return sw(["normal", "add", "multiply", "screen"].map((a) => ({ label: a, type: "constant" as const })), lineStart + before.lastIndexOf("=") + 1);
 
   // Component fields.
   if (top !== undefined && /^[A-Z]/.test(top.owner)) {

@@ -120,6 +120,7 @@ export function keysFor(key: string, value: Value): { prop: string; value: Value
     case "frame":
     case "value":
     case "visible":
+    case "opacity":
       return [{ prop: key, value }];
     default:
       return [];
@@ -139,6 +140,8 @@ export function baseValue(node: SceneNode, prop: string): Value | null {
       return size !== undefined && size.t === "vec" ? { t: "num", v: size.x } : null;
     case "h":
       return size !== undefined && size.t === "vec" ? { t: "num", v: size.y } : null;
+    case "opacity":
+      return node.props.opacity ?? { t: "num", v: 1 };
     default:
       return node.props[prop] ?? null;
   }

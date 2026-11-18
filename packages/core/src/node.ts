@@ -24,6 +24,9 @@ export const NF = {
   destroying: 16,
 } as const;
 
+/** Blend modes by index (`scene.pblend`); `.grd` writes them as `blend=add`. */
+export const BLEND_NAMES: readonly string[] = ["normal", "add", "multiply", "screen"];
+
 /** Values a node resets to when a pooled prefab instance is reused. */
 export interface NodeTemplate {
   x: number;
@@ -40,6 +43,8 @@ export interface NodeTemplate {
   align: string;
   font: string;
   fontSize: number;
+  opacity: number;
+  blend: number;
 }
 
 /** Receives prefab instances when they are destroyed. Returns `true` when it kept the node for reuse. */
@@ -140,6 +145,23 @@ export class SceneNode {
   }
   set frame(v: number) {
     this.scene.pframe[this.slot] = v;
+    this.scene.flags[this.slot]! |= NF.dirty;
+  }
+  /** Opacity from 0 (invisible) to 1 (opaque). Children are multiplied by their parents' opacity when drawn. */
+  get opacity(): number {
+    return this.scene.popacity[this.slot]!;
+  }
+  set opacity(v: number) {
+    this.scene.popacity[this.slot] = v > 0 ? (v < 1 ? v : 1) : 0;
+    this.scene.flags[this.slot]! |= NF.dirty;
+  }
+  /** Blend mode name: `normal`, `add`, `multiply` or `screen`. Unknown names draw as `normal`. */
+  get blend(): string {
+    return BLEND_NAMES[this.scene.pblend[this.slot]!]!;
+  }
+  set blend(v: string) {
+    const i = BLEND_NAMES.indexOf(v);
+    this.scene.pblend[this.slot] = i < 0 ? 0 : i;
     this.scene.flags[this.slot]! |= NF.dirty;
   }
   /** Whether the node is drawn. Unlike `active`, an invisible node still runs its components. */
@@ -358,6 +380,8 @@ export class SceneNode {
       align: this._align,
       font: this._font,
       fontSize: this._fontSize,
+      opacity: this.scene.popacity[this.slot]!,
+      blend: this.scene.pblend[this.slot]!,
     };
   }
 
@@ -373,6 +397,8 @@ export class SceneNode {
     s.ph[i] = t.h;
     s.pvalue[i] = t.value;
     s.pframe[i] = t.frame;
+    s.popacity[i] = t.opacity;
+    s.pblend[i] = t.blend;
     const f = s.flags;
     f[i] = (t.visible ? f[i]! | NF.visible : f[i]! & ~NF.visible) | NF.dirty;
     this.sprite = t.sprite;

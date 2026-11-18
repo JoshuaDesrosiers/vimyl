@@ -21,7 +21,7 @@ export { TK, TOKEN_NAMES, lex, lineColAt, tokenText } from "./lexer";
 export type { TokenKind, TokenStream } from "./lexer";
 export { parse } from "./parser";
 export type { ParseResult } from "./parser";
-export { animatableProps, BUILTIN_FONT, MAX_TEXT_SIZE, validate } from "./validator";
+export { animatableProps, BLEND_MODES, BUILTIN_FONT, MAX_TEXT_SIZE, validate } from "./validator";
 export type { PropKind } from "./validator";
 export { formatNumber, print, printExpr, printValue } from "./printer";
 export { applyDefaults, createRegistry, normalizeScriptPath, valuesEqual } from "./schema";

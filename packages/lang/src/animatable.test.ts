@@ -9,9 +9,9 @@ describe("animatableProps", () => {
       const names = animatableProps(t).map((p) => p.prop);
       expect(names.slice(0, 3)).toEqual(["x", "y", "visible"]);
     }
-    expect(animatableProps("sprite").map((p) => p.prop)).toEqual(["x", "y", "visible", "frame", "sprite"]);
-    expect(animatableProps("text").map((p) => `${p.prop}:${p.kind}`)).toEqual(["x:number", "y:number", "visible:visible", "text:str", "color:char", "align:align"]);
-    expect(animatableProps("camera").map((p) => p.prop)).toEqual(["x", "y", "visible"]);
+    expect(animatableProps("sprite").map((p) => p.prop)).toEqual(["x", "y", "visible", "opacity", "frame", "sprite"]);
+    expect(animatableProps("text").map((p) => `${p.prop}:${p.kind}`)).toEqual(["x:number", "y:number", "visible:visible", "opacity:number", "text:str", "color:char", "align:align"]);
+    expect(animatableProps("camera").map((p) => p.prop)).toEqual(["x", "y", "visible", "opacity"]);
   });
 
   it("offers only tracks the validator accepts: a timeline with one key of the right kind on each is valid", () => {
@@ -36,6 +36,6 @@ describe("animatableProps", () => {
   it("returns a fresh list each time, so callers cannot change the table", () => {
     const a = animatableProps("rect");
     a.pop();
-    expect(animatableProps("rect")).toHaveLength(6);
+    expect(animatableProps("rect")).toHaveLength(7);
   });
 });

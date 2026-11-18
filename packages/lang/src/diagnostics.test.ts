@@ -149,6 +149,8 @@ const CASES: Case[] = [
   { code: "grd/unknown-sprite", src: ART("  sprite «a: nope at 0,0") },
   { code: "grd/unknown-char", src: ART("  rect «r at 0,0 size 1x1 fill=q") },
   { code: "grd/whole-pixels", src: ART("  sprite «s at 0.5,1") },
+  { code: "grd/opacity-range", src: ART("  rect «r at 0,0 size 1x1 fill=k opacity=2") },
+  { code: "grd/unknown-blend", src: ART("  rect «r at 0,0 size 1x1 fill=k blend=overlay") },
   { code: "grd/bad-align", src: ART("  text «t align middle") },
   { code: "grd/unknown-font", src: ART("  text «t font=nope") },
   { code: "grd/text-size", src: ART("  text «t size=9") },

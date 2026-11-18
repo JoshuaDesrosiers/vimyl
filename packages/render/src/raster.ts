@@ -9,11 +9,38 @@
  * - the source pixel is `atlas[(v + sy) * width + (u + sx)]`; index 0 is transparent
  * - SOLID quads skip the atlas; MASK quads replace any non-transparent index with the override
  * - the LUT entry `lut[slot * 256 + index]` is written unless it is fully transparent
+ * - a quad with look bits ({@link LOOK_MASK}) is composited instead: `normal` mixes by alpha, `add`, `multiply` and
+ *   `screen` combine with what is below and are then mixed by alpha (see {@link compose}; the WebGL2 blend state matches)
  *
  * It allocates nothing.
  */
 import { LUT_WIDTH } from "./backend";
-import { FLAG, STRIDE, type DrawList } from "./draw-list";
+import { BLEND_SHIFT, FLAG, LOOK_MASK, STRIDE, type DrawList } from "./draw-list";
+
+/**
+ * One packed pixel (`0xAABBGGRR`) drawn over another with alpha `a` (0..255) and blend `mode` (0 normal, 1 add,
+ * 2 multiply, 3 screen). Integer math only; returns an int32.
+ *
+ * @example
+ * compose(0xff000000, 0xffffffff, 128, 0); // mid gray
+ */
+export function compose(d: number, s: number, a: number, mode: number): number {
+  let out = 0;
+  for (let sh = 0; sh < 24; sh += 8) {
+    const dc = (d >>> sh) & 255;
+    const sc = (s >>> sh) & 255;
+    let t: number;
+    if (mode === 1) {
+      t = dc + (((sc * a) / 255) | 0);
+      if (t > 255) t = 255;
+    } else if (mode === 2) t = dc + (((((((dc * sc) / 255) | 0) - dc) * a) / 255) | 0);
+    else if (mode === 3) t = dc + ((((((sc * a) / 255) | 0) * (255 - dc)) / 255) | 0);
+    else t = dc + ((((sc - dc) * a) / 255) | 0);
+    out |= t << sh;
+  }
+  const da = d >>> 24;
+  return (out | ((da + ((((255 - da) * a) / 255) | 0)) << 24)) | 0;
+}
 
 /** Column map scratch of the general path. Grows (rarely) with the widest quad. */
 let cols = new Int32Array(256);
@@ -61,6 +88,40 @@ export function rasterize(
     const y0 = qy < 0 ? 0 : qy;
     const x1 = qx + qw > w ? w : qx + qw;
     const y1 = qy + qh > h ? h : qy + qh;
+
+    if ((flags & LOOK_MASK) !== 0) {
+      // Composited quads take one general path: map every pixel, then blend it over what is there.
+      const alpha = 255 - ((flags >> 16) & 255);
+      const mode = (flags >> BLEND_SHIFT) & 3;
+      if (alpha === 0) continue;
+      const span = x1 - x0;
+      if (span > cols.length) cols = new Int32Array(span * 2);
+      const sX = !tileX && uw !== qw;
+      const sY = !tileY && vh !== qh;
+      for (let x = x0; x < x1; x++) {
+        let dx = x - qx;
+        if (flipX) dx = qw - 1 - dx;
+        cols[x - x0] = tileX ? dx % uw : sX ? (((2 * dx + 1) * uw) / (2 * qw)) | 0 : dx;
+      }
+      for (let y = y0; y < y1; y++) {
+        let dy = y - qy;
+        if (flipY) dy = qh - 1 - dy;
+        const sy = tileY ? dy % vh : sY ? (((2 * dy + 1) * vh) / (2 * qh)) | 0 : dy;
+        const srcRow = (v + sy) * atlasWidth + u;
+        let oi = y * w + x0;
+        for (let k = 0; k < span; k++, oi++) {
+          let index = override;
+          if (!solid) {
+            index = atlas[srcRow + cols[k]!]!;
+            if (index === 0) continue;
+            if (mask) index = override;
+          }
+          const c = lut[lutBase + index]! | 0;
+          if (c >>> 24 !== 0) out[oi] = compose(out[oi]!, c, alpha, mode);
+        }
+      }
+      continue;
+    }
 
     if (solid) {
       const c = lut[lutBase + override]! | 0; // |0: an int32 store, not a uint32 -> double -> uint32 round trip

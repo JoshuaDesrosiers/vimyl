@@ -12,13 +12,15 @@
  *   such a parent `at` is the anchor: its left edge, center or right edge by `align`.
  * - `camera` and `group` draw nothing themselves. Invisible, inactive and pooled nodes (and their
  *   subtrees) are skipped. The camera node's position scrolls the world.
+ * - `opacity` multiplies down the tree (a fully transparent subtree is skipped); `blend` applies to the node and to
+ *   the descendants that keep `normal`. Both travel as look bits on the quads (see `lookBits`).
  *
  * Nothing here allocates per frame.
  */
 import { NF, type Scene, type SceneNode } from "@griddle/core";
 import type { RenderAssets } from "./assets";
 import type { Backend, FrameTarget, PostPass } from "./backend";
-import { DrawList } from "./draw-list";
+import { DrawList, lookBits } from "./draw-list";
 import { NineSliceCache, type NineSliceRule } from "./nine-slice";
 import { frameOf } from "./paint-map";
 
@@ -90,7 +92,8 @@ export class SceneRenderer {
     const main = cam === scene.camera;
     const ox = (0 - Math.round(scene.px[cam.slot]!) + (main ? fx.shakeX : 0)) | 0;
     const oy = (0 - Math.round(scene.py[cam.slot]!) + (main ? fx.shakeY : 0)) | 0;
-    this.#children(scene, scene.root, ox, oy);
+    this.#children(scene, scene.root, ox, oy, 255, 0);
+    this.list.look = 0;
     fx.overlay(this.list, ox, oy);
   }
 
@@ -118,14 +121,20 @@ export class SceneRenderer {
     backend.present(scale);
   }
 
-  #children(scene: Scene, parent: SceneNode, ox: number, oy: number): void {
+  #children(scene: Scene, parent: SceneNode, ox: number, oy: number, alpha: number, blend: number): void {
     const kids = parent.children;
-    for (let i = 0; i < kids.length; i++) this.#node(scene, kids[i]!, ox, oy);
+    for (let i = 0; i < kids.length; i++) this.#node(scene, kids[i]!, ox, oy, alpha, blend);
   }
 
-  #node(scene: Scene, n: SceneNode, ox: number, oy: number): void {
+  #node(scene: Scene, n: SceneNode, ox: number, oy: number, parentAlpha: number, parentBlend: number): void {
     const slot = n.slot;
     if ((scene.flags[slot]! & SHOWN) !== SHOWN || n.pooled) return;
+    // Integer alpha 0..255, multiplied down the tree; an own blend mode replaces the inherited one.
+    const alpha = ((parentAlpha * ((scene.popacity[slot]! * 255 + 0.5) | 0) + 127) / 255) | 0;
+    if (alpha <= 0) return;
+    const own = scene.pblend[slot]!;
+    const blend = own !== 0 ? own : parentBlend;
+    this.list.look = lookBits(alpha, blend);
     // `| 0` keeps every coordinate an int32: doubles passed to a call that is not inlined are boxed on the heap.
     const x = (ox + Math.round(scene.px[slot]!)) | 0;
     const y = (oy + Math.round(scene.py[slot]!)) | 0;
@@ -148,7 +157,7 @@ export class SceneRenderer {
       default:
         break;
     }
-    if (n.children.length > 0) this.#children(scene, n, x, y);
+    if (n.children.length > 0) this.#children(scene, n, x, y, alpha, blend);
   }
 
   #rect(scene: Scene, n: SceneNode, x: number, y: number): void {

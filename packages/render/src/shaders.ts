@@ -36,6 +36,7 @@ precision highp usampler2D;
 precision highp sampler2D;
 uniform usampler2D u_atlas;
 uniform sampler2D u_lut;
+uniform int u_mode;
 flat in ivec4 v_rect;
 flat in ivec4 v_uv;
 flat in ivec2 v_misc;
@@ -58,7 +59,11 @@ void main() {
   }
   vec4 c = texelFetch(u_lut, ivec2(index, v_misc.x), 0);
   if (c.a == 0.0) discard;
-  o_color = c;
+  // Look: alpha in bits 16..23 (stored as 255 - alpha). The blend state of the run does the rest (see webgl2.ts).
+  float a = float(255 - ((flags >> 16) & 255)) / 255.0;
+  if (u_mode == 2) o_color = vec4(mix(vec3(1.0), c.rgb, a), a);
+  else if (u_mode == 0) o_color = vec4(c.rgb, a);
+  else o_color = vec4(c.rgb * a, a);
 }
 `;
 

@@ -133,6 +133,8 @@ export const DIAGNOSTIC_CODES = [
   "grd/unknown-sprite",
   "grd/unknown-char",
   "grd/whole-pixels",
+  "grd/opacity-range",
+  "grd/unknown-blend",
   "grd/bad-align",
   "grd/bad-size-value",
   // timelines

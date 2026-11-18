@@ -446,6 +446,12 @@ ame(args)`. */
   disable(): void {
     this.n("disable");
   }
+  enable(): void {
+    this.n("enable");
+  }
+  blendFuncSeparate(): void {
+    this.n("blendFuncSeparate");
+  }
   isContextLost(): boolean {
     this.counts.isContextLost = (this.counts.isContextLost ?? 0) + 1;
     return this.lost;

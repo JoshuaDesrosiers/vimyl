@@ -52,6 +52,8 @@ type Methods =
   | "blitFramebuffer"
   | "readPixels"
   | "disable"
+  | "enable"
+  | "blendFuncSeparate"
   | "isContextLost";
 
 /** What the WebGL2 backend needs from a context. */

@@ -5,7 +5,9 @@
  * (source rectangle in the atlas), `slot` (palette LUT row) and `flags`. Integers up to 2^24 are
  * exact in a float, so no precision is lost. Quads are drawn in list order.
  *
- * `flags` holds the {@link FLAG} bits in its low byte and an override palette index in bits 8..15.
+ * `flags` holds the {@link FLAG} bits in its low byte (bits 6..7 are the blend mode), an override palette index in
+ * bits 8..15 and `255 - alpha` in bits 16..23 (so 0 is opaque and every older list stays valid). All of it stays
+ * below 2^24, exact in a float.
  */
 
 /** Floats per instance. */
@@ -26,6 +28,21 @@ export const FLAG = {
   /** Mirror vertically. */
   FLIP_Y: 32,
 } as const;
+
+/** Blend modes as stored in bits 6..7 of `flags`: 0 normal, 1 add, 2 multiply, 3 screen (the order of core's `BLEND_NAMES`). */
+export const BLEND_SHIFT = 6;
+/** The bits of `flags` that ask for compositing: the blend mode and the alpha. Zero means a plain opaque copy. */
+export const LOOK_MASK = 0xff00c0;
+
+/**
+ * The `flags` bits of a node's look: `alpha` 0..255 and `blend` 0..3.
+ *
+ * @example
+ * list.look = lookBits(128, 1); // half-transparent, additive
+ */
+export function lookBits(alpha: number, blend: number): number {
+  return (((255 - alpha) & 255) << 16) | ((blend & 3) << BLEND_SHIFT);
+}
 
 /**
  * Packs a palette index into the bits a `flags` value keeps it in.
@@ -52,6 +69,8 @@ export class DrawList {
   data: Float32Array;
   /** Instances pushed since the last `clear()`. */
   count = 0;
+  /** {@link lookBits} added to every quad pushed while set (the renderer sets it per node). `clear()` resets it. */
+  look = 0;
 
   constructor(capacity = 256) {
     this.data = new Float32Array(Math.max(1, capacity) * STRIDE);
@@ -60,6 +79,7 @@ export class DrawList {
   /** Empties the list. Keeps the memory. */
   clear(): void {
     this.count = 0;
+    this.look = 0;
   }
 
   /** Instances the list holds without growing. */
@@ -91,7 +111,7 @@ export class DrawList {
     d[o++] = uw;
     d[o++] = vh;
     d[o++] = slot;
-    d[o] = flags;
+    d[o] = flags | this.look;
     this.count++;
   }
 
