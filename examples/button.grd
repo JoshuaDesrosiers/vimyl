@@ -1,71 +1,93 @@
 griddle 1
 
-// button.grd: the home project. One pixel button that grows with its label (size fit), a shine that sweeps across it
-// clipped to its box (clip, opacity, blend=add), and hover and press states from a state machine.
+// button.grd: the home project, a UI component to drop into any web page. A chunky 3D pixel button that grows with its
+// label (size fit), sinks when pressed (a sprite with less depth), lights up on hover, and has a shine that sweeps across
+// its face, clipped to its box (clip, opacity, blend=add).
 
 palette neon {
   .  transparent
   k  #1a1b22
-  s  #2c3045
   w  #f4f4f4
   c  #7dcfff
-  p  #ff7ab2
-  y  #f9e2af
+  l  #b8e8ff
+  b  #4a9fd4
+  d  #2a5d8a
 }
 
-sprite btn 8x8 palette=neon {
-  .cccccc.
-  cwwwwwwc
-  cwsssssc
-  cssssssc
-  cssssssc
-  cssssssc
-  ckkkkkkc
-  .cccccc.
+// Raised: highlight on top and left, shade on the right and bottom, three pixels of depth under the face.
+sprite btn 10x11 palette=neon {
+  .kkkkkkkk.
+  kwwwwwwwwk
+  kwccccccbk
+  kwccccccbk
+  kwccccccbk
+  kwccccccbk
+  kbbbbbbbbk
+  kddddddddk
+  kddddddddk
+  kddddddddk
+  .kkkkkkkk.
 }
 
-sprite btn_hot 8x8 palette=neon {
-  .pppppp.
-  pwwwwwwp
-  pwsssssp
-  pssssssp
-  pssssssp
-  pssssssp
-  pkkkkkkp
-  .pppppp.
+// Hover: the same button, its face lit.
+sprite btn_hot 10x11 palette=neon {
+  .kkkkkkkk.
+  kwwwwwwwwk
+  kwllllllck
+  kwllllllck
+  kwllllllck
+  kwllllllck
+  kcccccccck
+  kddddddddk
+  kddddddddk
+  kddddddddk
+  .kkkkkkkk.
 }
 
-nineslice btn     { top 2 right 2 bottom 2 left 2 fill stretch }
-nineslice btn_hot { top 2 right 2 bottom 2 left 2 fill stretch }
+// Pressed: the face sinks two pixels into its depth, lit from below.
+sprite btn_down 10x11 palette=neon {
+  ..........
+  ..........
+  .kkkkkkkk.
+  kbbbbbbbbk
+  kbccccccck
+  kbccccccck
+  kbccccccck
+  kbccccccck
+  kcwwwwwwck
+  kddddddddk
+  .kkkkkkkk.
+}
+
+nineslice btn      { top 2 right 2 bottom 5 left 2 fill stretch }
+nineslice btn_hot  { top 2 right 2 bottom 5 left 2 fill stretch }
+nineslice btn_down { top 4 right 2 bottom 3 left 2 fill stretch }
 
 viewmodel Button {
   label: text = "PRESS START"
 }
 
-artboard Home 128x48 bg=k label="A pixel button that grows with its label" {
-  nineslice button: btn at 32,14 size fit pad=8,4 clip {
+artboard Home 96x24 fit pad=1 label="Press start" {
+  nineslice button: btn at 1,1 size fit pad=6,3 clip {
     Accessible { role: button  label: "Press start" }
-    text label align center color=w bind Button.label
+    text label at 0,-2 align center color=k bind Button.label
     rect shine at -14,-4 size 4x24 fill=w opacity=0.35 blend=add
     rect glint at -9,-4 size 1x24 fill=w opacity=0.6 blend=add
   }
-  text hint at 64,38 "hover, then press" align center color=c
 }
 
 timeline sweep 32f fps=16 loop {
-  shine.x  0:0  12:130  31:130
-  glint.x  0:0  12:130  31:130
+  shine.x  0:0  12:600  31:600
+  glint.x  0:0  12:600  31:600
 }
 
 timeline hover_lift 2f fps=12 {
-  button.y       0:0  1:-1
   button.sprite  0:btn_hot
 }
 
 timeline press 3f fps=12 {
-  button.y       0:1
-  button.sprite  0:btn_hot
-  label.color    0:y
+  button.sprite  0:btn_down
+  label.y        0:2
 }
 
 machine Button_Look {
@@ -76,6 +98,8 @@ machine Button_Look {
 
   idle  -> hover when button.hovered
   hover -> idle  when not button.hovered
-  *     -> down  when button.pressed
-  down  -> hover after end
+  idle  -> down  when button.pressed
+  hover -> down  when button.pressed
+  down  -> hover when not button.pressed and button.hovered
+  down  -> idle  when not button.pressed and not button.hovered
 }

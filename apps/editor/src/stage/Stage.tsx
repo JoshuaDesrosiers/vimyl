@@ -113,6 +113,8 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
   const docFile = useSignalValue((doc?.file ?? NO_FILE) as ReadonlySignal<FileNode | null>);
   // Editing a prefab: show it on its own, with no artboard behind it (a prefab is not part of any artboard).
   const isPrefab = docFile !== null && docFile.decls.some((d) => d.kind === "prefab" && d.name === owner);
+  // An artboard without `bg` is transparent (a UI component for a web page): no background or shadow behind it either.
+  const clear = isPrefab || (docFile !== null && docFile.decls.some((d) => d.kind === "artboard" && d.name === owner && d.bg === null));
 
   // Paint the overlay whenever anything it shows changed.
   useEffect(() => {
@@ -185,7 +187,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       onKeyUp={onKeyUp}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className={`stage-board${isPrefab ? " prefab" : ""}`} style={{ left: board.left, top: board.top, width: board.width, height: board.height }} data-testid="stage-board">
+      <div className={`stage-board${clear ? " prefab" : ""}`} style={{ left: board.left, top: board.top, width: board.width, height: board.height }} data-testid="stage-board">
         <div ref={surfaces} style={{ position: "absolute", inset: 0 }} />
         <canvas
           ref={overlay}

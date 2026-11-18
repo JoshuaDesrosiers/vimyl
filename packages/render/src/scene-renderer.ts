@@ -16,6 +16,8 @@
  *   both sides and, for a nine-slice, its border (the rule's insets). It is laid out before it is drawn, every frame, so a
  *   bound label resizes its button at once.
  * - a rect or nine-slice with `clip` clips its descendants to its box (intersected with any outer clip): a clipping mask.
+ * - an artboard with `fit` (`scene.fitPad >= 0`) gets the size of its drawn content plus the padding: the camera's box is set
+ *   after the nodes are laid out, so the frame (and the player's canvas) follows the content.
  * - `opacity` multiplies down the tree (a fully transparent subtree is skipped); `blend` applies to the node and to
  *   the descendants that keep `normal`. Both travel as look bits on the quads (see `lookBits`).
  *
@@ -71,6 +73,9 @@ export class SceneRenderer {
   #cy = 0;
   #cw = -1;
   #ch = -1;
+  /** The right and bottom edge of everything drawn this frame (artboard fit). */
+  #bx = 0;
+  #by = 0;
 
   constructor(readonly assets: RenderAssets) {
     const names = Object.keys(assets.backgrounds);
@@ -103,7 +108,15 @@ export class SceneRenderer {
     const oy = (0 - Math.round(scene.py[cam.slot]!) + (main ? fx.shakeY : 0)) | 0;
     this.#cw = -1;
     this.#ch = -1;
+    this.#bx = 0;
+    this.#by = 0;
     this.#children(scene, scene.root, ox, oy, 255, 0);
+    if (scene.fitPad >= 0 && main) {
+      // Content edges are in view coordinates; the camera's own offset is added back.
+      const pad = scene.fitPad | 0;
+      scene.pw[cam.slot] = Math.max(1, (this.#bx - ox + pad) | 0);
+      scene.ph[cam.slot] = Math.max(1, (this.#by - oy + pad) | 0);
+    }
     this.list.look = 0;
     this.list.clip(0, 0, -1, -1);
     fx.overlay(this.list, ox, oy);
@@ -230,18 +243,32 @@ export class SceneRenderer {
     scene.ph[n.slot] = (bh + 2 * n.padY + (h > 0 ? h : 1)) | 0;
   }
 
+  #grow(x1: number, y1: number): void {
+    // Inside a clipping node only what can show counts (a shine that sweeps past the button does not widen the artboard).
+    if (this.#cw >= 0) {
+      if (x1 > this.#cx + this.#cw) x1 = (this.#cx + this.#cw) | 0;
+      if (y1 > this.#cy + this.#ch) y1 = (this.#cy + this.#ch) | 0;
+    }
+    if (x1 > this.#bx) this.#bx = x1;
+    if (y1 > this.#by) this.#by = y1;
+  }
+
   #rect(scene: Scene, n: SceneNode, x: number, y: number): void {
     const fill = n.fill;
     if (fill.length === 0) return;
     const c = this.assets.colorOf(fill.charCodeAt(0));
     if (c < 0) return;
-    this.list.solid(x, y, Math.round(scene.pw[n.slot]!) | 0, Math.round(scene.ph[n.slot]!) | 0, c >> 8, c & 255);
+    const w = Math.round(scene.pw[n.slot]!) | 0;
+    const h = Math.round(scene.ph[n.slot]!) | 0;
+    this.#grow((x + w) | 0, (y + h) | 0);
+    this.list.solid(x, y, w, h, c >> 8, c & 255);
   }
 
   #sprite(scene: Scene, n: SceneNode, x: number, y: number): void {
     const s = this.assets.sprite(n.sprite);
     if (s === undefined) return;
     const f = frameOf(scene.pframe[n.slot]!, s.frameCount);
+    this.#grow((x + s.w) | 0, (y + s.h) | 0);
     const fx = this.fx;
     // A hit flash: the whole silhouette in one palette color.
     const c = fx.tintColor(n.slot);
@@ -259,6 +286,7 @@ export class SceneRenderer {
     const fx = s.frames[f * 2]!;
     const fy = s.frames[f * 2 + 1]!;
     const rule = this.assets.nineSlices.get(n.sprite);
+    this.#grow((x + w) | 0, (y + h) | 0);
     if (rule === undefined) {
       this.list.push(x, y, w, h, fx, fy, s.w, s.h, s.slot, 0);
       return;
@@ -318,6 +346,7 @@ export class SceneRenderer {
     } else if (align === "center") tx = x - (tw >> 1);
     else if (align === "right") tx = x - tw;
 
+    this.#grow((tx + tw) | 0, (ty + gh) | 0);
     const color = n.color;
     let c = color.length > 0 ? this.assets.colorOf(color.charCodeAt(0)) : -1;
     if (c < 0) c = this.assets.defaultColor;

@@ -169,6 +169,7 @@ export function loadScene(file: FileNode, options: LoadOptions): LoadResult {
     ...(options.capacity !== undefined ? { capacity: options.capacity } : {}),
     ...(options.assets !== undefined ? { assets: options.assets } : {}),
   });
+  if (board !== undefined && board.fit !== undefined && board.fit !== null) scene.fitPad = Math.max(0, board.fit);
   if (board === undefined) {
     scene.report({
       severity: "error",

@@ -126,6 +126,13 @@ export class StageHost {
     this.current = r.player;
     // The stage edits one artboard: a `goto` state or a script must not switch it away (only Play does).
     r.player.scene.onSwitch = null;
+    // The stage shows the artboard at its declared size so the overlay and the board line up; `fit` applies when it runs.
+    if (r.player.scene.fitPad >= 0) {
+      r.player.scene.fitPad = -1;
+      r.player.scene.camera.width = r.player.scene.width;
+      r.player.scene.camera.height = r.player.scene.height;
+      r.player.redraw();
+    }
     this.surface = surface;
     this.source = src;
     this.visionBackend = sim !== null && r.player.backend instanceof sim.VisionBackend ? r.player.backend : null;

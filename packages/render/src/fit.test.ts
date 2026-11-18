@@ -50,3 +50,22 @@ describe("size fit: a button sized by its bound label", () => {
     expect(button.width).toBeGreaterThan(widthFor("OK"));
   });
 });
+
+describe("artboard fit: the view follows the content", () => {
+  it("the camera box is the content's right and bottom edge plus the padding, clipped children excluded, and follows the label", () => {
+    const src = SRC.replace("artboard A 96x32 bg=k {", "artboard A 96x32 fit pad=1 bg=k {").replace("nineslice button: panel at 4,4 size fit pad=3,2 {", "nineslice button: panel at 4,4 size fit pad=3,2 clip {\n    rect sweep at -20,0 size 200x2 fill=w");
+    const { file } = parse(src);
+    expect(print(file)).toContain("artboard A 96x32 fit pad=1 bg=k {");
+    const s = loadForRender(src);
+    s.scene.advance(0);
+    s.renderer.draw(s.scene);
+    const button = s.scene.find("button")!;
+    const cam = s.scene.camera;
+    expect(cam.width).toBe(4 + button.width + 1);
+    expect(cam.height).toBe(4 + button.height + 1);
+    s.scene.viewModels.get("Menu")!.set("label", "A MUCH LONGER LABEL");
+    s.scene.advance(0);
+    s.renderer.draw(s.scene);
+    expect(cam.width).toBe(4 + button.width + 1);
+  });
+});

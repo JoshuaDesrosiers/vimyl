@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { Thumb } from "../paint/Thumb";
+import { SIDES, SIDE_LABELS, defaultRule, maxMargin, ruleOf, sliceOp, withMargin } from "../paint/source-model";
+import type { NineSliceRule } from "@griddle/render";
 import { spriteNamed } from "../paint/pixels";
 import { editSwatchOf } from "./swatch-edit";
 import type { FileNode, SceneNode } from "@griddle/lang";
@@ -279,6 +281,65 @@ function PropRowControl({ spec, owner, nodes, ctx, file }: { spec: PropSpec; own
 }
 
 /**
+ * The Nine-slice section of a nine-slice node: the margins and the fill of its sprite's rule (shared by every node that draws the
+ * sprite), or a button that adds a rule. Each edit is one undo step; a run of quick edits of one field merges.
+ */
+function NineSliceSection({ node, file }: { node: SceneNode; file: FileNode }) {
+  const editor = useEditor();
+  const name = spriteOfNode(node);
+  const sprite = spriteNamed(file, name);
+  const rule = ruleOf(file, name);
+  if (sprite === null) return null;
+  const apply = (label: string, next: NineSliceRule, coalesce?: string) => {
+    const op = sliceOp(file, name, next);
+    if (op !== null) editor.doc.peek()?.run(label, [op], coalesce === undefined ? undefined : { coalesce });
+  };
+  return (
+    <details className="sec" open aria-label="Nine-slice">
+      <summary>
+        <span className="px">Nine-slice</span>
+        <span className="dim">{name}</span>
+      </summary>
+      <div className="sec-body">
+        {rule === null ? (
+          <div className="prop one">
+            <span className="lbl">rule</span>
+            <button type="button" className="btn sm" onClick={() => apply("Add nine-slice rule", defaultRule(sprite.width, sprite.height))}>
+              + Add margins
+            </button>
+          </div>
+        ) : (
+          <>
+            {SIDES.map((side) => (
+              <div key={side} className="prop one" data-prop={side}>
+                <span className="lbl">{side}</span>
+                <NumberField
+                  label={SIDE_LABELS[side]}
+                  prefix="px"
+                  int
+                  min={0}
+                  max={maxMargin(rule, side, sprite.width, sprite.height)}
+                  step={1}
+                  value={rule[side]}
+                  onChange={(v) => apply(`Set ${side} margin`, withMargin(rule, side, v, sprite.width, sprite.height), `slice:${name}:${side}`)}
+                />
+              </div>
+            ))}
+            <div className="prop one" data-prop="fill-mode">
+              <span className="lbl">fill</span>
+              <select className="inp" aria-label="Nine-slice fill" value={rule.tile ? "tile" : "stretch"} onChange={(e) => apply("Set nine-slice fill", { ...rule, tile: e.currentTarget.value === "tile" })}>
+                <option value="stretch">stretch</option>
+                <option value="tile">tile</option>
+              </select>
+            </div>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+/**
  * The inspector for a selection of nodes or a prefab: header, transform and the properties of the node form, the
  * data binding, then the components (generated from their schemas) and the Add component menu.
  */
@@ -388,6 +449,8 @@ export function NodeInspector({ targets, file }: { targets: readonly Target[]; f
           </div>
         </details>
       ) : null}
+
+      {nodes.length === 1 && nodes[0]!.nodeType === "nineslice" ? <NineSliceSection node={nodes[0]!} file={file} /> : null}
 
       {nodes.length > 0 && nodes.every((n) => n.nodeType !== "camera") ? (
         <details className="sec" open aria-label="Look">

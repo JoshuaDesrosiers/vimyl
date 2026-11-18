@@ -313,6 +313,11 @@ export interface ArtboardNode {
   bg: string | null;
   /** The accessible name of the artboard's canvas (`label="..."`), or null. Added by `a11y-runtime`. */
   label: string | null;
+  /**
+   * `fit [pad=N]`: at runtime the artboard (and the player's canvas) is as big as its content plus `N` pixels, every frame, so a
+   * component that grows (a fit-to-text button) is never cut off or padded. The declared size is the size in the editor.
+   */
+  fit?: number | null;
   /** The `physics { }` settings block, or null when the artboard uses the defaults. */
   physics: PhysicsNode | null;
   nodes: SceneNode[];

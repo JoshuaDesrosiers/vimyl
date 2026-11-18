@@ -452,9 +452,20 @@ export class Mirror {
     this.#on(e, el, "blur", () => inputs.blur(slot));
     this.#on(e, el, "pointerenter", () => inputs.enter(slot));
     this.#on(e, el, "pointerleave", () => inputs.leave(slot));
-    this.#on(e, el, "pointerdown", () => {
+    this.#on(e, el, "pointerdown", (ev) => {
       this.#pointer = true;
       inputs.down(slot);
+      // Capture the pointer so its release reaches this control even when it happens outside it (or outside the window):
+      // a button held down stays pressed until the button is let go, wherever that is.
+      const id = (ev as { pointerId?: number }).pointerId;
+      const cap = (el as { setPointerCapture?(id: number): void }).setPointerCapture;
+      if (id !== undefined && typeof cap === "function") {
+        try {
+          cap.call(el, id);
+        } catch {
+          // The pointer is already gone (a synthetic event): the normal up still arrives.
+        }
+      }
     });
     const release = (): void => {
       this.#pointer = false;
@@ -462,6 +473,8 @@ export class Mirror {
     };
     this.#on(e, el, "pointerup", release);
     this.#on(e, el, "pointercancel", release);
+    // Capture lost without an up (the window lost focus, an alert opened): release too, so nothing stays pressed.
+    this.#on(e, el, "lostpointercapture", release);
     this.#on(e, el, "click", (ev) => {
       // A click with a pointer already went through enter/down/up. One without (Enter, Space, a screen reader's "activate", a switch) did not.
       if (ev.detail === 0 || ev.detail === undefined) inputs.activate(slot, scene.time.frame);

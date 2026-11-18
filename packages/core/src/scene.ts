@@ -101,6 +101,8 @@ ull and report raw stacks.
   onDiagnostic: ((d: CoreDiagnostic) => void) | null = null;
   /** Called when a state machine changes state (for live-region announcements). */
   onStateChange: ((machine: string, state: string) => void) | null = null;
+  /** `artboard ... fit pad=N`: the renderer sizes the camera (the view) to the content plus this many pixels; -1 is a fixed size. */
+  fitPad = -1;
   /** Called by {@link Scene.switchArtboard}; the player sets it (and switches after the current frame). */
   onSwitch: ((artboard: string) => void) | null = null;
   /** Called by {@link Scene.emit}: how a script talks to the host page (`player.on("event", ...)`). */

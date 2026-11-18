@@ -324,6 +324,7 @@ class Printer {
   artboard(a: ArtboardNode): void {
     this.comments(a.comments, "");
     let head = `artboard ${a.name} ${formatNumber(a.width)}x${formatNumber(a.height)}`;
+    if (a.fit !== undefined && a.fit !== null) head += a.fit > 0 ? ` fit pad=${formatNumber(a.fit)}` : " fit";
     if (a.bg !== null) head += ` bg=${a.bg}`;
     if (a.label !== null) head += ` label=${quote(a.label, false)}`;
     this.lines.push(`${head} {`);

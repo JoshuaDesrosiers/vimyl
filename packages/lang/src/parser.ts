@@ -803,6 +803,16 @@ class Parser {
       width = s.w;
       height = s.h;
     } else this.expected("a size like 96x64");
+    let fit: number | null = null;
+    if (this.isWord("fit")) {
+      this.pos++;
+      fit = 0;
+      if (this.isWord("pad") && this.kindAt(this.pos + 1) === TK.Equals) {
+        this.pos += 2;
+        if (this.kind() === TK.Number) fit = Number(this.text(this.pos++));
+        else this.expected("a padding in pixels", "write it as `fit pad=2`");
+      }
+    }
     let bg: string | null = null;
     if (this.isWord("bg")) {
       this.pos++;
@@ -831,7 +841,9 @@ class Parser {
         );
       }
     }
-    return { kind: "artboard", name, width, height, bg, label, physics: body.physics, nodes: body.nodes, span, comments, trailingComments: body.trailing };
+    return fit === null
+      ? { kind: "artboard", name, width, height, bg, label, physics: body.physics, nodes: body.nodes, span, comments, trailingComments: body.trailing }
+      : { kind: "artboard", name, width, height, bg, label, fit, physics: body.physics, nodes: body.nodes, span, comments, trailingComments: body.trailing };
   }
 
   parsePrefab(): PrefabNode | null {

@@ -40,13 +40,36 @@ function insertAt(file: FileNode, kind: string): number {
   return at + 1;
 }
 
-/** Asks for a name, adds a blank sprite and opens it in a drawing tab. */
-export function newSprite(editor: Editor): void {
+/** `WxH` (1 to 256 each) as a size, or `null`. */
+export function parseSpriteSize(text: string): { w: number; h: number } | null {
+  const m = /^\s*(\d+)\s*[x×*]\s*(\d+)\s*$/i.exec(text);
+  if (m === null) return null;
+  const w = Number(m[1]);
+  const h = Number(m[2]);
+  return w >= 1 && h >= 1 && w <= 256 && h <= 256 ? { w, h } : null;
+}
+
+/**
+ * Adds a blank sprite of `size` (`"16x16"`, or `"custom"` to ask for one) after asking for its name, and opens it in a drawing tab.
+ */
+export function newSprite(editor: Editor, size = "16x16"): void {
+  if (size === "custom") {
+    editor.ask({
+      title: "New sprite",
+      label: "Size (width x height, up to 256)",
+      initial: "24x24",
+      confirm: "Next",
+      validate: (v) => (parseSpriteSize(v) === null ? "write a size like 24x24, each side 1 to 256" : null),
+      onSubmit: (v) => newSprite(editor, v.trim().replace(/\s+/g, "")),
+    });
+    return;
+  }
+  const dims = parseSpriteSize(size) ?? { w: 16, h: 16 };
   const doc = editor.doc.peek();
   if (doc === null) return;
   const taken = new Set(doc.file.peek().decls.flatMap((d) => (d.kind === "sprite" ? [d.name] : [])));
   editor.ask({
-    title: "New sprite",
+    title: `New ${dims.w} × ${dims.h} sprite`,
     label: "Sprite name",
     initial: uniqueName("sprite", taken),
     confirm: "Create",
@@ -54,7 +77,7 @@ export function newSprite(editor: Editor): void {
     onSubmit: (v) => {
       const name = v.trim();
       const file = doc.file.peek();
-      if (!doc.run("New sprite", [{ t: "insertDecl", index: insertAt(file, "sprite"), decl: blankSprite(file, name) }])) return;
+      if (!doc.run("New sprite", [{ t: "insertDecl", index: insertAt(file, "sprite"), decl: blankSprite(file, name, dims.w, dims.h) }])) return;
       editor.openTab({ kind: "sprite", doc: doc.path, name });
     },
   });

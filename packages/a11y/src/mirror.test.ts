@@ -352,6 +352,21 @@ describe("focus and activation (R2.1, R2.3)", () => {
     expect(seen).toEqual(["jump_btn"]);
   });
 
+  it("a press stays pressed while held, and lets go when the pointer capture is lost (released outside, window blurred)", () => {
+    const t = loadA11y();
+    t.advance(2);
+    const node = t.scene.find("jump_btn")!;
+    const b = el(t, "jump_btn");
+    b.fire("pointerdown", { button: 0, pointerId: 1 });
+    t.scene.advance(1 / 60);
+    expect(t.a11y.inputs.pressed(node.slot)).toBe(true);
+    b.fire("pointerleave");
+    t.scene.advance(1 / 60);
+    expect(t.a11y.inputs.pressed(node.slot)).toBe(true);
+    b.fire("lostpointercapture", { pointerId: 1 });
+    expect(t.a11y.inputs.pressed(node.slot)).toBe(false);
+  });
+
   it("a pointer click gives the same flags through enter, down, up, and one click event (not two activations)", () => {
     const t = loadA11y();
     t.advance(2);

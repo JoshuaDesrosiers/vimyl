@@ -14,20 +14,8 @@ const FILE_MENU: MenuEntry[] = [
   { kind: "item", id: "zip", label: "Download .zip" },
 ];
 
-/** The pixel logo: a 3x3 grid of whole-pixel squares, drawn as SVG with crisp edges. */
-function Logo() {
-  const on = [0, 2, 4, 6, 8];
-  return (
-    <svg width="20" height="20" viewBox="0 0 9 9" shapeRendering="crispEdges" role="img" aria-label="Griddle">
-      {Array.from({ length: 9 }, (_, i) => (
-        <rect key={i} x={(i % 3) * 3} y={Math.floor(i / 3) * 3} width="2" height="2" fill={on.includes(i) ? "#fff" : "none"} stroke="#fff" strokeWidth="0.5" />
-      ))}
-    </svg>
-  );
-}
-
 /**
- * The title bar: logo, file menu, the stage view controls (zoom, grid, colliders, post-fx, vision), and the saved state. The
+ * The title bar: file menu, the stage view controls (zoom, grid, colliders, post-fx, vision), and the saved state. The
  * document tabs are in the bar above the center column.
  */
 export function TitleBar() {
@@ -61,9 +49,6 @@ export function TitleBar() {
   return (
     <header className="titlebar">
       <h1 className="sr">Griddle editor</h1>
-      <div className="logo">
-        <Logo />
-      </div>
       <MenuButton label="File" entries={FILE_MENU} onPick={pick} className="ftab ftab-btn" wrapClassName="menu-wrap">
         <span>File</span>
       </MenuButton>

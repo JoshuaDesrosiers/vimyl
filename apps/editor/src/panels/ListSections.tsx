@@ -71,7 +71,13 @@ export function ScriptsPanel() {
 
 /** The Assets "+" menu: draw a new sprite, a new palette, or import (with how colors become palette characters). */
 const NEW_ASSET_MENU: MenuEntry[] = [
-  { kind: "item", id: "sprite", label: "New sprite…" },
+  { kind: "group", label: "New sprite", items: [
+    { id: "sprite:8x8", label: "8 × 8" },
+    { id: "sprite:16x16", label: "16 × 16" },
+    { id: "sprite:32x32", label: "32 × 32" },
+    { id: "sprite:64x64", label: "64 × 64" },
+    { id: "sprite:custom", label: "Custom size…" },
+  ] },
   { kind: "item", id: "palette", label: "New palette…" },
   { kind: "separator" },
   { kind: "item", id: "import:auto", label: "Import PNG or Aseprite…" },
@@ -80,7 +86,7 @@ const NEW_ASSET_MENU: MenuEntry[] = [
 ];
 
 function newAsset(editor: Editor, id: string): void {
-  if (id === "sprite") void import("./new-asset").then((m) => m.newSprite(editor));
+  if (id.startsWith("sprite:")) void import("./new-asset").then((m) => m.newSprite(editor, id.slice(7)));
   else if (id === "palette") void import("./new-asset").then((m) => m.newPalette(editor));
   else if (id.startsWith("import:")) {
     editor.importPalette.value = id.slice(7) as "auto" | "active" | "new";
