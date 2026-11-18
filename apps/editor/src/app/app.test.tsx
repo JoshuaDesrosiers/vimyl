@@ -96,16 +96,16 @@ describe("App", () => {
 });
 
 describe("createEditor", () => {
-  it("opens the sample project: the button as the active document, and the reference HUD with its scripts", () => {
+  it("opens the sample project: one UI component, the pixel button", () => {
     const files = sampleFiles();
-    expect([...files.keys()].sort()).toEqual(["button.grd", "hud.grd", "scripts/DamageTrail.ts", "scripts/Damager.ts", "scripts/Pickup.ts", "scripts/PlayerController.ts", "scripts/Spawner.ts"]);
+    expect([...files.keys()]).toEqual(["button.grd"]);
     const editor = createEditor(window as never);
     const p = editor.project.value;
     expect(p.name.value).toBe("home");
     expect(p.activeDoc.value!.path).toBe("button.grd");
     expect(p.activeOwner.value).toBe("Home");
     expect(p.activeDoc.value!.problems.value.filter((d) => d.severity === "error")).toEqual([]);
-    expect(p.registry.value.has("Spawner")).toBe(true);
+    expect(p.registry.value.has("Accessible")).toBe(true);
     expect(editor.play.state.value).toBe("stopped");
     expect(editor.layout.mode.value).toBe("design");
     const r = render(<EditorProvider editor={editor}><div /></EditorProvider>);
