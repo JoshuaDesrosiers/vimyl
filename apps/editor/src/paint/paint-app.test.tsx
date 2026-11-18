@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import axe from "axe-core";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { App } from "../app/App";
 import { shortcutFor } from "../app/shortcuts";
 import { hudEditor, renderIn } from "../test-editor";
@@ -13,10 +13,6 @@ function stubCanvas(): () => void {
   return () => void (HTMLCanvasElement.prototype.getContext = orig);
 }
 
-// The paint panels are a lazy chunk in the app; load them once so the tests below do not wait on the module loader.
-beforeAll(async () => {
-  await import("./PaintDock");
-});
 
 const noMount = { mount: async () => ({ ok: false as const, diagnostics: [] }) };
 const base = { ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
@@ -43,11 +39,15 @@ describe("the toolbar and the whole app with a paint tool (R4, quality bar)", ()
     const restore = stubCanvas();
     const { editor } = hudEditor();
     const r = renderIn(editor, <App editor={editor} stageDeps={noMount} />);
-    const names = [...r.container.querySelectorAll<HTMLButtonElement>('.toolbar [role="group"][aria-label="Tools"] button')].map((b) => b.getAttribute("aria-label"));
-    expect(names).toEqual(expect.arrayContaining(["Select tool", "Pencil tool", "Eraser tool", "Fill tool", "Picker tool", "Line tool", "Rectangle tool", "Select pixels tool", "Mirror X", "Mirror Y", "Filled rectangles"]));
-    const pencil = r.container.querySelector<HTMLButtonElement>("button[aria-label='Pencil tool']")!;
-    click(pencil);
+    const names = () => [...r.container.querySelectorAll<HTMLButtonElement>('.toolbar [role="group"][aria-label="Tools"] button')].map((b) => b.getAttribute("aria-label"));
+    // On an artboard tab there is nothing to paint: the paint tools are not in the toolbar, and their keys do nothing.
+    expect(names()).not.toContain("Pencil tool");
+    key(document.body, "b");
+    expect(editor.tool.value).toBe("select");
+    flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
     await settle();
+    expect(names()).toEqual(expect.arrayContaining(["Select tool", "Pencil tool", "Eraser tool", "Fill tool", "Picker tool", "Line tool", "Rectangle tool", "Select pixels tool", "Mirror X", "Mirror Y", "Filled rectangles"]));
+    const pencil = r.container.querySelector<HTMLButtonElement>("button[aria-label='Pencil tool']")!;
     expect(editor.tool.value).toBe("pencil");
     expect(pencil.getAttribute("aria-pressed")).toBe("true");
     expect(r.container.querySelector("button[aria-label='Select tool']")!.getAttribute("aria-pressed")).toBe("false");
@@ -66,11 +66,11 @@ describe("the toolbar and the whole app with a paint tool (R4, quality bar)", ()
     restore();
   });
 
-  it("has no axe violations with a paint tool active, the palette dock open and the palette editor open", async () => {
+  it("has no axe violations in a drawing tab and with the palette editor open", async () => {
     const restore = stubCanvas();
     const { editor } = hudEditor();
     const r = renderIn(editor, <App editor={editor} stageDeps={noMount} />);
-    flush(() => editor.setTool("pencil"));
+    flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
     await settle();
     const opts = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
     const run = async (what: string) => {

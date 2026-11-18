@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useEditor } from "../app/context";
-import { Tabs, type TabItem } from "../theme/Tabs";
+import { codeTabDomId } from "../model/tabs";
 import { loadable, useLoaded } from "../theme/loadable";
 import { useSignalValue } from "../theme/use-signal";
 
@@ -11,53 +11,31 @@ import { useSignalValue } from "../theme/use-signal";
 export const codeEditorChunk = loadable(() => import("./CodeEditorHost"));
 
 /**
- * Code mode: a tab for every `.grd` file and every script, and the editor of the one chosen. Nothing here is heavy: the tab strip is
- * made from the project, and the editors arrive with the chunk.
+ * The code editor of the active `.grd` source or script tab (the tabs are the title bar's document tabs). The editors arrive
+ * with the chunk the first time a code tab opens.
  */
 export function CodeView() {
   const editor = useEditor();
-  const mode = useSignalValue(editor.layout.mode);
+  const view = useSignalValue(editor.view);
   const [entered, setEntered] = useState(false);
   useEffect(() => {
-    if (mode === "code") setEntered(true);
-  }, [mode]);
+    if (view === "code") setEntered(true);
+  }, [view]);
   return entered ? <CodeShell /> : null;
 }
 
 function CodeShell() {
   const editor = useEditor();
   const project = useSignalValue(editor.project);
-  const docs = useSignalValue(project.docs);
   const scripts = useSignalValue(project.scripts);
   const active = useSignalValue(project.activeDoc);
   const tab = useSignalValue(editor.codeTab);
   const host = useLoaded(codeEditorChunk, false);
   const selected = tab !== null && scripts.has(tab) ? tab : (active?.path ?? "");
-  const tabs: TabItem[] = [
-    ...docs.map((d) => ({ id: d.path, label: d.name, panelId: "code-panel" })),
-    ...[...scripts.keys()].map((p) => ({ id: p, label: p.replace(/^scripts\//, ""), panelId: "code-panel" })),
-  ];
   return (
     <div className="code-view">
-      <div className="code-tabs">
-        <Tabs
-          label="Source files"
-          tabs={tabs}
-          selected={selected}
-          onSelect={(id) => {
-            if (scripts.has(id)) editor.codeTab.value = id;
-            else {
-              project.activate(id);
-              editor.codeTab.value = null;
-            }
-          }}
-        />
-        <span className="dim" style={{ marginLeft: "auto", padding: "0 12px", alignSelf: "center" }}>
-          {selected.endsWith(".grd") ? "live, edits the scene" : "script"}
-        </span>
-      </div>
       <div className="code-body">{host === null ? (
-          <div id="code-panel" role="tabpanel" aria-labelledby={`tab-${selected}`} aria-busy="true">
+          <div id="code-panel" role="tabpanel" aria-labelledby={codeTabDomId(selected)} aria-busy="true">
             <p className="dim" role="status" style={{ padding: 12 }}>
               Loading the code editor
             </p>

@@ -1,9 +1,9 @@
-﻿/**
+/**
  * The recovery autosaver: every `intervalMs` (2 s) while the project has unsaved changes, write a draft of it.
  * Saving the project (or discarding the changes) deletes the draft. Timers and the clock are injected so tests drive time.
  */
 import type { ProjectFiles } from "./files";
-import { makeDraft, type Draft, type DraftStore } from "./idb";
+import { makeDraft, type Draft, type DraftStore } from "./draft";
 
 /** What the autosaver watches. */
 export interface AutosaveSource {

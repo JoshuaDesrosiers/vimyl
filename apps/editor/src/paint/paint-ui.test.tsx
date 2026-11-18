@@ -26,9 +26,9 @@ function stubCanvas(): { fills: string[]; restore(): void } {
   return { fills, restore: () => void (HTMLCanvasElement.prototype.getContext = orig) };
 }
 
-// The paint panels are a lazy chunk in the app; load them once so the tests below do not wait on the module loader.
+// The drawing tab is a lazy chunk in the app; load it once so the tests below do not wait on the module loader.
 beforeAll(async () => {
-  await import("./PaintDock");
+  await import("../paint/DrawView");
 });
 
 /** The center column on the example project, with the runtime mounted on a fake page (Canvas2D, so the pixels are real). */
@@ -54,11 +54,13 @@ async function setup() {
   return { ...h, t, r, doc, rows, canvas, stop };
 }
 
-/** Chooses a tool, and lets the lazily loaded paint panels mount. */
-async function pick(s: Awaited<ReturnType<typeof setup>>, tool: "select" | "pencil"): Promise<void> {
-  flush(() => s.editor.setTool(tool));
+/** Opens a sprite in a drawing tab (the ghost by default; "select" goes back to the artboard), and lets the lazy view mount. */
+async function pick(s: Awaited<ReturnType<typeof setup>>, tool: "select" | "pencil", sprite = "ghost"): Promise<void> {
+  if (tool === "select") flush(() => s.editor.setMode("design"));
+  else flush(() => s.editor.openTab({ kind: "sprite", doc: s.doc.path, name: sprite }));
   await settle();
   await s.editor.stage.value!.loadPaint();
+  await settle();
 }
 
 function pointer(el: Element, type: "pointerdown" | "pointermove" | "pointerup", x: number, y: number, init: MouseEventInit = {}): void {
@@ -68,44 +70,54 @@ function pointer(el: Element, type: "pointerdown" | "pointermove" | "pointerup",
   });
 }
 
-const select = (s: Awaited<ReturnType<typeof setup>>, id: string) => flush(() => s.project.selection.set([{ kind: "node", owner: "Hud", id }]));
+/** Opens the sprite a node draws in the drawing tab (what painting a node means now). */
+const select = (s: Awaited<ReturnType<typeof setup>>, id: string) => {
+  const n = findNode(s.doc.file.value, { owner: "Hud", id })!;
+  const sprite = n.props.sprite?.t === "ident" ? n.props.sprite.v : id;
+  flush(() => s.editor.openTab({ kind: "sprite", doc: s.doc.path, name: sprite }));
+};
 const q = <T extends Element>(s: Awaited<ReturnType<typeof setup>>, sel: string): T | null => s.r.container.querySelector<T>(sel);
 
-describe("the paint dock (R3, R4.1)", () => {
-  it("is not there with the select tool, and shows the palette and the source editor with a paint tool and a paintable selection", async () => {
+describe("the drawing tab (owner: sprites open in tabs, not on the stage)", () => {
+  it("paint tools are disabled on an artboard tab and work in a sprite's tab, which shows the palette, the pixel editor and the frames", async () => {
     const s = await setup();
-    expect(q(s, ".paint-dock")).toBeNull();
+    flush(() => s.editor.setTool("pencil"));
+    expect(s.editor.tool.value).toBe("select");
+    expect(q(s, ".draw-view")).toBeNull();
     await pick(s, "pencil");
-    expect(q(s, ".paint-dock")).not.toBeNull();
-    // No node is selected: the palette is there, the source editor is not.
+    expect(s.editor.view.value).toBe("draw");
+    expect(s.editor.tool.value).toBe("pencil");
     expect(q(s, '[aria-label="Palette sweetie"]')).not.toBeNull();
-    expect(q(s, ".asset-ed")).toBeNull();
-    select(s, "ghost");
-    expect(q(s, ".asset-ed")).not.toBeNull();
-    expect(q(s, ".asset-ed")!.textContent).toContain("ghost source");
+    expect(q(s, ".asset-ed")!.textContent).toContain("ghost");
     expect(q(s, ".asset-ed")!.textContent).toContain("12x12");
-    // Not for a node that is not an asset.
-    select(s, "floor");
-    expect(q(s, ".asset-ed")).toBeNull();
-    // Not in Code mode, and not while playing.
-    select(s, "ghost");
-    flush(() => s.editor.setMode("code"));
-    expect(q(s, ".paint-dock")).toBeNull();
-    flush(() => s.editor.setMode("design"));
-    expect(q(s, ".paint-dock")).not.toBeNull();
+    expect([...s.r.container.querySelectorAll(".film-frame")].map((b) => b.getAttribute("aria-label"))).toEqual(["Frame 1", "Frame 2"]);
+    // Back to the artboard: the drawing view goes, and the tool is the select tool again.
     await pick(s, "select");
-    expect(q(s, ".paint-dock")).toBeNull();
+    expect(q(s, ".draw-view")).toBeNull();
+    expect(s.editor.tool.value).toBe("select");
     await s.stop();
   });
 
-  it("the stage reserves the dock's room, and gives it back (R3.2)", async () => {
+  it("the filmstrip adds, duplicates, moves and deletes frames, one undo step each", async () => {
     const s = await setup();
-    const model = s.editor.stage.value!.model;
-    expect(model.reserve.value).toBe(0);
     await pick(s, "pencil");
-    expect(model.reserve.value).toBeGreaterThan(0);
-    await pick(s, "select");
-    expect(model.reserve.value).toBe(0);
+    const btn = (label: string) => [...s.r.container.querySelectorAll<HTMLButtonElement>(".film-actions button")].find((b) => b.textContent === label || b.getAttribute("aria-label") === label)!;
+    const count = () => spriteNamed(s.doc.file.value, "ghost")!.frames.length;
+    const f0 = s.rows("ghost", 0);
+    click(btn("Duplicate"));
+    expect(count()).toBe(3);
+    expect(s.rows("ghost", 1)).toEqual(f0);
+    expect(s.editor.paint.frameChoice.value).toEqual({ sprite: "ghost", frame: 1 });
+    click(btn("+ Frame"));
+    expect(count()).toBe(4);
+    expect(s.rows("ghost", 2).every((r) => /^\.+$/.test(r))).toBe(true);
+    click(btn("Move frame left"));
+    expect(s.rows("ghost", 1).every((r) => /^\.+$/.test(r))).toBe(true);
+    click(btn("Delete"));
+    expect(count()).toBe(3);
+    expect(s.doc.history.depth).toBe(4);
+    s.editor.undo();
+    expect(count()).toBe(4);
     await s.stop();
   });
 
@@ -163,13 +175,13 @@ describe("the source editor (R3.1)", () => {
     await s.stop();
   });
 
-  it("frame chips choose the frame to paint, and a stroke there leaves the other frame alone (R2.3)", async () => {
+  it("filmstrip frames choose the frame to paint, and a stroke there leaves the other frame alone (R2.3)", async () => {
     const s = await setup();
     await pick(s, "pencil");
     s.editor.paint.color.value = "r";
     select(s, "ghost");
-    const chips = [...s.r.container.querySelectorAll<HTMLButtonElement>('.ae-f button')];
-    expect(chips.map((c) => c.textContent)).toEqual(["f1", "f2"]);
+    const chips = [...s.r.container.querySelectorAll<HTMLButtonElement>(".film-frame")];
+    expect(chips.map((c) => c.getAttribute("aria-label"))).toEqual(["Frame 1", "Frame 2"]);
     expect(chips[0]!.getAttribute("aria-pressed")).toBe("true");
     click(chips[1]!);
     expect(s.editor.paint.frameChoice.value).toEqual({ sprite: "ghost", frame: 1 });

@@ -1,8 +1,10 @@
+import type { FileNode } from "@griddle/lang";
 ﻿import { useMemo, useRef, useState, type DragEvent, type HTMLAttributes, type KeyboardEvent } from "react";
 import { addComponent, addNode, type CompTarget, createPrefabFromSelection, deleteSelection, duplicateSelection, keyMove, moveNodes, newScriptComponent, renameSelected } from "../app/actions";
 import { useEditor } from "../app/context";
 import { addComponentEntries, NEW_SCRIPT_ID } from "../model/schemas";
 import { selKey, type SelItem } from "../model/selection";
+import { findNode } from "../model/tree";
 import { ContextMenu } from "../theme/ContextMenu";
 import type { MenuEntry } from "../theme/Menu";
 import { MenuButton } from "../theme/MenuButton";
@@ -33,6 +35,16 @@ interface Ctx {
   x: number;
   y: number;
   stage: "main" | "component";
+  /** The sprite the right-clicked node draws, for Quick edit and Open sprite. */
+  sprite?: string;
+}
+
+/** The sprite a node draws (sprite, nine-slice and progress nodes), if any. */
+function spriteOfNode(file: FileNode | null, owner: string | null, id: string): string | null {
+  if (file === null || owner === null) return null;
+  const n = findNode(file, { owner, id });
+  const v = n?.props.sprite;
+  return v !== undefined && v.t === "ident" ? v.v : null;
 }
 
 /**
@@ -150,7 +162,8 @@ export function HierarchyPanel() {
   const openMenuAt = (id: string, x: number, y: number) => {
     const row = rows.find((r) => r.id === id);
     if (row !== undefined && row.kind === "node" && !selKeys.has(selKey({ kind: "node", owner: owner!, id }))) select(id, { extend: false, toggle: false });
-    setCtx({ x, y, stage: "main" });
+    const sprite = spriteOfNode(file, owner, id);
+    setCtx(sprite === null ? { x, y, stage: "main" } : { x, y, stage: "main", sprite });
   };
 
   const onKeyDown = (e: KeyboardEvent, id: string): boolean => {
@@ -239,7 +252,14 @@ export function HierarchyPanel() {
       setCtx((c) => (c === null ? c : { ...c, stage: "component" }));
       return;
     }
+    const at = ctx;
     setCtx(null);
+    const docPath = editor.doc.peek()?.path ?? null;
+    if ((id === "quick-edit" || id === "open-sprite") && at?.sprite !== undefined && docPath !== null) {
+      if (id === "quick-edit") editor.quickEdit.value = { doc: docPath, sprite: at.sprite, x: at.x, y: at.y };
+      else editor.openTab({ kind: "sprite", doc: docPath, name: at.sprite });
+      return;
+    }
     if (id.startsWith("add:")) addNode(editor, id.slice(4) as Parameters<typeof addNode>[1]);
     else if (id === "rename") renameSelected(editor);
     else if (id === "duplicate") duplicateSelection(editor);
@@ -255,7 +275,17 @@ export function HierarchyPanel() {
 
   const menuEntries: MenuEntry[] = useMemo(() => {
     if (ctx === null) return [];
-    if (ctx.stage === "main") return [...addNodeEntries(file), { kind: "separator" }, ...nodeMenu()];
+    if (ctx.stage === "main") {
+      const sprite: MenuEntry[] =
+        ctx.sprite !== undefined
+          ? [
+              { kind: "item", id: "quick-edit", label: `Quick edit ${ctx.sprite}` },
+              { kind: "item", id: "open-sprite", label: `Open ${ctx.sprite} in a tab` },
+              { kind: "separator" },
+            ]
+          : [];
+      return [...sprite, ...addNodeEntries(file), { kind: "separator" }, ...nodeMenu()];
+    }
     return addComponentEntries(registry).map((e) =>
       e.kind === "group" ? { ...e, items: e.items.map((i) => ({ ...i, id: `component:${i.id}` })) } : e.kind === "item" ? { ...e, id: `component:${e.id}` } : e,
     );
@@ -264,16 +294,15 @@ export function HierarchyPanel() {
   const count = file === null || owner === null ? 0 : countNodes(file, owner);
 
   return (
-    <details className="sec" open>
-      <summary>
+    <section className="sec side-sec">
+      <h2 className="sec-h">
         Hierarchy <span className="meta">{count} {count === 1 ? "node" : "nodes"}</span>
-      </summary>
+        <MenuButton label="Add node" className="sec-act" wrapClassName="menu-wrap" entries={addNodeEntries(file)} onPick={(id) => addNode(editor, id.slice(4) as Parameters<typeof addNode>[1])}>
+          <span aria-hidden="true">+</span>
+          <span className="sr">Add node</span>
+        </MenuButton>
+      </h2>
       <div className="sec-body" ref={wrap}>
-        <div className="vm-head">
-          <MenuButton label="Add node" entries={addNodeEntries(file)} onPick={(id) => addNode(editor, id.slice(4) as Parameters<typeof addNode>[1])}>
-            + Node
-          </MenuButton>
-        </div>
         {items.length === 0 ? (
           <p className="dim" style={{ padding: "4px 10px" }}>No artboard in this file.</p>
         ) : (
@@ -294,6 +323,6 @@ export function HierarchyPanel() {
           <ContextMenu label={ctx.stage === "main" ? "Node actions" : "Add component"} x={ctx.x} y={ctx.y} entries={menuEntries} searchable={ctx.stage === "component"} onPick={pickContext} onClose={closeMenu} />
         ) : null}
       </div>
-    </details>
+    </section>
   );
 }

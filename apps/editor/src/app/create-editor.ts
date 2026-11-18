@@ -1,10 +1,9 @@
-﻿import { browserEnv, Session } from "../io/session";
-import { createDraftStore } from "../io/idb";
+import { browserEnv, Session } from "../io/session";
+import { lazyDraftStore } from "../io/draft";
 import { safeStore } from "../layout/layout";
 import { Project } from "../model/project";
 import { browserPlayDeps } from "../play/browser";
 import { announce } from "../theme/announce";
-import { browserImporter } from "../import/import-client";
 import { Editor } from "./editor";
 import { sampleFiles } from "./sample";
 
@@ -16,11 +15,14 @@ import { sampleFiles } from "./sample";
  * const editor = createEditor(window);
  */
 export function createEditor(w: Window & typeof globalThis): Editor {
-  const env = browserEnv(w, createDraftStore(w), announce);
+  const env = browserEnv(w, lazyDraftStore(w), announce);
   const session = new Session(Project.fromFiles("hud", sampleFiles()), env);
   const editor = new Editor(session, safeStore(w));
   editor.play.configure(browserPlayDeps());
-  editor.importer = browserImporter();
+  // The worker importer's client loads with the first import.
+  let importer: Promise<import("../import/import-client").ImportRunner> | null = null;
+  const real = () => (importer ??= import("../import/import-client").then((m) => m.browserImporter()));
+  editor.importer = { run: (request) => real().then((i) => i.run(request)), dispose: () => void importer?.then((i) => i.dispose()) };
   void session.start();
   const onHide = () => {
     if (w.document.visibilityState === "hidden") void session.flushDraft();

@@ -149,7 +149,7 @@ describe("SchemaClient and the 500 ms deadline", () => {
     client.dispose();
   });
 
-  it("a module that never answers is reported after the deadline, its worker is terminated, and the others are still read", async () => {
+  it("a module that never answers is reported after the deadline and one longer retry, its worker is terminated, and the others are still read", async () => {
     const timers = fakeTimers();
     const ports: (RpcPort & { terminated: boolean; hang: boolean })[] = [];
     const modules = await compiled();
@@ -176,12 +176,16 @@ describe("SchemaClient and the 500 ms deadline", () => {
     for (let i = 0; i < 20 && !ports.some((p) => p.hang); i++) await new Promise((r) => setTimeout(r, 0));
     expect(ports.some((p) => p.hang)).toBe(true);
     timers.fire();
+    // A timeout is tried once more on a fresh worker with a longer deadline (a cold first load is not an endless loop).
+    for (let i = 0; i < 20 && ports.filter((p) => p.hang).length < 2; i++) await new Promise((r) => setTimeout(r, 0));
+    expect(ports.filter((p) => p.hang)).toHaveLength(2);
+    timers.fire();
     const results = await pending;
     expect(results.map((r) => r.path)).toEqual(["scripts/Pickup.ts", "scripts/Spawner.ts", "scripts/Damager.ts"]);
     expect(results[0]!.schemas[0]!.type).toBe("Pickup");
     expect(results[1]!.schemas).toEqual([]);
     expect(results[1]!.diagnostics[0]).toMatchObject({ severity: "error", code: "script/timeout" });
-    expect(results[1]!.diagnostics[0]!.message).toContain("500 ms");
+    expect(results[1]!.diagnostics[0]!.message).toContain("2000 ms");
     expect(results[2]!.schemas[0]!.type).toBe("Damager");
     expect(ports.filter((p) => p.hang).every((p) => p.terminated)).toBe(true);
     client.dispose();

@@ -35,7 +35,10 @@ export interface HRow {
 export function flattenRows(file: FileNode, owner: string, collapsed: ReadonlySet<string>): HRow[] {
   const o = findOwner(file, owner);
   if (o === null) return [];
-  const rows: HRow[] = [{ id: ROOT_ID, kind: "root", node: null, depth: 0, expandable: false, expanded: true, parent: null, posInSet: 1, setSize: 1 }];
+  // The artboard (or prefab) row collapses like any node: its id in `collapsed` hides every row under it.
+  const roots = rootsOf(o);
+  const rootOpen = roots.length > 0 && !collapsed.has(ROOT_ID);
+  const rows: HRow[] = [{ id: ROOT_ID, kind: "root", node: null, depth: 0, expandable: roots.length > 0, expanded: rootOpen, parent: null, posInSet: 1, setSize: 1 }];
   const visit = (nodes: readonly SceneNode[], depth: number, parent: string): void => {
     nodes.forEach((n, i) => {
       const expandable = n.children.length > 0;
@@ -44,7 +47,7 @@ export function flattenRows(file: FileNode, owner: string, collapsed: ReadonlySe
       if (expanded) visit(n.children, depth + 1, n.id);
     });
   };
-  visit(rootsOf(o), 1, ROOT_ID);
+  if (rootOpen) visit(roots, 1, ROOT_ID);
   return rows;
 }
 

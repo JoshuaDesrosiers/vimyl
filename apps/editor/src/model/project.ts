@@ -7,9 +7,25 @@ import { batch, computed, signal, type ReadonlySignal } from "@preact/signals-re
 import type { ComponentSchema, FileNode } from "@griddle/lang";
 import { isGrdPath, isScriptPath, sameContent, toText, type FileContent, type ProjectFiles } from "../io/files";
 import { Doc } from "./doc";
-import { scanScript } from "./script-scan";
+import type { scanScript as ScanScript } from "./script-scan";
 import { buildRegistry } from "./schemas";
 import { Selection } from "./selection";
+
+/**
+ * The static scan of scripts (component schemas read from the text) is a lazy chunk: the first frame does not need it (the
+ * stage leaves script components out, and the inspector shows them once something is selected). Until it is loaded the
+ * project knows only the schemas the scripts worker extracted. `loadScanner` resolves when it is there.
+ */
+let scanner: typeof ScanScript | null = null;
+const scannerReady = signal(false);
+let scannerLoading: Promise<void> | null = null;
+export function loadScanner(): Promise<void> {
+  scannerLoading ??= import("./script-scan").then((m) => {
+    scanner = m.scanScript;
+    scannerReady.value = true;
+  });
+  return scannerLoading;
+}
 
 /** A script file: its current text and the text last saved. */
 export interface ScriptFile {
@@ -52,10 +68,12 @@ export class Project {
   /** Component schemas of the scripts: extracted ones when the worker has them, else the static scan of the text. */
   readonly scriptSchemas: ReadonlySignal<readonly ComponentSchema[]> = computed(() => {
     const extracted = this.extractedSchemas.value;
+    const scan = scannerReady.value ? scanner : null;
     const out: ComponentSchema[] = [];
     for (const [path, s] of this.scripts.value) {
       const e = extracted.get(path);
-      out.push(...(e ?? scanScript(s.text, `./${path}`).schemas));
+      if (e !== undefined) out.push(...e);
+      else if (scan !== null) out.push(...scan(s.text, `./${path}`).schemas);
     }
     return out;
   });
@@ -95,6 +113,7 @@ export class Project {
 
   /** Builds a project from files read from disk or a zip. Documents that do not parse open read-only. */
   static fromFiles(name: string, files: ProjectFiles): Project {
+    void loadScanner();
     const p = new Project();
     const registry = () => p.registry.value;
     const docs: Doc[] = [];

@@ -1,3 +1,4 @@
+import "../theme/categories.css";
 import { useEffect, useState } from "react";
 import type { ViewModelNode } from "@griddle/lang";
 import { printValue } from "@griddle/lang";

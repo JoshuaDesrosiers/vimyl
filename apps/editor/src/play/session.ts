@@ -15,7 +15,9 @@ import type { Change } from "../commands/stack";
 import type { Doc } from "../model/doc";
 import { astIndexOf, type TransitionSig } from "../animate/machine-live";
 import { announce } from "../theme/announce";
-import { planSetValue } from "../panels/data-model";
+import type { planSetValue as PlanSetValue } from "../panels/data-model";
+
+let planSetValue: typeof PlanSetValue | null = null;
 import { findViewModel } from "../model/tree";
 import { patchesFor } from "../stage/patches";
 import type { DataValue, FromFrame, ToFrame, Transport, WireDiagnostic } from "./protocol";
@@ -127,6 +129,8 @@ export class PlaySession {
    * announced and leave the editor as it was.
    */
   async start(): Promise<boolean> {
+    // "Keep changes" writes view model values with the Data panel's helper: it loads with Play, not with the editor.
+    planSetValue ??= (await import("../panels/data-model")).planSetValue;
     const doc = this.editor.doc.peek();
     if (this.state.peek() !== "stopped") return false;
     if (doc === null || this.deps === null) {
@@ -275,7 +279,7 @@ export class PlaySession {
       const decl = findViewModel(doc.file.peek(), vm);
       const p = decl?.decl.props.find((x) => x.name === prop);
       if (p === undefined || p.type === "trigger") continue;
-      const op = planSetValue(doc.file.peek(), vm, prop, value as DataValue);
+      const op = planSetValue === null ? null : planSetValue(doc.file.peek(), vm, prop, value as DataValue);
       if (op !== null) ops.push(op);
     }
     if (ops.length > 0) doc.run("Keep play values", ops);

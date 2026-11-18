@@ -38,6 +38,7 @@ describe("coalesced pointer events (R2.6)", () => {
   it("the stage feeds every sample of a pointermove to the stroke, oldest first", async () => {
     const restore = stubCanvas();
     const { editor } = hudEditor();
+    editor.stagePaint.value = true;
     const r = renderIn(editor, <Stage deps={noMount} />);
     flush(() => editor.stage.value!.model.setViewport(800, 500, 1));
     editor.setTool("pencil");
@@ -58,6 +59,7 @@ describe("the stage keeps the keyboard while a paint tool is active (R1.3)", () 
   it("Space and the arrows are used by painting, and the tool letters are not typed into it", async () => {
     const restore = stubCanvas();
     const { editor } = hudEditor();
+    editor.stagePaint.value = true;
     const r = renderIn(editor, <Stage deps={noMount} />);
     flush(() => editor.stage.value!.model.setViewport(800, 500, 1));
     const view = r.container.querySelector("#stage-panel") as HTMLElement;

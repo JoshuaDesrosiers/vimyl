@@ -4,7 +4,7 @@ import axe from "axe-core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AssetsPanel } from "../panels/ListSections";
 import { hudEditor, renderIn } from "../test-editor";
-import { flush, settle, type } from "../test-utils";
+import { click, flush, settle } from "../test-utils";
 import { encodePng, rgbaOf } from "./test-files";
 
 // The action and the importer are lazy chunks in the app; load them once so the tests below do not wait on the module loader.
@@ -49,8 +49,16 @@ describe("the Import control in the Assets section (R5)", () => {
   it("shows why a file was refused, with a name for the list, and the palette menu changes how colors are mapped", async () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <AssetsPanel />);
-    type(r.container.querySelector<HTMLSelectElement>('[aria-label="Palette for imported images"]')!, "new");
+    // The Assets "+" menu: "Import into a new palette" sets how colors map and opens the file picker.
+    const input = r.container.querySelector<HTMLInputElement>('input[type="file"]')!;
+    let opened = 0;
+    input.click = () => void opened++;
+    click(r.container.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!);
+    await settle();
+    click([...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((i) => i.textContent === "Import into a new palette…")!);
+    await settle();
     expect(editor.importPalette.value).toBe("new");
+    expect(opened).toBe(1);
     choose(r.container.querySelector<HTMLInputElement>('input[type="file"]')!, [new File([Uint8Array.of(9, 9, 9)], "nope.png")]);
     await settle();
     await settle();

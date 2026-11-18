@@ -133,9 +133,12 @@ export class StageController {
     return this.paintLoading;
   }
 
-  /** True while a paint tool is the active tool (the stage is then for pixels, not nodes), loaded or not. */
+  /**
+   * True while a paint tool is the active tool (the stage is then for pixels, not nodes), loaded or not. The editor only lets a
+   * paint tool be chosen in a drawing tab or in Quick edit; while Quick edit is open the stage stays a select surface.
+   */
   private get painting(): boolean {
-    return this.editor.tool.peek() !== "select";
+    return this.editor.tool.peek() !== "select" && this.editor.quickEdit.peek() === null;
   }
   private stopped = false;
 
@@ -588,6 +591,8 @@ export class StageController {
    * machine may have swapped a progress fill's sprite). Called when the selection, the tool, the scene or the document changes.
    */
   refreshAsset(): void {
+    // A drawing tab or Quick edit chose the asset itself.
+    if (this.editor.view.peek() === "draw" || this.editor.quickEdit.peek() !== null) return;
     const ids = this.selectedIds();
     const next = ids.length === 1 ? this.host.assetOf(ids[0]!) : null;
     const cur = this.editor.paint.asset.peek();

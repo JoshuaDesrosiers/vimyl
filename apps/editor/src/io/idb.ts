@@ -2,34 +2,9 @@
  * Recovery drafts in IndexedDB. A draft is the whole project as text and bytes, keyed by project name, written
  * every 2 s while there are unsaved changes (`autosave.ts`) and deleted when the project is saved.
  */
-import type { FileContent, ProjectFiles } from "./files";
 
-/** A saved copy of an unsaved project. */
-export interface Draft {
-  key: string;
-  name: string;
-  /** `Date.now()` when written. */
-  savedAt: number;
-  files: [string, FileContent][];
-}
-
-/** Where drafts live. */
-export interface DraftStore {
-  put(draft: Draft): Promise<void>;
-  get(key: string): Promise<Draft | null>;
-  delete(key: string): Promise<void>;
-  list(): Promise<Draft[]>;
-}
-
-/** Makes a draft of the files. */
-export function makeDraft(name: string, files: ProjectFiles, savedAt: number): Draft {
-  return { key: name, name, savedAt, files: [...files] };
-}
-
-/** The files of a draft. */
-export function draftFiles(draft: Draft): ProjectFiles {
-  return new Map(draft.files);
-}
+export { draftFiles, makeDraft, type Draft, type DraftStore } from "./draft";
+import type { Draft, DraftStore } from "./draft";
 
 /** Drafts kept in memory only: the fallback when IndexedDB is unavailable (some private modes, embedded contexts). */
 export class MemoryDraftStore implements DraftStore {

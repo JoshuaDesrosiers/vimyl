@@ -34,7 +34,7 @@ describe("Code mode", () => {
     expect(r.container.innerHTML).toBe("");
     await settle();
     flush(() => editor.setMode("code"));
-    expect(r.container.querySelector(".code-tabs")).not.toBeNull();
+    expect(r.container.querySelector(".code-view")).not.toBeNull();
     await codeEditorChunk.load();
     await codeSessionOf(editor, fakeCodeServices());
     await settle();

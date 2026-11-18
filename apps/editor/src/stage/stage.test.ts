@@ -221,8 +221,9 @@ describe("StageController", () => {
     expect(p.artboard).toBe("PrefabPreview");
     expect([p.scene.width, p.scene.height]).toEqual([32, 32]);
     const r = s.stage.host.rectOf("prefab_root")!;
-    expect(r).toMatchObject({ x: 8, y: 8, w: 5, h: 5 });
-    s.stage.pointerDown(s.ptr(10, 10));
+    // Centered in the 32x32 preview.
+    expect(r).toMatchObject({ x: 13, y: 13, w: 5, h: 5 });
+    s.stage.pointerDown(s.ptr(15, 15));
     s.stage.pointerUp();
     expect(s.project.selection.items.value).toEqual([{ kind: "prefab", name: "Gem" }]);
     s.project.scope.value = null;

@@ -1,3 +1,4 @@
+import "../theme/categories.css";
 import { memo, useCallback, useMemo } from "react";
 import type { ViewModelNode, ViewModelPropNode, ViewModelPropType } from "@griddle/lang";
 import { useEditor } from "../app/context";
@@ -175,10 +176,13 @@ export function DataPanel() {
   const summary = useMemo(() => `${vms.length} ${vms.length === 1 ? "view model" : "view models"}`, [vms.length]);
 
   return (
-    <details className="sec" open>
-      <summary>
+    <section className="sec side-sec">
+      <h2 className="sec-h">
         Data <span className="meta">{summary}</span>
-      </summary>
+        <button type="button" className="sec-act" aria-label="New view model" title="New view model" onClick={addVm} disabled={doc === null}>
+          +
+        </button>
+      </h2>
       <div className="sec-body">
         {vms.length === 0 ? <p className="dim" style={{ padding: "4px 10px", margin: 0 }}>No view models yet.</p> : null}
         {vms.map((vm) => (
@@ -196,12 +200,7 @@ export function DataPanel() {
             ))}
           </div>
         ))}
-        <div className="vm-head">
-          <Button small onClick={addVm} disabled={doc === null}>
-            + View model
-          </Button>
-        </div>
       </div>
-    </details>
+    </section>
   );
 }

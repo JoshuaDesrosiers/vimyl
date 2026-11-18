@@ -17,6 +17,21 @@ A `.grd` file can hold many artboards, and the runtime can mount any of them by 
 3. Dirty state shows on the tab (a dot); closing a dirty tab asks to save or discard.
 4. Keyboard: Ctrl+Tab cycles all document tabs; Ctrl+P quick-opens any artboard or script by name.
 
+### R1c: IDE-style document tabs (owner request)
+1. Tabs behave like a code IDE (VS Code model): single-click in the Assets/Scripts/Artboards lists opens a **preview tab** (italic title, replaced by the next preview); double-click, editing, or double-clicking the tab pins it. Tabs can be dragged to reorder (and reordered with Ctrl+Shift+PageUp/PageDown); middle-click closes.
+2. Tab context menu: Close, Close Others, Close to the Right, Close Saved, Close All, Pin/Unpin, Copy Path, Reveal in Assets. Pinned tabs sit at the left, compact.
+3. Overflowing tabs scroll horizontally (wheel/trackpad) with the active tab kept in view, plus an overflow "⋯" menu listing all open tabs.
+4. Ctrl+W closes, Ctrl+Shift+T reopens the last closed tab, Ctrl+Tab cycles MRU order (with a small switcher popup while Ctrl is held), Ctrl+P quick-opens any artboard, script, prefab or sprite asset by fuzzy name.
+5. Every tab kind (artboard, prefab, script, .grd source, sprite asset) shares the strip; each kind has a MINI pixel icon. The open tab set, order, pins and per-tab view state persist with the project.
+6. ARIA: `tablist` with roving focus; tab close buttons are reachable (Delete on a focused tab closes it); announcements on open/close.
+
+### R1d: Sprite assets open in drawing tabs (owner request; replaces on-canvas painting)
+1. Painting no longer happens on the artboard stage. Double-clicking (or Enter on) a sprite/image asset in the Assets list, or "Edit sprite" on a sprite node, opens that asset in a **drawing tab**: the pixel editor (all `editor-paint` tools, palette, onion skin, undo) on a centered, zoomed canvas of just that asset.
+2. The drawing tab shows the asset's **frames** as a filmstrip (add, duplicate, delete, reorder, per-frame duration) so every frame of the asset is editable there.
+3. The paint tool rail/toolbar stays visible but is **disabled (grayed, `aria-disabled`) unless a drawing tab is focused**; its tooltip says "Open a sprite to draw". Tool shortcuts (B, E, G, ...) only act in a drawing tab.
+4. The existing mini pixel editor becomes a **"Quick edit" context-menu action** on sprite nodes and sprite assets: a small floating editor (use `FloatingLayer`) for touch-ups, with an "Open in tab" button.
+5. Edits in a drawing tab update every artboard using that asset live (shared document; one undo history per document).
+
 ### R2: Create, rename, duplicate, delete, reorder
 1. **New artboard** opens a dialog: name (validated as a `.grd` identifier, unique), size presets (96×64, 128×128, 160×144, 240×160, 320×180, custom), background palette char, and an optional camera with default post stack.
 2. Rename SHALL update every reference across the file: nested artboard instances (`nested-artboards`), `mount` examples in comments are not rewritten, and the runtime's exported typings follow the new name.

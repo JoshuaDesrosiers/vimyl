@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useEditor } from "../app/context";
 import { TOOL_LABELS, type PaintTool } from "../paint/tools";
 import { Button } from "../theme/Button";
@@ -34,6 +34,10 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
   const mirrorX = useSignalValue(editor.paint.mirrorX);
   const mirrorY = useSignalValue(editor.paint.mirrorY);
   const filled = useSignalValue(editor.paint.rectFilled);
+  const view = useSignalValue(editor.view);
+  const canPaint = useSignalValue(editor.canPaint);
+  const off = !canPaint;
+  // The paint tools are shown only in a drawing tab (or with Quick edit open): elsewhere there is nothing to paint.
   const toolButton = (t: PaintTool) => (
     <button key={t} type="button" className="tool" aria-pressed={tool === t} title={`${TOOL_LABELS[t]} (${TOOL_ICON[t].key})`} aria-label={`${TOOL_LABELS[t]} tool`} aria-keyshortcuts={TOOL_ICON[t].key} onClick={() => editor.setTool(t)}>
       <PixelIcon name={TOOL_ICON[t].icon} />
@@ -45,20 +49,24 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
         <button type="button" className="tool" aria-pressed={tool === "select"} title="Select (V)" aria-label="Select tool" aria-keyshortcuts="V" onClick={() => (editor.tool.value = "select")}>
           <PixelIcon name="select" />
         </button>
-        <span className="tsep" aria-hidden="true" />
-        {DRAW_TOOLS.map(toolButton)}
-        <span className="tsep" aria-hidden="true" />
-        {SHAPE_TOOLS.map(toolButton)}
-        <span className="tsep" aria-hidden="true" />
-        <button type="button" className="tool" aria-pressed={mirrorX} title="Mirror X: paint both sides" aria-label="Mirror X" onClick={() => (editor.paint.mirrorX.value = !mirrorX)}>
-          <PixelIcon name="mirrorX" />
-        </button>
-        <button type="button" className="tool" aria-pressed={mirrorY} title="Mirror Y: paint top and bottom" aria-label="Mirror Y" onClick={() => (editor.paint.mirrorY.value = !mirrorY)}>
-          <PixelIcon name="mirrorY" />
-        </button>
-        <button type="button" className="tool" aria-pressed={filled} title="Filled rectangles" aria-label="Filled rectangles" onClick={() => (editor.paint.rectFilled.value = !filled)}>
-          <PixelIcon name="frame" />
-        </button>
+        {off ? null : (
+          <>
+            <span className="tsep" aria-hidden="true" />
+            {DRAW_TOOLS.map(toolButton)}
+            <span className="tsep" aria-hidden="true" />
+            {SHAPE_TOOLS.map(toolButton)}
+            <span className="tsep" aria-hidden="true" />
+            <button type="button" className="tool" aria-pressed={mirrorX} title="Mirror X: paint both sides" aria-label="Mirror X" onClick={() => (editor.paint.mirrorX.value = !mirrorX)}>
+              <PixelIcon name="mirrorX" />
+            </button>
+            <button type="button" className="tool" aria-pressed={mirrorY} title="Mirror Y: paint top and bottom" aria-label="Mirror Y" onClick={() => (editor.paint.mirrorY.value = !mirrorY)}>
+              <PixelIcon name="mirrorY" />
+            </button>
+            <button type="button" className="tool" aria-pressed={filled} title="Filled rectangles" aria-label="Filled rectangles" onClick={() => (editor.paint.rectFilled.value = !filled)}>
+              <PixelIcon name="frame" />
+            </button>
+          </>
+        )}
         <span className="tsep" aria-hidden="true" />
         {extra}
       </div>
@@ -72,9 +80,8 @@ export function Toolbar({ extra }: { extra?: ReactNode }) {
           options={[
             { value: "design", label: "Design", title: "Design mode (Alt+1)" },
             { value: "animate", label: "Animate", title: "Animate mode (Alt+2)" },
-            { value: "code", label: "Code", title: "Code mode (Alt+3)" },
           ]}
-          value={mode}
+          value={view === "stage" && mode !== "code" ? mode : ("" as Mode)}
           onChange={(m: Mode) => editor.setMode(m)}
         />
       </div>

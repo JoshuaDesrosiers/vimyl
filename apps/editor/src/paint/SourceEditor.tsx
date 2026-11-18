@@ -103,7 +103,7 @@ function controllerOf(editor: Editor): PaintController | null {
  * Shown while a paint tool is active and the selected node is paintable. The canvas is keyboard-operable like the stage: arrow
  * keys move a pixel cursor, Space paints, Enter confirms a selection. Each nine-slice margin is a slider.
  */
-export function SourceEditor() {
+export function SourceEditor({ maxCss = 192, frames = true, title }: { maxCss?: number; frames?: boolean; title?: string } = {}) {
   const editor = useEditor();
   const asset = useSignalValue(editor.paint.asset);
   const choice = useSignalValue(editor.paint.frameChoice);
@@ -117,7 +117,7 @@ export function SourceEditor() {
   const frame = asset === null ? 0 : asset.kind !== "progress" && choice !== null && choice.sprite === asset.sprite && choice.frame < asset.frameCount ? choice.frame : asset.frame;
   hold.current = { sprite: asset?.sprite ?? "", frame, w: asset?.w ?? 1, h: asset?.h ?? 1 };
   const dpr = dprNow();
-  const layout = useMemo(() => (asset === null ? null : sourceLayout(asset.w, asset.h, dpr)), [asset, dpr]);
+  const layout = useMemo(() => (asset === null ? null : sourceLayout(asset.w, asset.h, dpr, maxCss)), [asset, dpr, maxCss]);
 
   // The keyboard painter is made when a key first arrives: the controller exists then (the painting code loads when a paint tool is chosen).
   const keysRef = useRef<{ ctl: PaintController; keys: PaintKeys } | null>(null);
@@ -208,7 +208,7 @@ export function SourceEditor() {
   return (
     <section className="asset-ed" aria-label={`${asset.sprite} source`}>
       <div className="ae-h">
-        <span className="px">{asset.sprite} source</span>
+        <span className="px">{title ?? `${asset.sprite} source`}</span>
         <span className="dim">
           {asset.w}x{asset.h}
           {rule !== null ? ` 9s ${rule.top}/${rule.right}/${rule.bottom}/${rule.left} ${rule.tile ? "tile" : "stretch"}` : ""}
@@ -248,7 +248,7 @@ export function SourceEditor() {
           Add slice guides
         </Button>
       ) : null}
-      {chips.length > 0 ? (
+      {frames && chips.length > 0 ? (
         <div className="ae-f" role="group" aria-label="Frames">
           {chips.map((c, i) => (
             <button

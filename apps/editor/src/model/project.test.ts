@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { ProjectFiles } from "../io/files";
 import { Doc } from "./doc";
-import { Project } from "./project";
+import { Project, loadScanner } from "./project";
 import { HUD_TEXT, TEST_REGISTRY } from "./test-ops";
 import { Selection, selKey, type SelItem } from "./selection";
 
@@ -85,7 +85,9 @@ describe("Project", () => {
     expect(p.dirty.value).toBe(false);
   });
 
-  it("builds the registry from the scripts, so the example file validates without errors", () => {
+  it("builds the registry from the scripts, so the example file validates without errors", async () => {
+    // The static scan is a lazy chunk: the registry has the script components once it is loaded.
+    await loadScanner();
     const p = hudProject();
     expect(p.registry.value.get("PlayerController")!.fields.map((f) => f.key)).toEqual(["speed", "jumpVelocity", "coyoteMs", "player"]);
     expect(p.activeDoc.value!.problems.value.filter((d) => d.severity === "error")).toEqual([]);

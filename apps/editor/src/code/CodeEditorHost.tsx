@@ -1,8 +1,10 @@
+import "./code.css";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { effect, signal } from "@preact/signals-react";
 import { useEditor } from "../app/context";
 import type { Editor } from "../app/editor";
 import { announce } from "../theme/announce";
+import { codeTabDomId } from "../model/tabs";
 import { useSignalValue } from "../theme/use-signal";
 import { CodeEditor, type CodeEditorHandle } from "./CodeEditor";
 import { codeSessionOf, type CodeServices, type CodeSession } from "./code-session";
@@ -85,7 +87,7 @@ function TabEditor({ session, path, kind, shown }: TabProps) {
   }, [goto, path, shown]);
 
   return (
-    <div className="code-pane" hidden={!shown} id={shown ? "code-panel" : undefined} role={shown ? "tabpanel" : undefined} aria-labelledby={shown ? `tab-${path}` : undefined}>
+    <div className="code-pane" hidden={!shown} id={shown ? "code-panel" : undefined} role={shown ? "tabpanel" : undefined} aria-labelledby={shown ? codeTabDomId(path) : undefined}>
       <CodeEditor
         ref={handle}
         initial={initial}

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { act } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { newNode } from "../model/ops";
 import { findNode, findOwner, rootsOf, walk } from "../model/tree";
@@ -32,7 +33,7 @@ describe("HierarchyPanel", () => {
     expect(text("ghost")).toContain("2f");
     expect(row(r.container, "ghost").getAttribute("aria-label")).toBe("sprite, ghost, 4 components");
     expect(r.container.querySelectorAll('[tabindex="0"]').length).toBeGreaterThanOrEqual(1);
-    expect(r.container.querySelector("summary")!.textContent).toContain("12 nodes");
+    expect(r.container.querySelector(".sec-h")!.textContent).toContain("12 nodes");
     r.unmount();
   });
 
@@ -169,7 +170,7 @@ describe("HierarchyPanel", () => {
     const rendered = rowIds(r.container).length;
     expect(rendered).toBeGreaterThan(5);
     expect(rendered).toBeLessThan(80);
-    expect(r.container.querySelector("summary")!.textContent).toContain("612 nodes");
+    expect(r.container.querySelector(".sec-h")!.textContent).toContain("612 nodes");
     expect(r.container.querySelector('[role="treeitem"]')!.getAttribute("aria-setsize")).toBe("1");
     let count = 0;
     walk(rootsOf(findOwner(doc.file.value, "Hud")!), () => count++);
@@ -289,24 +290,41 @@ describe("LeftPanel", () => {
   it("shows the five sections with their lists", () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <LeftPanel />);
-    const heads = [...r.container.querySelectorAll("summary")].map((s) => s.firstChild!.textContent!.trim());
-    expect(heads).toEqual(["Hierarchy", "Data", "Scripts", "Animations", "Assets"]);
-    const text = r.container.textContent!;
-    expect(text).toContain("PlayerController");
-    expect(text).toContain("used 1x");
-    expect(text).toContain("idle_float");
-    expect(text).toContain("Hud_Logic");
-    expect(text).toContain("sweetie");
+    // An icon rail chooses the one section shown (a vertical tablist).
+    const rail = [...r.container.querySelectorAll<HTMLButtonElement>('.rail [role="tab"]')];
+    expect(rail.map((b) => b.getAttribute("aria-label"))).toEqual(["Hierarchy", "Assets", "Scripts", "Animations", "Data"]);
+    expect(rail[0]!.getAttribute("aria-selected")).toBe("true");
+    const shown = () => r.container.querySelector("#side-panel")!.textContent!;
+    const open = (label: string) => click(rail.find((b) => b.getAttribute("aria-label") === label)!);
+    expect(r.container.querySelector(".sec-h")!.textContent).toContain("Hierarchy");
+    open("Scripts");
+    expect(shown()).toContain("PlayerController");
+    expect(shown()).toContain("used 1x");
+    open("Animations");
+    expect(shown()).toContain("idle_float");
+    expect(shown()).toContain("Hud_Logic");
+    open("Assets");
+    expect(shown()).toContain("sweetie");
+    key(rail[3]!, "ArrowDown");
+    expect(editor.sideView.value).toBe("data");
     r.unmount();
   });
 
   it("choosing a prefab in Assets edits it", () => {
     const { editor, project } = hudEditor();
     const r = renderIn(editor, <LeftPanel />);
-    click([...r.container.querySelectorAll("button")].find((b) => b.title === "Edit prefab Gem")!);
+    flush(() => (editor.sideView.value = "assets"));
+    const gem = () => [...r.container.querySelectorAll("button")].find((b) => b.title.startsWith("Edit prefab Gem"))!;
+    // A click previews the prefab in a tab (italic), a double click keeps it.
+    click(gem());
     expect(project.activeOwner.value).toBe("Gem");
     expect(project.selection.items.value).toEqual([{ kind: "prefab", name: "Gem" }]);
-    click([...r.container.querySelectorAll("button")].find((b) => b.title === "Edit prefab Gem")!);
+    expect(editor.tabs.current()).toMatchObject({ kind: "prefab", name: "Gem", preview: true });
+    act(() => {
+      gem().dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    });
+    expect(editor.tabs.current()!.preview).toBe(false);
+    flush(() => editor.closeTab(editor.tabs.current()!.id));
     expect(project.activeOwner.value).toBe("Hud");
     r.unmount();
   });

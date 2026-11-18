@@ -31,7 +31,7 @@ describe("App", () => {
     expect(q('aside[aria-label="Inspector"]')).not.toBeNull();
     expect(q("footer.status")).not.toBeNull();
     expect([...r.container.querySelectorAll('[role="tree"]')].map((t) => t.getAttribute("aria-label"))).toEqual(["Scene hierarchy"]);
-    expect([...r.container.querySelectorAll('[aria-label="Mode"] button')].map((b) => b.textContent)).toEqual(["Design", "Animate", "Code"]);
+    expect([...r.container.querySelectorAll('[aria-label="Mode"] button')].map((b) => b.textContent)).toEqual(["Design", "Animate"]);
     expect(r.container.querySelector(".toolbar")!.textContent).toContain("Export");
     for (const word of ["profile", "avatar", "invite", "assistant", "chat"]) expect(r.container.textContent!.toLowerCase()).not.toContain(word);
     await settle();

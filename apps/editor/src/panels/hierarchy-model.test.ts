@@ -55,6 +55,14 @@ describe("flattenRows", () => {
     expect(flattenRows(f, "Nope", new Set())).toEqual([]);
   });
 
+  it("the artboard row collapses too, hiding every node", () => {
+    const f = hudFile();
+    expect(flattenRows(f, "Hud", new Set())[0]).toMatchObject({ kind: "root", expandable: true, expanded: true });
+    const rows = flattenRows(f, "Hud", new Set([ROOT_ID]));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ kind: "root", expandable: true, expanded: false });
+  });
+
   it("describes node types and sprite frames", () => {
     const f = hudFile();
     expect(nodeGlyph("nineslice")).toBe("N");

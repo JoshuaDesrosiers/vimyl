@@ -1,3 +1,4 @@
+import "../theme/categories.css";
 import { memo, useId, useMemo } from "react";
 import { printValue, type ComponentSchema, type FieldSchema } from "@griddle/lang";
 import { useEditor } from "../app/context";

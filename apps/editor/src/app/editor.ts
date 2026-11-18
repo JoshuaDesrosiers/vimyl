@@ -2,10 +2,10 @@
  * The editor: one object that owns the session (project, files), the layout, and the app-wide actions. Panels read its
  * signals and call its methods; nothing else holds state that two panels share.
  */
-import { computed, effect, signal, type ReadonlySignal } from "@preact/signals-react";
+import { batch, computed, effect, signal, untracked, type ReadonlySignal } from "@preact/signals-react";
 import { Layout, type KeyValueStore, type Mode } from "../layout/layout";
 import type { Diagnostic } from "@griddle/lang";
-import { inlineImporter, type ImportRunner } from "../import/import-client";
+import type { ImportRunner } from "../import/import-client";
 import type { ImportOptions } from "../import/types";
 import type { Doc } from "../model/doc";
 import type { Project } from "../model/project";
@@ -22,6 +22,26 @@ import { AnimateState } from "../animate/state";
 import { SpaceGesture } from "./space";
 import { announce } from "../theme/announce";
 import type { CommandId } from "./shortcuts";
+import { Tabs, type DocTab, type TabTarget } from "../model/tabs";
+
+/** The sections of the left sidebar (one shows at a time, chosen on the icon rail). */
+export type SideView = "hierarchy" | "assets" | "scripts" | "animations" | "data";
+
+/** What the center column shows for the active tab: the stage (artboards, prefabs), the code editor, or the drawing editor. */
+export type CenterView = "stage" | "code" | "draw";
+
+/** A sprite opened in the floating "Quick edit" editor (a context-menu action), and where to show it. */
+export interface QuickEdit {
+  doc: string;
+  sprite: string;
+  x: number;
+  y: number;
+}
+
+/** The storage key of a project's open tabs. */
+export function tabsKey(project: string): string {
+  return `griddle:tabs:${project}`;
+}
 
 /** A request for one line of text, shown as a dialog. */
 export interface PromptSpec {
@@ -100,7 +120,13 @@ export class Editor {
   /** Values copied from a component, ready to paste. */
   readonly clip = signal<ComponentClip | null>(null);
   /** Runs imports of PNG and Aseprite files. A page gives it a worker (`browserImporter`); the default works on the calling thread. */
-  importer: ImportRunner = inlineImporter;
+  importer: ImportRunner = {
+    // On the calling thread, the importer loaded on first use (not part of the first load).
+    run: (request) => import("../import/import-core").then((m) => m.importFile(request)),
+    dispose: () => undefined,
+  };
+  /** Bumped by the Assets "+" menu's Import items: the Import control opens the file picker. */
+  readonly importRequest = signal(0);
   /** The problems and notes of the last import, shown under the Import button. */
   readonly importNotes = signal<readonly Diagnostic[]>([]);
   /** How the colors of an imported image become palette characters. */
@@ -119,10 +145,38 @@ export class Editor {
   /** The hierarchy row that is in the tab order. */
   readonly hierarchyFocus = signal<string | null>(null);
   private readonly stopLayoutSync: () => void;
+  /** The document tabs of the center column (artboards, prefabs, sources, scripts, sprites). */
+  readonly tabs = new Tabs();
+  /** The active tab, or `null` when every tab is closed. */
+  readonly activeTab: ReadonlySignal<DocTab | null> = computed(() => {
+    const id = this.tabs.active.value;
+    return this.tabs.list.value.find((t) => t.id === id) ?? null;
+  });
+  /** What the center column shows. */
+  readonly view: ReadonlySignal<CenterView> = computed(() => {
+    const k = this.activeTab.value?.kind;
+    return k === "script" || k === "source" ? "code" : k === "sprite" ? "draw" : "stage";
+  });
+  /** Whether the Quick open list (Ctrl+P: any artboard, prefab, sprite, script or source by name) is showing. */
+  readonly quickOpen = signal(false);
+  /** The section the left sidebar shows. */
+  readonly sideView = signal<SideView>("hierarchy");
+  /** The sprite open in the Quick edit popover, if any. */
+  readonly quickEdit = signal<QuickEdit | null>(null);
+  /**
+   * Painting straight on the stage. Off: the owner moved painting into drawing tabs. The stage's painting engine (hit testing,
+   * nine-slice and progress mapping) is kept and tested with this on; the UI never turns it on.
+   */
+  readonly stagePaint = signal(false);
+  /** Paint tools work only in a drawing tab or the Quick edit popover; elsewhere they are shown disabled. */
+  readonly canPaint: ReadonlySignal<boolean> = computed(() => this.view.value === "draw" || this.quickEdit.value !== null || this.stagePaint.value);
+  /** The mode the stage was in (Design or Animate) before a code tab took over. */
+  private stageMode: "design" | "animate" = "design";
+  private readonly stopTabs: (() => void)[] = [];
 
   constructor(
     readonly session: Session,
-    store: KeyValueStore,
+    private readonly store: KeyValueStore,
   ) {
     this.project = session.project;
     this.play = new PlaySession(this);
@@ -133,6 +187,147 @@ export class Editor {
       const name = session.project.value.name.value;
       if (first) first = false;
       else this.layout.load(name);
+    });
+    const m = this.layout.mode.peek();
+    this.stageMode = m === "animate" ? "animate" : "design";
+    // A new project: its saved tabs, or its first artboard.
+    this.stopTabs.push(
+      effect(() => {
+        const p = session.project.value;
+        const name = p.name.value;
+        untracked(() => this.restoreTabs(p, name));
+      }),
+    );
+    // Tabs to project: the active tab decides the document, the scope and the mode.
+    this.stopTabs.push(
+      effect(() => {
+        const t = this.activeTab.value;
+        untracked(() => this.applyTab(t));
+      }),
+    );
+    // Project to tabs: when something else changes the scope (a prefab chosen elsewhere, a test, an older panel), the stage
+    // tab follows, so the strip always says what the stage shows.
+    this.stopTabs.push(
+      effect(() => {
+        const p = session.project.value;
+        const doc = p.activeDoc.value;
+        const owner = p.activeOwner.value;
+        untracked(() => {
+          if (doc === null || owner === null || this.view.peek() !== "stage") return;
+          const kind = doc.file.peek().decls.some((d) => d.kind === "prefab" && d.name === owner) ? "prefab" : "artboard";
+          const cur = this.tabs.current();
+          if (cur !== null && cur.kind === kind && cur.doc === doc.path && cur.name === owner) return;
+          this.tabs.open({ kind, doc: doc.path, name: owner });
+        });
+      }),
+    );
+    // Editing what a preview tab shows keeps it open (an IDE does the same).
+    let lastRev = -1;
+    this.stopTabs.push(
+      effect(() => {
+        const rev = session.project.value.revision.value;
+        untracked(() => {
+          const t = this.tabs.current();
+          if (lastRev >= 0 && rev !== lastRev && t !== null && t.preview) this.tabs.keep(t.id);
+          lastRev = rev;
+        });
+      }),
+    );
+    // Persist the open tabs per project.
+    this.stopTabs.push(
+      effect(() => {
+        const list = this.tabs.list.value;
+        const active = this.tabs.active.value;
+        const name = untracked(() => session.project.value.name.value);
+        try {
+          this.store.setItem(tabsKey(name), JSON.stringify({ tabs: list, active }));
+        } catch {
+          /* storage full or blocked: tabs are a convenience */
+        }
+      }),
+    );
+    // Tabs whose artboard, prefab, sprite or script is gone close by themselves.
+    this.stopTabs.push(
+      effect(() => {
+        const p = session.project.value;
+        const docs = p.docs.value;
+        const scripts = p.scripts.value;
+        const files = docs.map((d) => ({ path: d.path, file: d.file.value }));
+        untracked(() =>
+          this.tabs.prune((t) => {
+            if (t.kind === "script") return scripts.has(t.name);
+            const f = files.find((x) => x.path === t.doc);
+            if (f === undefined) return false;
+            if (t.kind === "source") return true;
+            const kind = t.kind === "artboard" ? "artboard" : t.kind === "prefab" ? "prefab" : "sprite";
+            return f.file.decls.some((d) => d.kind === kind && d.name === t.name);
+          }),
+        );
+      }),
+    );
+  }
+
+  /** Opens the tabs saved for a project, keeping only those that still exist; with none, its first artboard. */
+  private restoreTabs(p: Project, name: string): void {
+    let saved: unknown = null;
+    try {
+      const raw = this.store.getItem(tabsKey(name));
+      saved = raw === null ? null : JSON.parse(raw);
+    } catch {
+      saved = null;
+    }
+    const s = saved as { tabs?: unknown; active?: unknown } | null;
+    if (s !== null && typeof s === "object" && Array.isArray(s.tabs)) {
+      this.tabs.restore({ tabs: s.tabs as DocTab[], active: typeof s.active === "string" ? s.active : null });
+    } else this.tabs.restore({ tabs: [], active: null });
+    const doc = p.activeDoc.peek();
+    const owner = p.activeOwner.peek();
+    if (this.tabs.list.peek().length === 0 && doc !== null && owner !== null) this.tabs.open({ kind: "artboard", doc: doc.path, name: owner });
+  }
+
+  /**
+   * Opens a tab and shows it. `preview` opens it in italics, to be replaced by the next preview (a single click in a list);
+   * a double click opens it for good.
+   */
+  openTab(target: TabTarget, opts: { preview?: boolean } = {}): DocTab {
+    const t = this.tabs.open(target, opts);
+    announce(`${t.preview ? "Previewing" : "Opened"} ${t.name.replace(/^.*\//, "")}`);
+    return t;
+  }
+
+  /** Closes a tab (the most recently used one left becomes active). */
+  closeTab(id: string): void {
+    const t = this.tabs.get(id);
+    if (t === null) return;
+    this.tabs.close(id);
+    announce(`Closed ${t.name.replace(/^.*\//, "")}`);
+  }
+
+  /** Makes the project, the mode and the tool match a tab. */
+  private applyTab(t: DocTab | null): void {
+    const p = this.project.peek();
+    const mode = this.layout.mode.peek();
+    batch(() => {
+      if (t === null) return;
+      if (t.kind === "script") {
+        this.codeTab.value = t.name;
+        if (mode !== "code") this.layout.mode.value = "code";
+      } else if (t.kind === "source") {
+        if (t.doc !== null) p.activate(t.doc);
+        this.codeTab.value = null;
+        if (mode !== "code") this.layout.mode.value = "code";
+      } else {
+        if (t.doc !== null) p.activate(t.doc);
+        if (t.kind === "artboard" || t.kind === "prefab") {
+          if (p.scope.peek() !== t.name) {
+            p.scope.value = t.name;
+            if (t.kind === "prefab") p.selection.set([{ kind: "prefab", name: t.name }]);
+            else p.selection.clear();
+          }
+        }
+        if (mode === "code") this.layout.mode.value = this.stageMode;
+      }
+      if (t.kind !== "sprite" && this.quickEdit.peek() === null && !this.stagePaint.peek() && this.tool.peek() !== "select") this.tool.value = "select";
     });
   }
 
@@ -150,10 +345,9 @@ export class Editor {
     this.prompt.value = null;
   }
 
-  /** Opens a script in Code mode. */
+  /** Opens a script in a tab. */
   openScript(path: string): void {
-    this.codeTab.value = path.replace(/^\.\//, "");
-    this.setMode("code");
+    this.openTab({ kind: "script", doc: null, name: path.replace(/^\.\//, "") });
   }
 
   /**
@@ -162,11 +356,8 @@ export class Editor {
    */
   gotoSource(path: string, line = 1, col = 1): void {
     const clean = path.replace(/^\.\//, "");
-    if (/\.grd$/.test(clean)) {
-      this.project.peek().activate(clean);
-      this.codeTab.value = null;
-    } else this.codeTab.value = clean;
-    this.setMode("code");
+    if (/\.grd$/.test(clean)) this.openTab({ kind: "source", doc: clean, name: clean });
+    else this.openTab({ kind: "script", doc: null, name: clean });
     this.codeGoto.value = { path: clean, line, col, seq: ++this.gotoSeq };
   }
 
@@ -187,9 +378,13 @@ export class Editor {
     return () => void this.saveHooks.delete(fn);
   }
 
-  /** Chooses a tool and says which. */
+  /** Chooses a tool and says which. Paint tools need a drawing tab (or Quick edit): elsewhere they say so and do nothing. */
   setTool(tool: Tool): void {
     if (this.tool.peek() === tool) return;
+    if (tool !== "select" && !this.canPaint.peek()) {
+      announce("Open a sprite to draw: double-click it in Assets");
+      return;
+    }
     this.tool.value = tool;
     announce(`${tool === "select" ? "Select" : TOOL_LABELS[tool]} tool`);
   }
@@ -209,7 +404,24 @@ export class Editor {
     return true;
   }
 
+  /**
+   * Design and Animate are modes of the stage: choosing one while a code or drawing tab is active goes back to the last stage
+   * tab. "code" opens the active document's `.grd` source as a tab.
+   */
   setMode(mode: Mode): void {
+    if (mode === "code") {
+      const doc = this.doc.peek();
+      if (doc !== null) this.openTab({ kind: "source", doc: doc.path, name: doc.path });
+      return;
+    }
+    this.stageMode = mode;
+    if (this.view.peek() !== "stage") {
+      const back = this.tabs.recent().map((id) => this.tabs.get(id)).find((t) => t !== null && (t.kind === "artboard" || t.kind === "prefab"));
+      const doc = this.doc.peek();
+      const owner = this.project.peek().activeOwner.peek();
+      if (back !== undefined && back !== null) this.tabs.activate(back.id);
+      else if (doc !== null && owner !== null) this.tabs.open({ kind: "artboard", doc: doc.path, name: owner });
+    }
     if (this.layout.mode.peek() === mode) return;
     this.layout.mode.value = mode;
     announce(`${mode[0]!.toUpperCase()}${mode.slice(1)} mode`);
@@ -271,6 +483,37 @@ export class Editor {
       case "toolSelect":
         this.setTool("select");
         break;
+      case "tabClose": {
+        const t = this.tabs.current();
+        if (t !== null) this.closeTab(t.id);
+        break;
+      }
+      case "tabReopen": {
+        const t = this.tabs.reopen();
+        announce(t === null ? "No closed tab to reopen" : `Reopened ${t.name.replace(/^.*\//, "")}`);
+        break;
+      }
+      case "tabNext":
+      case "tabPrev": {
+        const t = this.tabs.neighbour(cmd === "tabNext" ? 1 : -1);
+        if (t !== null) {
+          this.tabs.activate(t.id);
+          announce(t.name.replace(/^.*\//, ""));
+        }
+        break;
+      }
+      case "tabMoveLeft":
+      case "tabMoveRight": {
+        const t = this.tabs.current();
+        if (t !== null) {
+          const at = this.tabs.list.peek().findIndex((x) => x.id === t.id);
+          this.tabs.move(t.id, at + (cmd === "tabMoveRight" ? 1 : -1));
+        }
+        break;
+      }
+      case "quickOpen":
+        this.quickOpen.value = true;
+        break;
       case "toolPencil":
       case "toolEraser":
       case "toolFill":
@@ -312,6 +555,7 @@ export class Editor {
   }
 
   dispose(): void {
+    for (const stop of this.stopTabs) stop();
     this.stopLayoutSync();
     this.layout.dispose();
     this.session.stop();

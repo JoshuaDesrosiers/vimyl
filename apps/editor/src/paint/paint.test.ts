@@ -13,6 +13,7 @@ const C = { k: 0xff2c1c1a, r: 0xff533eb1, g: 0xff64b738, y: 0xff75cdff, w: 0xfff
 
 async function setup() {
   const h = hudEditor();
+  h.editor.stagePaint.value = true; // the stage painting engine (off in the UI)
   // Canvas2D on the fake 2D context: a real CPU raster, so the tests read back the pixels the user would see.
   const t = testPage({ webgl2: false });
   const mount = vi.fn(tryMount);
@@ -178,8 +179,8 @@ describe("painting in place (R2)", () => {
     await s.stage.idle();
     s.editor.setTool("pencil");
     s.editor.paint.color.value = "r";
-    // The preview puts the gem at 8,8; its middle pixel is the white one.
-    s.drag([[10, 10]]);
+    // The preview centers the gem at 13,13; its middle pixel is the white one.
+    s.drag([[15, 15]]);
     expect(s.rows("gem")[2]).toBe("yyryy");
     expect(s.project.selection.items.value).toEqual([{ kind: "prefab", name: "Gem" }]);
     s.stop();

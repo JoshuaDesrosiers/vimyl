@@ -1,4 +1,6 @@
-﻿import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import "./categories.css";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import "./categories.css";
 import { listKey } from "./controls-nav";
 import { Typeahead, isTypeaheadKey } from "./tree-nav";
 import { FloatingLayer, type FloatingLayerProps } from "./FloatingLayer";

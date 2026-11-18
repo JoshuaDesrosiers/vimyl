@@ -1,8 +1,8 @@
 import { useEditor } from "../app/context";
 import type { MenuEntry } from "../theme/Menu";
 import { MenuButton } from "../theme/MenuButton";
-import { Tabs, type TabItem } from "../theme/Tabs";
-import { useComputedValue, useSignalValue } from "../theme/use-signal";
+import { useSignalValue } from "../theme/use-signal";
+import { StageControls } from "../stage/SpaceBar";
 
 const FILE_MENU: MenuEntry[] = [
   { kind: "item", id: "new", label: "New project" },
@@ -27,31 +27,15 @@ function Logo() {
 }
 
 /**
- * The title bar: logo, file menu, one tab per open `.grd` document, and the saved state.
+ * The title bar: logo, file menu, the stage view controls (zoom, grid, colliders, post-fx, vision), and the saved state. The
+ * document tabs are in the bar above the center column.
  */
 export function TitleBar() {
   const editor = useEditor();
   const project = useSignalValue(editor.project);
-  const docs = useSignalValue(project.docs);
-  const active = useSignalValue(project.activeDoc);
   const dirty = useSignalValue(project.dirty);
   const busy = useSignalValue(editor.session.busy);
   const name = useSignalValue(project.name);
-  // One flag per document, as a string, so the strip re-renders only when some document's unsaved state flips.
-  const dirtyFlags = useComputedValue(() => project.docs.value.map((d) => (d.dirty.value ? "1" : "0")).join(""), [project]);
-  const dirtyDocs = [...dirtyFlags].map((c) => c === "1");
-  const tabs: TabItem[] = docs.map((d, i) => ({
-    id: d.path,
-    label: (
-      <>
-        <span>{d.name}</span>
-        {dirtyDocs[i] ? <span className="x" aria-hidden="true">*</span> : null}
-      </>
-    ),
-    name: dirtyDocs[i] ? `${d.name}, unsaved changes` : d.name,
-    panelId: "stage-panel",
-    className: "ftab",
-  }));
   const pick = (id: string) => {
     switch (id) {
       case "new":
@@ -83,7 +67,7 @@ export function TitleBar() {
       <MenuButton label="File" entries={FILE_MENU} onPick={pick} className="ftab ftab-btn" wrapClassName="menu-wrap">
         <span>File</span>
       </MenuButton>
-      {tabs.length > 0 ? <Tabs label="Open files" tabs={tabs} selected={active?.path ?? ""} onSelect={(id) => project.activate(id)} /> : null}
+      <StageControls />
       <div className="saved dim" data-testid="saved-state">
         <span>{name}</span>
         <span>{busy ? "working" : dirty ? "unsaved changes" : "saved"}</span>

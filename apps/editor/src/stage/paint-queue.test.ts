@@ -7,6 +7,7 @@ import { StageController, type ControllerDeps, type StagePointer } from "./stage
 /** A stage whose painting code has not loaded yet (a tool is chosen, then the pointer goes down in the same tick). */
 async function setup() {
   const h = hudEditor();
+  h.editor.stagePaint.value = true; // the stage painting engine (off in the UI)
   const t = testPage({ webgl2: false });
   const deps: ControllerDeps = {
     createSurface: () => new TestContainer(t.doc, 480, 320) as unknown as HTMLElement,

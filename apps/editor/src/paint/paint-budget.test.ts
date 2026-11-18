@@ -87,6 +87,7 @@ describe("flood fill budget (R6.2)", () => {
 describe("stroke latency budget (R6.1)", () => {
   it(`a frame of a pencil stroke costs at most ${STROKE_P95_BUDGET_MS} ms of editor JavaScript at p95, one atlas patch per frame, and each stroke is one command`, async () => {
     const h = hudEditor();
+    h.editor.stagePaint.value = true;
     const t = testPage({ webgl2: false });
     const frames: (() => void)[] = [];
     const manual = { on: false };

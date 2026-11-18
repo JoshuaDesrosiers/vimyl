@@ -16,6 +16,13 @@ export type CommandId =
   | "modeDesign"
   | "modeAnimate"
   | "modeCode"
+  | "tabClose"
+  | "tabReopen"
+  | "tabNext"
+  | "tabPrev"
+  | "tabMoveLeft"
+  | "tabMoveRight"
+  | "quickOpen"
   | "zoomIn"
   | "zoomOut"
   | "zoomFit"
@@ -96,7 +103,15 @@ export function shortcutFor(e: KeyLike): CommandId | null {
     if (k === "=" || k === "+") return "zoomIn";
     if (k === "-") return "zoomOut";
     if (k === "0") return "zoomFit";
+    if (k === "p" && !e.shiftKey) return "quickOpen";
     return null;
+  }
+  // Document tabs. Browsers keep Ctrl+W, Ctrl+Tab and Ctrl+PageUp for their own tabs, so the editor's use Alt.
+  if (e.altKey && !mod) {
+    if (k === "w" && !e.shiftKey) return "tabClose";
+    if (k === "t" && e.shiftKey) return "tabReopen";
+    if (k === "PageDown") return e.shiftKey ? "tabMoveRight" : "tabNext";
+    if (k === "PageUp") return e.shiftKey ? "tabMoveLeft" : "tabPrev";
   }
   if (e.altKey && !mod && !e.shiftKey) {
     if (k === "1") return "modeDesign";

@@ -9,7 +9,7 @@ import { hudEditor, prepareCodeMode, renderIn } from "../test-editor";
 const paneText = (c: HTMLElement): string => EditorView.findFromDOM(c.querySelector(".code-pane:not([hidden]) .cm-editor") as HTMLElement)!.state.doc.toString();
 import { click, flush, key, settle } from "../test-utils";
 import { Stage } from "./Stage";
-import { SpaceBar } from "./SpaceBar";
+import { StageControls } from "./SpaceBar";
 
 /** A 2D context that records its calls, for the overlay canvas (happy-dom has none). */
 function stubCanvas(): { calls: string[]; restore(): void } {
@@ -104,7 +104,7 @@ describe("Center and the space bar", () => {
   it("zoom buttons and Fit change the zoom in whole steps, and the toggles flip the stage's switches", async () => {
     const c = stubCanvas();
     const { editor } = hudEditor();
-    const r = renderIn(editor, <><SpaceBar /><Stage deps={noMount} /></>);
+    const r = renderIn(editor, <><StageControls /><Stage deps={noMount} /></>);
     flush(() => editor.stage.value!.model.setViewport(800, 500, 1));
     const zoom = () => r.container.querySelector('[data-testid="zoom"]')!.textContent;
     expect(zoom()).toBe("700%");
@@ -116,8 +116,8 @@ describe("Center and the space bar", () => {
     expect(zoom()).toBe("500%");
     click([...r.container.querySelectorAll("button")].find((b) => b.textContent === "Fit")!);
     expect(zoom()).toBe("700%");
-    const box = (label: string) => [...r.container.querySelectorAll("label")].find((l) => l.textContent === label)!.querySelector("input") as HTMLInputElement;
-    expect([box("grid").checked, box("colliders").checked, box("post-fx").checked]).toEqual([false, false, true]);
+    const box = (label: string) => r.container.querySelector<HTMLButtonElement>(`.vtog[aria-label="${label}"]`)!;
+    expect([box("grid"), box("colliders"), box("post-fx")].map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "true"]);
     click(box("colliders"));
     click(box("grid"));
     expect([editor.stage.value!.model.colliders.value, editor.stage.value!.model.grid.value]).toEqual([true, true]);
@@ -175,10 +175,12 @@ describe("Center and the space bar", () => {
     // A change made some other way (the inspector, the stage) shows in the text.
     flush(() => void project.activeDoc.value!.run("Move", [{ t: "setProp", node: { owner: "Hud", id: "ghost" }, key: "at", value: { t: "vec", x: 33, y: 42 } }]));
     expect(shown()).toContain("sprite ghost at 33,42");
-    const tabs = [...r.container.querySelectorAll('.code-tabs [role="tab"]')].map((t) => t.textContent);
-    expect(tabs).toEqual(["hud.grd", "Damager.ts", "DamageTrail.ts", "Pickup.ts", "PlayerController.ts", "Spawner.ts"]);
+    // The document tabs: the artboard, and its source opened by Code (Alt+3).
+    const tabs = () => [...r.container.querySelectorAll('.doctabs [role="tab"] .doctab-name')].map((t) => t.textContent);
+    expect(tabs()).toEqual(["Hud", "hud.grd"]);
     flush(() => editor.openScript("./scripts/Spawner.ts"));
     await settle();
+    expect(tabs()).toEqual(["Hud", "hud.grd", "Spawner.ts"]);
     expect(editor.layout.mode.value).toBe("code");
     expect(shown()).toContain("export class Spawner extends Component");
     expect(r.container.querySelector("script")).toBeNull();

@@ -1,4 +1,4 @@
-﻿/**
+/**
  * The file the stage runs. The stage shows the artboard through the real runtime but never runs scripts (they run only in
  * the sandboxed play frame) and never needs physics, so components that belong to scripts or to physics are left out of the
  * text it mounts; with "post-fx" off the post-processing components are left out too. When a prefab is being edited, a
@@ -43,11 +43,14 @@ function previewBoard(file: FileNode, prefab: PrefabNode, registry: SchemaRegist
   const sprite = file.decls.find((d) => d.kind === "sprite" && d.name === prefab.sprite);
   const sw = sprite !== undefined && sprite.kind === "sprite" ? sprite.width : 8;
   const sh = sprite !== undefined && sprite.kind === "sprite" ? sprite.height : 8;
+  const w = Math.max(32, sw + 16);
+  const h = Math.max(32, sh + 16);
   const root: SceneNode = {
     kind: "node",
     nodeType: "sprite",
     id: PREVIEW_ROOT,
-    props: { at: { t: "vec", x: 8, y: 8 }, sprite: { t: "ident", v: prefab.sprite } },
+    // Centered in the preview (whole pixels).
+    props: { at: { t: "vec", x: (w - sw) >> 1, y: (h - sh) >> 1 }, sprite: { t: "ident", v: prefab.sprite } },
     bind: null,
     children: cleanNodes(prefab.children, registry, opts),
     components: prefab.components.filter((c) => keeps(c, registry, opts)),
@@ -58,8 +61,8 @@ function previewBoard(file: FileNode, prefab: PrefabNode, registry: SchemaRegist
   return {
     kind: "artboard",
     name: PREVIEW_ARTBOARD,
-    width: Math.max(32, sw + 16),
-    height: Math.max(32, sh + 16),
+    width: w,
+    height: h,
     // transparent: a prefab has no artboard, so no artboard background is drawn behind it
     bg: null,
     label: `Preview of prefab ${prefab.name}`,

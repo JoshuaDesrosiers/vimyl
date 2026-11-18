@@ -82,6 +82,9 @@ export function extractOne(modules: ScriptModules, shared: Readonly<Record<strin
   }
 }
 
+/** A module that times out is tried once more with this many times the deadline (a cold first load is not an endless loop). */
+const RETRY_FACTOR = 4;
+
 /** What the extraction worker is asked and answers. */
 export interface ExtractRequest {
   op: "extract";
@@ -118,16 +121,24 @@ export class SchemaClient {
    * `script/timeout` and the worker is replaced; the others are still read.
    */
   async extract(modules: ScriptModules, paths: readonly string[]): Promise<Extracted[]> {
-    const rpc = this.spare ?? this.fresh();
+    let rpc = this.spare ?? this.fresh();
     this.spare = null;
     this.rpc = rpc;
     const out: Extracted[] = [];
     try {
       for (const path of paths) {
-        const r = await rpc.request<Extracted>({ op: "extract", modules, path } satisfies Omit<ExtractRequest, never>, this.timeoutMs);
+        let r = await rpc.request<Extracted>({ op: "extract", modules, path } satisfies Omit<ExtractRequest, never>, this.timeoutMs);
+        if (!r.ok && r.reason === "timeout") {
+          // The first load of a package in a worker (fx, physics) can be slow on a cold dev server or a slow machine: try once
+          // more on a fresh worker with a longer deadline before calling it an endless loop.
+          rpc.dispose();
+          rpc = this.fresh();
+          this.rpc = rpc;
+          r = await rpc.request<Extracted>({ op: "extract", modules, path } satisfies Omit<ExtractRequest, never>, this.timeoutMs * RETRY_FACTOR);
+        }
         if (r.ok) out.push(r.value);
         else {
-          const message = r.reason === "timeout" ? `${path} took more than ${this.timeoutMs} ms to load (an endless loop in a constructor or at the top of the file?); its fields are not updated` : `${path}: ${r.message}`;
+          const message = r.reason === "timeout" ? `${path} took more than ${this.timeoutMs * RETRY_FACTOR} ms to load (an endless loop in a constructor or at the top of the file?); its fields are not updated` : `${path}: ${r.message}`;
           out.push({ path, schemas: [], diagnostics: [{ severity: "error", code: r.reason === "timeout" ? "script/timeout" : "script/failed", message, where: path }] });
         }
       }

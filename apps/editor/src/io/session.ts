@@ -12,7 +12,7 @@ import { Project } from "../model/project";
 import { Autosaver, findDrafts, type Timers } from "./autosave";
 import { isGrdPath, type ProjectFiles } from "./files";
 import { pickDirectory, readDirectory, writeFiles, type FsDirHandle } from "./fs-access";
-import { draftFiles, type Draft, type DraftStore } from "./idb";
+import { draftFiles, type Draft, type DraftStore } from "./draft";
 /** The zip code (fflate, about 14 kB gzipped) loads when a zip is opened or exported, not with the page. */
 const zip = (): Promise<typeof import("./zip")> => import("./zip");
 

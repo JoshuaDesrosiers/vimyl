@@ -97,8 +97,9 @@ describe("Shell", () => {
     expect(r.container.querySelectorAll('[role="separator"]')).toHaveLength(2);
     expect(r.container.querySelector(".status")).not.toBeNull();
     for (const word of ["profile", "avatar", "invite", "sign in", "account", "assistant", "chat"]) expect(text).not.toContain(word);
-    const tabs = [...r.container.querySelectorAll('[role="tab"]')];
-    expect(tabs.map((t) => t.getAttribute("aria-label") ?? t.textContent)).toEqual(["hud.grd", "menu.grd"]);
+    // The document tabs live above the center column, not in the title bar; the title bar has the stage's view controls.
+    expect(r.container.querySelector('header.titlebar [role="tab"]')).toBeNull();
+    expect(r.container.querySelector('header.titlebar [aria-label="Stage view"]')).not.toBeNull();
     expect(r.container.querySelector('[data-testid="saved-state"]')!.textContent).toContain("saved");
     r.unmount();
     editor.dispose();
@@ -113,8 +114,9 @@ describe("Shell", () => {
     const modeButtons = () => [...r.container.querySelectorAll('[aria-label="Mode"] button')] as HTMLElement[];
     click(modeButtons()[1]!);
     expect(editor.layout.mode.value).toBe("animate");
-    click(modeButtons()[2]!);
-    expect(modeButtons()[2]!.getAttribute("aria-pressed")).toBe("true");
+    expect(modeButtons()[1]!.getAttribute("aria-pressed")).toBe("true");
+    click(modeButtons()[0]!);
+    expect(modeButtons()[0]!.getAttribute("aria-pressed")).toBe("true");
     expect(project.selection.items.value).toEqual([{ kind: "node", owner: "Hud", id: "ghost" }]);
     expect(r.container.querySelector('[data-testid="left-scroll"]')).toBe(scroller);
     expect(scroller.scrollTop).toBe(120);
@@ -172,15 +174,16 @@ describe("Shell", () => {
     editor.dispose();
   });
 
-  it("file tabs switch the active document", () => {
+  it("document tabs switch the active document", () => {
     const { editor, project } = makeEditor();
-    const r = render(<EditorProvider editor={editor}>{regions}</EditorProvider>);
-    const tabs = [...r.container.querySelectorAll('[role="tab"]')] as HTMLElement[];
-    expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
-    click(tabs[1]!);
+    const first = editor.tabs.current()!;
+    expect(first.doc).toBe("hud.grd");
+    flush(() => editor.openTab({ kind: "source", doc: "menu.grd", name: "menu.grd" }));
     expect(project.activePath.value).toBe("menu.grd");
-    expect([...r.container.querySelectorAll('[role="tab"]')].map((t) => t.getAttribute("aria-selected"))).toEqual(["false", "true"]);
-    r.unmount();
+    expect(editor.view.value).toBe("code");
+    flush(() => editor.tabs.activate(first.id));
+    expect(project.activePath.value).toBe("hud.grd");
+    expect(editor.view.value).toBe("stage");
     editor.dispose();
   });
 
@@ -188,7 +191,8 @@ describe("Shell", () => {
     const { editor, session, store } = makeEditor();
     (store as MemStore).setItem(layoutKey("menu"), JSON.stringify({ left: 400, right: 300, dock: 200, mode: "code" }));
     session.project.value = Project.fromFiles("menu", new Map([["main.grd", NEW_PROJECT_TEXT]]));
-    expect(editor.layout.state).toEqual({ left: 400, right: 300, dock: 200, mode: "code" });
+    // The sizes come from the saved layout; the mode follows the active tab (the project's first artboard: a stage mode).
+    expect(editor.layout.state).toEqual({ left: 400, right: 300, dock: 200, mode: "design" });
     editor.dispose();
   });
 });

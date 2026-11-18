@@ -94,6 +94,9 @@ describe("the toolbar buttons", () => {
   it("every tool button is an icon with an accessible name, a tooltip, and no text of its own", async () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <Toolbar extra={null} />);
+    // Outside a drawing tab only the select tool shows; the paint tools appear in a sprite's tab.
+    expect(tools(r.container).map((b) => b.getAttribute("aria-label"))).toEqual(["Select tool"]);
+    flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
     const buttons = tools(r.container);
     expect(buttons.length).toBeGreaterThanOrEqual(10);
     for (const b of buttons) {
@@ -123,6 +126,7 @@ describe("the toolbar buttons", () => {
   it("each tool draws its own icon, and the groups are separated", () => {
     const { editor } = hudEditor();
     const r = renderIn(editor, <Toolbar extra={null} />);
+    flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
     const icons = tools(r.container).map((b) => b.querySelector("svg")!.getAttribute("data-icon"));
     expect(icons).toEqual(["select", "pencil", "eraser", "bucket", "picker", "line", "rect", "marquee", "mirrorX", "mirrorY", "frame"]);
     expect(new Set(icons).size).toBe(icons.length);
@@ -135,6 +139,9 @@ describe("the toolbar buttons", () => {
     const r = renderIn(editor, <Toolbar extra={null} />);
     const q = (name: string) => r.container.querySelector<HTMLButtonElement>(`button[aria-label='${name}']`)!;
     expect(q("Select tool").getAttribute("aria-pressed")).toBe("true");
+    // Paint tools work in a sprite's drawing tab (which picks the pencil).
+    flush(() => editor.openTab({ kind: "sprite", doc: editor.doc.value!.path, name: "ghost" }));
+    click(q("Select tool"));
     expect(q("Pencil tool").getAttribute("aria-pressed")).toBe("false");
     click(q("Pencil tool"));
     expect(q("Pencil tool").getAttribute("aria-pressed")).toBe("true");
@@ -193,8 +200,7 @@ describe("the style sheet matches the mockup's title bar, toolbar and stage", ()
     expect(wrap.parentElement!.classList.contains("titlebar")).toBe(true);
     // The wrapper is not an inline-block (which would sit at the top edge of the bar).
     expect(wrap.style.display).not.toBe("inline-block");
-    const tab = r.container.querySelector<HTMLButtonElement>('.titlebar [role="tab"]')!;
-    expect(tab.classList.contains("ftab")).toBe(true);
+
     r.unmount();
   });
 });
