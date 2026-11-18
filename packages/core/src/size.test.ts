@@ -17,9 +17,9 @@ import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { describe, expect, it } from "vitest";
 
-// TODO(owner): runtime budget pending decision (25 kB in quality-bar.md). The engine's share was 14 kB; `runtime-player` added node input
-// conditions for machines, `scene.emit` and `scene.nodeInputs` (14.19 kB measured), so this package-level share is now 14.5 kB.
-const RUNTIME_BUDGET_BYTES = 14.5 * 1024;
+// Core's share of the runtime entry (core + render + player <= 40 kB, quality-bar.md). Raised from 14.5 kB for
+// relative position tracks; the entry as a whole is measured in packages/runtime/src/size.test.ts.
+const RUNTIME_BUDGET_BYTES = 15 * 1024;
 
 async function bundle(file: string): Promise<{ min: number; gz: number }> {
   const result = await build({

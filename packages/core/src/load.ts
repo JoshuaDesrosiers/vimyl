@@ -67,6 +67,9 @@ function compileTimeline(scene: Scene, t: TimelineNode): Timeline {
       values: keys.map((k) => k.value),
       base: acc.get(node),
       last: -1,
+      // x and y keys are offsets (see timeline.ts)
+      relative: (tr.prop === "x" || tr.prop === "y") && keys.every((k) => typeof k.value == "number"),
+      applied: 0,
     });
   }
   return { name: t.name, frames: Math.max(1, t.frames), fps: Math.max(1, t.fps), loop: t.loop, tracks };

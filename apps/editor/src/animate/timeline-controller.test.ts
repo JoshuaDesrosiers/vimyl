@@ -427,8 +427,9 @@ describe("auto-key", () => {
     expect(s.doc.run("Move", [move(30, 50)])).toBe(true);
     const tl = s.tl();
     const keyOf = (prop: string) => tl.tracks.find((t) => t.node === "ghost" && t.prop === prop)!.keys.find((k) => k.frame === 6)!.value;
-    expect(keyOf("x")).toEqual(num(30));
-    expect(keyOf("y")).toEqual(num(50));
+    // position keys are offsets from the ghost's own position (10,42)
+    expect(keyOf("x")).toEqual(num(20));
+    expect(keyOf("y")).toEqual(num(8));
     expect(s.doc.text()).toContain("sprite ghost at 10,42");
     expect(s.doc.history.depth).toBe(depth + 1);
     s.doc.undo();
@@ -447,7 +448,7 @@ describe("auto-key", () => {
     s.doc.run("Move", [move(31, 42)]);
     props = s.tl().tracks.filter((t) => t.node === "ghost").map((t) => t.prop);
     expect(props).toEqual(["frame", "x", "y"]);
-    expect(valueAt(s.tl().tracks.find((t) => t.node === "ghost" && t.prop === "y")!, 3)).toEqual(num(42));
+    expect(valueAt(s.tl().tracks.find((t) => t.node === "ghost" && t.prop === "y")!, 3)).toEqual(num(0));
     s.stop();
   });
 
@@ -482,7 +483,7 @@ describe("auto-key", () => {
     const ctx = { file: s.doc.file.value, owner: "Hud", timeline: "idle_float", frame: 5 };
     const ops = [move(20, 42)];
     const out = autoKey(ops, ctx);
-    expect(out).toEqual([{ t: "setKey", timeline: "idle_float", node: "ghost", prop: "x", frame: 5, value: num(20) }]);
+    expect(out).toEqual([{ t: "setKey", timeline: "idle_float", node: "ghost", prop: "x", frame: 5, value: num(10) }]);
     expect(autoKey(ops, { ...ctx, frame: 99 })).toBe(ops);
     expect(autoKey(ops, { ...ctx, timeline: "nope" })).toBe(ops);
     expect(autoKey(ops, { ...ctx, owner: "Other" })).toBe(ops);

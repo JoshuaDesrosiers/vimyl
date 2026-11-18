@@ -4,6 +4,11 @@
  * A track holds a value from its key frame until the next key. Before the first key the
  * node keeps (or goes back to) its base value. A track writes to its node only when the
  * active key changes, so a steady frame writes nothing.
+ *
+ * Position tracks (`x`, `y`) are **relative**: a key is an offset added to wherever the node
+ * is (its rest position, or where physics or a script moved it), not an absolute position.
+ * The track remembers the offset it applied and swaps it for the next one, so animation
+ * composes with movement instead of snapping the node back.
  */
 import type { SceneNode } from "./node";
 import type { PropAccessor, PropValue } from "./props";
@@ -19,7 +24,12 @@ export interface Track {
   readonly base: PropValue;
   /** Index of the key currently applied, -1 for the base value. */
   last: number;
+  /** Position track: keys are offsets added to the node's current value (see the module comment). */
+  readonly relative: boolean;
+  /** The offset a relative track currently has applied (0 when none). */
+  applied: number;
 }
+
 
 /** A compiled timeline. */
 export interface Timeline {
@@ -82,7 +92,11 @@ export function applyTimeline(tl: Timeline, elapsedMs: number, force: boolean): 
     const k = keyIndex(t.frames, f);
     if (k === t.last && !force) continue;
     t.last = k;
-    t.prop.set(t.node, k < 0 ? t.base : t.values[k]!);
+    if (t.relative) {
+      const off = k < 0 ? 0 : (t.values[k] as number);
+      t.prop.set(t.node, (t.prop.get(t.node) as number) - t.applied + off);
+      t.applied = off;
+    } else t.prop.set(t.node, k < 0 ? t.base : t.values[k]!);
   }
 }
 
@@ -97,7 +111,10 @@ export function restoreTimeline(tl: Timeline): void {
   const tracks = tl.tracks;
   for (let i = 0; i < tracks.length; i++) {
     const t = tracks[i]!;
-    if (t.last >= 0) t.prop.set(t.node, t.base);
+    if (t.relative) {
+      if (t.applied !== 0) t.prop.set(t.node, (t.prop.get(t.node) as number) - t.applied);
+      t.applied = 0;
+    } else if (t.last >= 0) t.prop.set(t.node, t.base);
     t.last = -1;
   }
 }

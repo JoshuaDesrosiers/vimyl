@@ -14,6 +14,7 @@ import type { ComponentSchema, SchemaRegistry } from "@griddle/lang";
 import { announce } from "../theme/announce";
 import { completionsAt, type Suggestion } from "./grd/grd-complete";
 import { gridTint } from "./grd/grd-grid-tint";
+import { colorSwatches } from "./color-swatches";
 import { grd } from "./grd/grd-language";
 import { grdDiagnostics } from "./grd/grd-lint";
 import type { CodeSession } from "./code-session";
@@ -83,6 +84,7 @@ export function grdExtensions(session: CodeSession, path: string, goto: (type: s
   return [
     grd(),
     gridTint(),
+    colorSwatches(),
     autocompletion({ override: [source], icons: false }),
     linter((view): CmDiagnostic[] => grdDiagnostics(view.state.doc.toString(), registry()), { delay: 250 }),
     EditorView.domEventHandlers({

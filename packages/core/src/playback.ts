@@ -4,7 +4,7 @@
  * machines do not carry it.
  */
 import type { Scene } from "./scene";
-import { applyTimeline } from "./timeline";
+import { restoreTimeline, applyTimeline } from "./timeline";
 
 /**
  * Plays a timeline by name outside any state machine. Returns false when it does not exist.
@@ -32,11 +32,7 @@ export function stopTimeline(scene: Scene, name: string): void {
     const p = scene.playbacks[i]!;
     if (p.tl.name !== name) continue;
     scene.playbacks.splice(i, 1);
-    for (let k = 0; k < p.tl.tracks.length; k++) {
-      const t = p.tl.tracks[k]!;
-      if (t.last >= 0) t.prop.set(t.node, t.base);
-      t.last = -1;
-    }
+    restoreTimeline(p.tl); // relative (position) tracks remove their offset instead of snapping to the base
     scene.onTimelineRestore(p.tl);
   }
 }

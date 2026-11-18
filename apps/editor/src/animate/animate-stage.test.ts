@@ -54,14 +54,14 @@ describe("the pose at the playhead", () => {
   it("scrubbing writes every track's held value to the scene, and moving the playhead changes the pose", async () => {
     const s = await setup();
     expect(s.stage.host.pose).toEqual({ name: "idle_float", frame: 0 });
-    // idle_float: ghost.frame 0:0 4:1 8:0 12:1, moon.y 0:0 8:1
+    // idle_float: ghost.frame 0:0 4:1 8:0 12:1, moon.y 0:0 8:1 (an offset: the moon rests at y 6)
     expect(s.node("ghost").frame).toBe(0);
     s.ctl.scrub(5);
     expect(s.node("ghost").frame).toBe(1);
-    expect(s.node("moon").y).toBe(0);
+    expect(s.node("moon").y).toBe(6);
     s.ctl.scrub(9);
     expect(s.node("ghost").frame).toBe(0);
-    expect(s.node("moon").y).toBe(1);
+    expect(s.node("moon").y).toBe(7);
     s.ctl.scrub(15);
     expect(s.node("ghost").frame).toBe(1);
     await s.done();
@@ -85,12 +85,12 @@ describe("the pose at the playhead", () => {
     s.ctl.addTrack("ghost", "x");
     await s.stage.idle();
     expect(s.stage.host.player).not.toBe(before);
-    expect(s.node("moon").y).toBe(1);
+    expect(s.node("moon").y).toBe(7);
     expect(s.stage.host.pose).toEqual({ name: "idle_float", frame: 9 });
     s.editor.layout.mode.value = "design";
     await s.stage.idle();
     expect(s.stage.host.pose).toBeNull();
-    expect(s.node("moon").y).toBe(0);
+    expect(s.node("moon").y).toBe(6);
     expect(s.node("ghost").frame).toBe(0);
     await s.done();
   });
@@ -119,14 +119,14 @@ describe("auto-key on the stage", () => {
   it("a drag with record on starts from where the node is shown at the playhead and writes keys, not the node's own position", async () => {
     const s = await setup();
     const doc = s.project.activeDoc.value!;
-    // ghost.x is animated: 10 at frame 0, 30 at frame 8.
+    // ghost.x is animated by offsets from its rest x 10: +10 at frame 0, +30 at frame 8 (shown at x 40).
     doc.run("Animate x", [
       { t: "setKey", timeline: "idle_float", node: "ghost", prop: "x", frame: 0, value: { t: "num", v: 10 } },
       { t: "setKey", timeline: "idle_float", node: "ghost", prop: "x", frame: 8, value: { t: "num", v: 30 } },
     ]);
     await s.stage.idle();
     s.ctl.scrub(8);
-    expect(s.node("ghost").x).toBe(30);
+    expect(s.node("ghost").x).toBe(40);
     s.a.record.value = true;
     s.project.selection.set([{ kind: "node", owner: "Hud", id: "ghost" }]);
     const at = (x: number, y: number) => {
@@ -134,18 +134,18 @@ describe("auto-key on the stage", () => {
       return { x: (v.panX + x * v.zoom + v.zoom / 2) / v.dpr, y: (v.panY + y * v.zoom + v.zoom / 2) / v.dpr, button: 0, shift: false, ctrl: false };
     };
     const depth = doc.history.depth;
-    s.stage.pointerDown(at(34, 48));
-    s.stage.pointerMove(at(36, 48));
-    s.stage.pointerMove(at(37, 50));
+    s.stage.pointerDown(at(44, 48));
+    s.stage.pointerMove(at(46, 48));
+    s.stage.pointerMove(at(47, 50));
     s.stage.pointerUp();
     await s.stage.idle();
     const track = (prop: string) => doc.file.value.decls.flatMap((d) => (d.kind === "timeline" && d.name === "idle_float" ? d.tracks : [])).find((tr) => tr.node === "ghost" && tr.prop === prop)!;
     expect(track("x").keys.map((k) => [k.frame, (k.value as { v: number }).v])).toEqual([[0, 10], [8, 33]]);
-    expect(track("y").keys.map((k) => [k.frame, (k.value as { v: number }).v])).toEqual([[8, 44]]);
+    expect(track("y").keys.map((k) => [k.frame, (k.value as { v: number }).v])).toEqual([[8, 2]]);
     // The node's own position is untouched, and the whole drag is one undo step.
     expect(doc.text()).toContain("sprite ghost at 10,42");
     expect(doc.history.depth).toBe(depth + 1);
-    expect(s.node("ghost").x).toBe(33);
+    expect(s.node("ghost").x).toBe(43);  // shown: rest 10 + offset 33
     await s.done();
   });
 });

@@ -31,7 +31,8 @@ function mount() {
   const r = renderIn(h.editor, <AnimateDock />);
   const doc = h.project.activeDoc.value!;
   const q = <T extends Element = HTMLElement>(s: string) => r.container.querySelector<T>(s)!;
-  const qa = <T extends Element = HTMLElement>(s: string) => [...r.container.querySelectorAll<T>(s)];
+  // menus and popovers render in a portal on document.body
+  const qa = <T extends Element = HTMLElement>(s: string) => [...(s.includes("menuitem") ? document.body : r.container).querySelectorAll<T>(s)];
   const tl = (name = "idle_float") => doc.file.value.decls.find((d): d is TimelineNode => d.kind === "timeline" && d.name === name)!;
   const machine = () => doc.file.value.decls.find((d): d is MachineNode => d.kind === "machine")!;
   const done = async () => {

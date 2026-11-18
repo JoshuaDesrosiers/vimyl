@@ -7,6 +7,7 @@ import { FieldControl, type FieldContext } from "./FieldControl";
 import { NumberField } from "./NumberField";
 import { PALETTE_PRESETS, swatchesOf } from "./node-props";
 import { PHYSICS_DEFAULTS, artboardOf, effectivePhysics, planArtboard, planPhysics } from "./artboard-ops";
+import { editSwatchOf } from "./swatch-edit";
 
 function Row({ label, glyph, children }: { label: string; glyph?: string; children: React.ReactNode }) {
   return (
@@ -41,7 +42,8 @@ export function ArtboardInspector({ file, owner }: { file: FileNode; owner: stri
   const found = artboardOf(file, owner);
   const board = found?.board ?? null;
   const swatches = useMemo(() => swatchesOf(file), [file]);
-  const ctx: FieldContext = useMemo(() => ({ nodes: [], prefabs: [], viewModels: [], assets: [], swatches }), [swatches]);
+  const editSwatch = useMemo(() => editSwatchOf(doc), [doc]);
+  const ctx: FieldContext = useMemo(() => ({ nodes: [], prefabs: [], viewModels: [], assets: [], swatches, editSwatch }), [swatches, editSwatch]);
 
   if (board === null) {
     return (

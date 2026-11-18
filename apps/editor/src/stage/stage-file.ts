@@ -55,13 +55,13 @@ function previewBoard(file: FileNode, prefab: PrefabNode, registry: SchemaRegist
     comments: [],
     trailingComments: [],
   };
-  const board = file.decls.find((d) => d.kind === "artboard");
   return {
     kind: "artboard",
     name: PREVIEW_ARTBOARD,
     width: Math.max(32, sw + 16),
     height: Math.max(32, sh + 16),
-    bg: board !== undefined && board.kind === "artboard" ? board.bg : null,
+    // transparent: a prefab has no artboard, so no artboard background is drawn behind it
+    bg: null,
     label: `Preview of prefab ${prefab.name}`,
     physics: null,
     nodes: [root],

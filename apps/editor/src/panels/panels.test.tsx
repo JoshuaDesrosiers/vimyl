@@ -115,7 +115,7 @@ describe("HierarchyPanel", () => {
     const doc = project.activeDoc.value!;
     click(row(r.container, "entities"));
     key(row(r.container, "entities"), "ContextMenu");
-    const menu = () => r.container.querySelector('[role="menu"]') as HTMLElement;
+    const menu = () => document.body.querySelector('[role=\"menu\"]') as HTMLElement;
     expect(menu().getAttribute("aria-label")).toBe("Node actions");
     const item = (label: string) => [...menu().querySelectorAll('[role="menuitem"]')].find((i) => i.textContent!.startsWith(label)) as HTMLElement;
     click(item("rect"));
@@ -262,23 +262,23 @@ describe("DataPanel", () => {
     const r = renderIn(editor, <DataPanel />);
     const doc = project.activeDoc.value!;
     click([...r.container.querySelectorAll("button")].find((b) => b.textContent === "+ Prop")!);
-    click([...r.container.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "bool")!);
+    click([...document.body.querySelectorAll('[role=\"menuitem\"]')].find((i) => i.textContent === "bool")!);
     expect([...r.container.querySelectorAll(".vm-row")].map((x) => (x as HTMLElement).dataset.prop)).toContain("value");
     expect(field(r.container, "value").type).toBe("checkbox");
 
     const actions = (prop: string) => r.container.querySelector(`[data-prop="${prop}"] [aria-haspopup="menu"]`) as HTMLElement;
     click(actions("hp"));
-    click([...r.container.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Rename…")!);
+    click([...document.body.querySelectorAll('[role=\"menuitem\"]')].find((i) => i.textContent === "Rename…")!);
     expect(editor.prompt.value!.validate!("score")).toMatch(/already a property/);
     flush(() => editor.prompt.value!.onSubmit("health"));
     expect(r.container.querySelector('[data-prop="health"]')).not.toBeNull();
     expect(doc.text().includes("when Player.health < 25")).toBe(true);
 
     click(actions("health"));
-    click([...r.container.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Delete")!);
+    click([...document.body.querySelectorAll('[role=\"menuitem\"]')].find((i) => i.textContent === "Delete")!);
     expect(editor.confirmation.value!.message).toContain("Player.health is used in 3 places");
     click(actions("value"));
-    click([...r.container.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "Delete")!);
+    click([...document.body.querySelectorAll('[role=\"menuitem\"]')].find((i) => i.textContent === "Delete")!);
     expect(editor.confirmation.value!.message).toContain("Player.health");
     expect(r.container.querySelector('[data-prop="value"]')).toBeNull();
     r.unmount();

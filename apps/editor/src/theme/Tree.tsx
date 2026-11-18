@@ -211,6 +211,21 @@ export function Tree({
               onKeyDown={(e) => handleKey(e, item, i)}
               {...rest}
             >
+              {item.expandable ? (
+                <span
+                  className="tree-twisty"
+                  aria-hidden="true"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onToggle(item.id, !item.expanded);
+                  }}
+                >
+                  {item.expanded ? "-" : "+"}
+                </span>
+              ) : (
+                <span className="tree-twisty spacer" aria-hidden="true" />
+              )}
               {item.content}
             </div>
           );

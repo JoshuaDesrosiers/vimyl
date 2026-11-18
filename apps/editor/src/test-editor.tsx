@@ -2,6 +2,7 @@
  * TEST-ONLY: an editor on the example project, with in-memory everything, and a way to render panels inside it.
  */
 import type { ReactElement } from "react";
+import { colorFieldChunk } from "./inspector/FieldControl";
 import { EditorProvider } from "./app/context";
 import { Editor } from "./app/editor";
 import { codeSessionOf, type CodeServices } from "./code/code-session";
@@ -42,6 +43,7 @@ await dialogsChunk.load();
 await menuChunk.load();
 await importControlsChunk.load();
 await playFrameChunk.load();
+await colorFieldChunk.load();
 
 class MemStore implements KeyValueStore {
   readonly map = new Map<string, string>();

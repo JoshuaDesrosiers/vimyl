@@ -1,4 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { signal, type ReadonlySignal } from "@preact/signals-react";
+import type { FileNode } from "@griddle/lang";
+
+/** The fallback file signal while no document is open (hooks must not be conditional). */
+const NO_FILE = signal<FileNode | null>(null);
 import { useEditor } from "../app/context";
 import { TOOL_LABELS } from "../paint/tools";
 import { useSignalValue } from "../theme/use-signal";
@@ -104,6 +109,10 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
   const pixelCursor = useSignalValue(editor.paint.cursor);
   const pixelSelection = useSignalValue(editor.paint.selection);
   const onion = useSignalValue(editor.animate.ghosts);
+  const doc = useSignalValue(editor.doc);
+  const docFile = useSignalValue((doc?.file ?? NO_FILE) as ReadonlySignal<FileNode | null>);
+  // Editing a prefab: show it on its own, with no artboard behind it (a prefab is not part of any artboard).
+  const isPrefab = docFile !== null && docFile.decls.some((d) => d.kind === "prefab" && d.name === owner);
 
   // Paint the overlay whenever anything it shows changed.
   useEffect(() => {
@@ -176,7 +185,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       onKeyUp={onKeyUp}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="stage-board" style={{ left: board.left, top: board.top, width: board.width, height: board.height }} data-testid="stage-board">
+      <div className={`stage-board${isPrefab ? " prefab" : ""}`} style={{ left: board.left, top: board.top, width: board.width, height: board.height }} data-testid="stage-board">
         <div ref={surfaces} style={{ position: "absolute", inset: 0 }} />
         <canvas
           ref={overlay}
@@ -189,7 +198,7 @@ export function Stage({ deps: extra }: { deps?: StageDepsOverride } = {}) {
       </div>
       <div className="ab-label">
         <span>{owner ?? "no artboard"}</span>
-        <span className="tag">active</span>
+        <span className="tag">{isPrefab ? "prefab" : "active"}</span>
         <span className="dim">{art.w}x{art.h}</span>
       </div>
       {problem !== "" ? (

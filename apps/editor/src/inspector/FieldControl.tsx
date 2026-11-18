@@ -1,4 +1,26 @@
 ﻿import { useEffect, useRef, type CSSProperties } from "react";
+import { loadable, useLoaded } from "../theme/loadable";
+
+/** The color field (swatch button and picker) is a lazy chunk: until it loads, a plain select of the palette characters stands in. */
+export const colorFieldChunk = loadable(() => import("./ColorField"));
+
+/** Props of the color field. */
+export interface ColorFieldProps {
+  label: string;
+  value: string;
+  mixed: boolean;
+  disabled?: boolean | undefined;
+  ctx: FieldContext;
+  onPick(v: string): void;
+}
+
+function ColorFieldLazy(p: ColorFieldProps) {
+  const m = useLoaded(colorFieldChunk);
+  if (m !== null) return <m.ColorField {...p} />;
+  const labels: Record<string, string> = {};
+  for (const s of p.ctx.swatches) labels[s.char] = `${s.char} ${s.color ?? "clear"}`;
+  return <Select label={p.label} value={p.value} options={p.ctx.swatches.map((s) => s.char)} labels={labels} mixed={p.mixed} disabled={p.disabled} onPick={p.onPick} />;
+}
 import type { FieldSchema, Value } from "@griddle/lang";
 import type { Swatch } from "./node-props";
 import { asItems, asNumber, asText, asVec, itemDefault, itemSchemaOf, stepOf, textValue, withAppended, withItem, withoutItem } from "./field-values";
@@ -14,6 +36,8 @@ export interface FieldContext {
   assets: readonly string[];
   /** The palette characters a `color` field can take. */
   swatches: readonly Swatch[];
+  /** Changes the color of a palette character (the swatch picker's editor). `phase` brackets a drag into one undo step. */
+  editSwatch?: ((char: string, hex: string, phase?: "start" | "end") => void) | undefined;
 }
 
 /** Props of {@link FieldControl}. */
@@ -31,10 +55,10 @@ export interface FieldControlProps {
   onGesture?: ((phase: "start" | "end") => void) | undefined;
 }
 
-const swatchStyle = (color: string | null): CSSProperties => (color === null ? {} : { background: color });
+export const swatchStyle = (color: string | null): CSSProperties => (color === null ? {} : { background: color });
 
 /** A `<select>` over `options`, with the current value kept as an extra option when it is not in the list. */
-function Select({ label, value, options, mixed, disabled, empty, onPick, labels }: { label: string; value: string; options: readonly string[]; mixed: boolean; disabled?: boolean | undefined; empty?: string; onPick(v: string): void; labels?: Readonly<Record<string, string>> }) {
+export function Select({ label, value, options, mixed, disabled, empty, onPick, labels }: { label: string; value: string; options: readonly string[]; mixed: boolean; disabled?: boolean | undefined; empty?: string; onPick(v: string): void; labels?: Readonly<Record<string, string>> }) {
   const known = options.includes(value);
   return (
     <select className={`inp${mixed ? " mixed" : ""}`} aria-label={label} disabled={disabled} value={mixed ? "\u0000mixed" : value} onChange={(e) => onPick(e.currentTarget.value)}>
@@ -96,18 +120,8 @@ export function FieldControl({ fs, value, mixed, ctx, label, disabled, onChange,
       );
     case "enum":
       return <Select label={label} value={asText(value)} options={fs.options ?? []} mixed={mixed} disabled={disabled} onPick={(v) => onChange({ t: "ident", v })} />;
-    case "color": {
-      const cur = asText(value);
-      const sw = ctx.swatches.find((s) => s.char === cur);
-      const labels: Record<string, string> = {};
-      for (const s of ctx.swatches) labels[s.char] = `${s.char} ${s.color ?? "clear"}`;
-      return (
-        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-          <span className={`sw${sw !== undefined && sw.color === null ? " clear" : ""}`} style={swatchStyle(sw?.color ?? null)} role="img" aria-label={sw === undefined ? "no color" : `color ${sw.color ?? "clear"}`} />
-          <Select label={label} value={cur} options={ctx.swatches.map((s) => s.char)} labels={labels} mixed={mixed} disabled={disabled} onPick={(v) => onChange({ t: "ident", v })} />
-        </div>
-      );
-    }
+    case "color":
+      return <ColorFieldLazy label={label} value={asText(value)} mixed={mixed} disabled={disabled} ctx={ctx} onPick={(v) => onChange({ t: "ident", v })} />;
     case "node":
       return <Select label={label} value={asText(value)} options={ctx.nodes} mixed={mixed} disabled={disabled} empty="(none)" onPick={(v) => onChange(textValue("node", v))} />;
     case "prefab":
@@ -159,3 +173,4 @@ function Checkbox({ label, checked, mixed, disabled, onChange }: { label: string
   }, [mixed]);
   return <input ref={ref} className="chk" type="checkbox" aria-label={label} disabled={disabled} checked={!mixed && checked} onChange={(e) => onChange(e.currentTarget.checked)} />;
 }
+

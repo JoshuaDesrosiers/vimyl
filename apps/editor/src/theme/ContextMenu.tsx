@@ -18,6 +18,8 @@ export interface ContextMenuProps {
 
 /**
  * A context menu: a `menu` placed at a point. Opened by the context-menu key, Shift+F10 or a right click.
+ * It renders in a portal ({@link FloatingLayer}) above every panel, flips and shifts to stay inside the window,
+ * and scrolls when taller than the room left.
  *
  * @example
  * <ContextMenu label="Node" x={120} y={80} entries={entries} onPick={run} onClose={close} />
@@ -28,8 +30,6 @@ export function ContextMenu({ label, x, y, entries, searchable, onPick, onClose 
   const menu = useLoaded(menuChunk, false);
   if (menu === null) return null;
   return (
-    <div ref={ref} style={{ position: "fixed", left: Math.max(0, Math.min(x, (typeof window === "undefined" ? 1e5 : window.innerWidth) - 220)), top: Math.max(0, y), zIndex: 40 }}>
-      <menu.Menu label={label} entries={entries} searchable={searchable} onPick={onPick} onClose={onClose} className="float" style={{ position: "static", minWidth: 200, maxHeight: 420 }} />
-    </div>
+    <menu.FloatingMenu anchor={{ x, y }} layerRef={ref} label={label} entries={entries} searchable={searchable} onPick={onPick} onClose={onClose} />
   );
 }

@@ -1,7 +1,11 @@
 ﻿import { Annotation, EditorState, type Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { minimalEdit } from "./round-trip";
+import { COLOR_PICK_EVENT, type ColorPickRequest } from "./color-swatches";
+import { ColorPicker } from "../theme/ColorPicker";
+import { FloatingLayer } from "../theme/FloatingLayer";
+import { useOutsideClose } from "../theme/MenuButton";
 
 /** Marks a change the editor's owner made (the document changed under it): it is not the user typing, so it is not reported. */
 const External = Annotation.define<boolean>();
@@ -34,6 +38,17 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
   const view = useRef<EditorView | null>(null);
   const report = useRef(onText);
   report.current = onText;
+  const [pick, setPick] = useState<ColorPickRequest | null>(null);
+  const layer = useRef<HTMLDivElement>(null);
+  useOutsideClose(layer, pick !== null, () => setPick(null));
+
+  useEffect(() => {
+    const el = host.current;
+    if (el === null) return;
+    const on = (e: Event) => setPick((e as CustomEvent<ColorPickRequest>).detail);
+    el.addEventListener(COLOR_PICK_EVENT, on);
+    return () => el.removeEventListener(COLOR_PICK_EVENT, on);
+  }, []);
 
   useEffect(() => {
     const v = new EditorView({
@@ -80,5 +95,29 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(function
     [],
   );
 
-  return <div ref={host} className="code-cm" />;
+  return (
+    <>
+      <div ref={host} className="code-cm" />
+      {pick !== null ? (
+        <FloatingLayer anchor={{ x: pick.x, y: pick.y }} layerRef={layer}>
+          {() => (
+            <ColorPicker
+              label={`Color ${pick.hex}`}
+              hex={pick.hex}
+              onHex={(hex) => {
+                const v = view.current;
+                if (v === null) return;
+                // a hex is always 7 characters, so the range stays valid across live edits
+                v.dispatch({ changes: { from: pick.from, to: pick.to, insert: hex }, userEvent: "input.color" });
+              }}
+              onClose={() => {
+                setPick(null);
+                view.current?.focus();
+              }}
+            />
+          )}
+        </FloatingLayer>
+      ) : null}
+    </>
+  );
 });

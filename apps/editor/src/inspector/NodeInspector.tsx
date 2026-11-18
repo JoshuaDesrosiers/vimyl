@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { editSwatchOf } from "./swatch-edit";
 import type { FileNode, SceneNode } from "@griddle/lang";
 import { addComponent, newScriptComponent, renameSelected } from "../app/actions";
 import { useEditor } from "../app/context";
@@ -207,7 +208,7 @@ export function NodeInspector({ targets, file }: { targets: readonly Target[]; f
   // The reference pickers need names and palette colors, not the file: the context is the same object until one of those changes.
   const ctxKey = JSON.stringify([nodeIdsOf(file, owner), prefabNames(file), viewModelNames(file), [...project.assets.peek().keys()], swatchesOf(file)]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const ctx: FieldContext = useMemo(() => ({ nodes: nodeIdsOf(file, owner), prefabs: prefabNames(file), viewModels: viewModelNames(file), assets: [...project.assets.peek().keys()], swatches: swatchesOf(file) }), [ctxKey]);
+  const ctx: FieldContext = useMemo(() => ({ nodes: nodeIdsOf(file, owner), prefabs: prefabNames(file), viewModels: viewModelNames(file), assets: [...project.assets.peek().keys()], swatches: swatchesOf(file), editSwatch: editSwatchOf(doc) }), [ctxKey]);
   const bindable = nodes.length > 0 && nodes.every((n) => n.nodeType === "text" || n.nodeType === "progress");
   const hideTypes = useMemo(() => new Set(shared.map((s) => s.type)), [shared]);
   const entries = useMemo(() => addComponentEntries(registry, hideTypes), [registry, hideTypes]);

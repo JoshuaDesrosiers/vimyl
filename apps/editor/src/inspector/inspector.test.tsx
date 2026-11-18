@@ -120,7 +120,7 @@ describe("Inspector with a node selected", () => {
     click(r.container.querySelector('[aria-label="Enable HitFlash"]')!);
     expect(componentAt(doc.file.value, { owner: "Hud", id: "ghost", index: 3 })!.disabled).toBe(true);
     const menu = (type: string) => section(r.container, type).querySelector('[aria-haspopup="menu"]') as HTMLElement;
-    const item = (label: string) => [...r.container.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent!.startsWith(label)) as HTMLButtonElement;
+    const item = (label: string) => [...document.body.querySelectorAll('[role=\"menuitem\"]')].find((i) => i.textContent!.startsWith(label)) as HTMLButtonElement;
     click(menu("BoxCollider"));
     click(item("Copy values"));
     expect(editor.clip.value!.type).toBe("BoxCollider");
@@ -131,7 +131,7 @@ describe("Inspector with a node selected", () => {
     click(menu("RigidBody"));
     expect(item("Paste values").disabled).toBe(true);
     key(document.activeElement!, "Escape");
-    expect(r.container.querySelector('[role="menu"]')).toBeNull();
+    expect(document.body.querySelector('[role=\"menu\"]')).toBeNull();
     click(menu("BoxCollider"));
     click(item("Reset to defaults"));
     expect(findNode(doc.file.value, { owner: "Hud", id: "ghost" })!.components.find((c) => c.type === "BoxCollider")!.fields).toEqual([]);
@@ -163,20 +163,20 @@ describe("Inspector with a node selected", () => {
     const doc = project.activeDoc.value!;
     select(project, "moon");
     click([...r.container.querySelectorAll("button")].find((b) => b.textContent === "+ Add component")!);
-    const menu = r.container.querySelector('[role="menu"]') as HTMLElement;
+    const menu = document.body.querySelector('[role=\"menu\"]') as HTMLElement;
     expect(menu.getAttribute("aria-label")).toBe("Add component");
     const groups = [...menu.querySelectorAll('[role="group"]')].map((g) => g.getAttribute("aria-label"));
     expect(groups).toEqual(["Physics", "Effects", "Behaviour", "Camera", "Post-processing", "Accessibility", "Scripts"]);
     expect([...menu.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent).at(-1)).toBe("New script component");
-    const search = r.container.querySelector('input[type="search"]') as HTMLInputElement;
+    const search = document.body.querySelector('input[type="search"]') as HTMLInputElement;
     type(search, "flash");
     expect([...menu.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).toEqual(["HitFlash"]);
     click(menu.querySelector('[role="menuitem"]')!);
     expect(findNode(doc.file.value, { owner: "Hud", id: "moon" })!.components.map((c) => c.type)).toEqual(["HitFlash"]);
-    expect(r.container.querySelector('[role="menu"]')).toBeNull();
+    expect(document.body.querySelector('[role=\"menu\"]')).toBeNull();
     click([...r.container.querySelectorAll("button")].find((b) => b.textContent === "+ Add component")!);
-    expect([...r.container.querySelectorAll('[role="menuitem"]')].map((i) => i.textContent)).not.toContain("HitFlash");
-    click([...r.container.querySelectorAll('[role="menuitem"]')].find((i) => i.textContent === "New script component")!);
+    expect([...document.body.querySelectorAll('[role=\"menuitem\"]')].map((i) => i.textContent)).not.toContain("HitFlash");
+    click([...document.body.querySelectorAll('[role=\"menuitem\"]')].find((i) => i.textContent === "New script component")!);
     expect(editor.prompt.value!.title).toBe("New script component");
     expect(editor.prompt.value!.validate!("hitFlash")).toMatch(/PascalCase/);
     expect(editor.prompt.value!.validate!("HitFlash")).toMatch(/already a component/);
@@ -221,7 +221,7 @@ describe("Inspector with a node selected", () => {
     const tint = get("tint") as unknown as HTMLSelectElement;
     expect(tint.tagName).toBe("SELECT");
     expect([...tint.options].some((o) => o.value === "k" && o.textContent!.includes("#1a1c2c"))).toBe(true);
-    expect(section(c, "Everything").querySelector('[role="img"][aria-label^="color"]')).not.toBeNull();
+    expect(section(c, "Everything").querySelector('button.sw[aria-haspopup="dialog"]')).not.toBeNull();
     type(tint, "r");
     expect(written("tint")).toEqual({ t: "ident", v: "r" });
 

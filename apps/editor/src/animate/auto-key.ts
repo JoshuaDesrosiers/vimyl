@@ -12,6 +12,9 @@ import { findNode } from "../model/tree";
 import { baseValue, fitsKind, keysFor, kindOf } from "./animatable";
 import { sameValue, trackIndex, valueAt } from "./timeline-model";
 
+/** Position props whose keys are offsets from the node's own position (mirrors @griddle/core RELATIVE_PROPS). */
+const RELATIVE_PROPS: ReadonlySet<string> = new Set(["x", "y"]);
+
 /** What auto-key needs to know. */
 export interface AutoKeyContext {
   file: FileNode;
@@ -52,6 +55,14 @@ export function autoKey(ops: readonly Op[], ctx: AutoKeyContext): readonly Op[] 
         const at = trackIndex(tl, node.id, k.prop);
         const shown = at >= 0 ? valueAt(tl.tracks[at]!, ctx.frame) : null;
         const own = baseValue(node, k.prop);
+        if (RELATIVE_PROPS.has(k.prop) && k.value.t === "num" && own !== null && own.t === "num") {
+          // Position keys are offsets from the node's own position (the runtime adds them to wherever the node is).
+          const offset = k.value.v - own.v;
+          const shownOffset = shown !== null && shown.t === "num" ? shown.v : 0;
+          if (at < 0 && offset === shownOffset) continue;
+          mine.push({ t: "setKey", timeline: ctx.timeline, node: node.id, prop: k.prop, frame: ctx.frame, value: { t: "num", v: offset } });
+          continue;
+        }
         const current = shown ?? own;
         // A coordinate that did not move is not keyed, unless the property is already animated.
         if (at < 0 && current !== null && sameValue(current, k.value)) continue;

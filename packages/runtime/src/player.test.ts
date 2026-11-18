@@ -436,8 +436,8 @@ describe("node inputs reach the state machines (the gap left by a11y-runtime)", 
     start_btn.fire("pointerenter");
     t.loop.run(1);
     expect(seen).toEqual(["glow"]);
-    // While in `glow` the timeline plays: the node moved.
-    expect(player.scene.px[player.scene.find("start_btn")!.slot]).toBe(10);
+    // While in `glow` the timeline plays: position keys are offsets, so the node moved from x 4 by 10.
+    expect(player.scene.px[player.scene.find("start_btn")!.slot]).toBe(14);
     start_btn.fire("pointerleave");
     t.loop.run(1);
     expect(seen).toEqual(["glow", "idle"]);

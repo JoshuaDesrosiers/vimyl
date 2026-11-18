@@ -1,6 +1,7 @@
 ﻿import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { listKey } from "./controls-nav";
 import { Typeahead, isTypeaheadKey } from "./tree-nav";
+import { FloatingLayer, type FloatingLayerProps } from "./FloatingLayer";
 
 /** One command of a {@link Menu}. */
 export interface MenuItemSpec {
@@ -165,5 +166,26 @@ export function Menu({ label, entries, onPick, onClose, searchable = false, clas
         })}
       </div>
     </div>
+  );
+}
+
+/** Props of {@link FloatingMenu}. */
+export interface FloatingMenuProps extends Omit<MenuProps, "style"> {
+  anchor: FloatingLayerProps["anchor"];
+  prefer?: "below" | "above";
+  layerRef?: FloatingLayerProps["layerRef"];
+  id?: string | undefined;
+}
+
+/**
+ * A {@link Menu} in a {@link FloatingLayer}: rendered on `document.body` above every panel, flipped and shifted to stay in
+ * the window, sized to its content and scrolling when taller than the room left. Lives in this lazily loaded module so the
+ * floating code is not part of the editor's first load.
+ */
+export function FloatingMenu({ anchor, prefer, layerRef, id, className, ...menu }: FloatingMenuProps) {
+  return (
+    <FloatingLayer anchor={anchor} prefer={prefer} layerRef={layerRef} id={id}>
+      {(fit) => <Menu {...menu} className={`float ${className ?? ""}`} style={{ position: "static", width: "max-content", minWidth: 200, maxWidth: fit.maxWidth, maxHeight: fit.maxHeight }} />}
+    </FloatingLayer>
   );
 }
