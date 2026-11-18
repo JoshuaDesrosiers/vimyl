@@ -21,7 +21,7 @@
 .ctx-palette, .asset-ed { background: var(--bk); border: 1px solid var(--line); box-shadow: var(--shadow); padding: 6px; }
 .ctx-palette { display: grid; gap: 6px; }
 .ctx-swatches { display: flex; flex-wrap: wrap; gap: 4px; }
-.psw { width: 24px; height: 24px; border: 1px solid var(--line); padding: 0; cursor: pointer; display: inline-grid; place-items: center; font: 19px/1 var(--font-ui); flex: none; }
+.psw { width: 24px; height: 24px; border: 1px solid var(--line); padding: 0; cursor: pointer; display: inline-grid; place-items: center; font: 12px/1 var(--font-ui); flex: none; }
 .psw[aria-pressed="true"] { outline: 2px solid var(--line); outline-offset: 1px; }
 .psw.clear { background: var(--bk) var(--d50); background-size: 2px 2px; color: var(--wh); }
 .ctx-row { display: flex; gap: 4px; align-items: center; }

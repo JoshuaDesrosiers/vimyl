@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { ICON_SIZE, ICONS, iconPath, type IconName } from "../theme/icons";
+import { ICON_SIZE, ICONS, LINE_ICONS, iconPath, type IconName } from "../theme/icons";
 import { hudEditor, renderIn } from "../test-editor";
 import { click, flush, render, settle } from "../test-utils";
 import { App } from "../app/App";
@@ -71,20 +71,20 @@ describe("pixel icons", () => {
     );
   });
 
-  it("PixelIcon renders crisp edges at a whole-pixel scale, in the current color, hidden from assistive technology", () => {
+  it("PixelIcon draws the modern line icon of its name, stroked in the current color, hidden from assistive technology", () => {
     const r = render(<PixelIcon name="pencil" />);
     const svg = r.container.querySelector("svg")!;
-    expect(svg.getAttribute("shape-rendering")).toBe("crispEdges");
-    expect(svg.getAttribute("width")).toBe("18");
-    expect(svg.getAttribute("height")).toBe("18");
-    expect(svg.getAttribute("viewBox")).toBe("0 0 9 9");
+    expect(svg.getAttribute("viewBox")).toBe("0 0 24 24");
+    expect([svg.getAttribute("width"), svg.getAttribute("fill"), svg.getAttribute("stroke")]).toEqual(["16", "none", "currentColor"]);
     expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(svg.querySelector("path")!.getAttribute("fill")).toBe("currentColor");
-    r.rerender(<PixelIcon name="pencil" scale={2.6} />);
-    expect(r.container.querySelector("svg")!.getAttribute("width")).toBe("27");
-    r.rerender(<PixelIcon name="pencil" scale={0} />);
-    expect(r.container.querySelector("svg")!.getAttribute("width")).toBe("9");
+    expect(svg.querySelector("path")!.getAttribute("d")).toBe(LINE_ICONS.pencil);
+    r.rerender(<PixelIcon name="pencil" scale={1} />);
+    expect(r.container.querySelector("svg")!.getAttribute("width")).toBe("14");
     r.unmount();
+  });
+
+  it("every icon name has a line icon", () => {
+    for (const n of names) expect(LINE_ICONS[n], n).toMatch(/^M/);
   });
 });
 
@@ -107,7 +107,7 @@ describe("the toolbar buttons", () => {
       expect(b.textContent, label!).toBe("");
       const icon = b.querySelector("svg.pxi");
       expect(icon, label!).not.toBeNull();
-      expect(icon!.getAttribute("shape-rendering")).toBe("crispEdges");
+      expect(icon!.getAttribute("viewBox")).toBe("0 0 24 24");
     }
     // The old letters are gone.
     const text = buttons.map((b) => b.textContent).join("");

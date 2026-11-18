@@ -1,4 +1,4 @@
-import { ICON_SIZE, iconPath, type IconName } from "./icons";
+import { LINE_ICONS, type IconName } from "./icons";
 
 /** Props of {@link PixelIcon}. */
 export interface PixelIconProps {
@@ -15,10 +15,11 @@ export interface PixelIconProps {
  * <button aria-label="Pencil tool"><PixelIcon name="pencil" /></button>
  */
 export function PixelIcon({ name, scale = 2 }: PixelIconProps) {
-  const size = ICON_SIZE * Math.max(1, Math.round(scale));
+  // A modern line icon: 16 CSS pixels at the default scale, 14 at scale 1.
+  const size = scale <= 1 ? 14 : 16 + (Math.round(scale) - 2) * 4;
   return (
-    <svg className="pxi" width={size} height={size} viewBox={`0 0 ${ICON_SIZE} ${ICON_SIZE}`} shapeRendering="crispEdges" aria-hidden="true" focusable="false" data-icon={name}>
-      <path d={iconPath(name)} fill="currentColor" />
+    <svg className="pxi" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" data-icon={name}>
+      <path d={LINE_ICONS[name]} />
     </svg>
   );
 }

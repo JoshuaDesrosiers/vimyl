@@ -10,8 +10,8 @@ import { tags as t } from "@lezer/highlight";
 
 export const codeTheme = EditorView.theme(
   {
-    "&": { height: "100%", backgroundColor: "var(--bk)", color: "var(--wh)", fontFamily: "var(--font-ui)", fontSize: "19px" },
-    ".cm-scroller": { fontFamily: "var(--font-ui)", lineHeight: "21px", overflow: "auto" },
+    "&": { height: "100%", backgroundColor: "var(--bk)", color: "var(--wh)", fontFamily: "var(--font-mono)", fontSize: "13px" },
+    ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "20px", overflow: "auto" },
     ".cm-content": { caretColor: "var(--wh)", padding: "6px 0" },
     ".cm-line": { padding: "0 12px 0 6px" },
     "&.cm-focused": { outline: "1px dashed var(--wh)", outlineOffset: "-3px" },
@@ -25,7 +25,7 @@ export const codeTheme = EditorView.theme(
     ".cm-matchingBracket": { outline: "1px solid var(--wh)", backgroundColor: "transparent" },
     ".cm-nonmatchingBracket": { outline: "1px solid var(--acc-pink)" },
     ".cm-tooltip": { backgroundColor: "var(--bk)", color: "var(--wh)", border: "1px solid var(--line)", borderRadius: "4px", boxShadow: "var(--shadow)" },
-    ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-ui)", fontSize: "19px" },
+    ".cm-tooltip-autocomplete > ul": { fontFamily: "var(--font-mono)", fontSize: "13px" },
     ".cm-tooltip-autocomplete > ul > li": { padding: "0 8px" },
     ".cm-tooltip-autocomplete > ul > li[aria-selected]": { backgroundColor: "var(--wh)", color: "var(--bk)" },
     ".cm-completionDetail": { color: "var(--muted)", marginLeft: "10px", fontStyle: "normal" },

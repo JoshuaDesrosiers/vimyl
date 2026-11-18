@@ -5,6 +5,13 @@ fileMatchPattern: ["apps/**", "design/**", "**/*.css"]
 
 # Griddle Design System: 1-bit IDE with dark accents
 
+> **Owner update 2026-11-17: modern light theme.** The editor chrome is now a modern light UI: white and off-white surfaces,
+> soft gray lines (`--line`), accent-tint selection (`--sel`/`--sel-fg`), soft shadows (`--shadow`), small radii, a system sans
+> stack (`--font-ui`, `--font-px`) and `--font-mono` for code, and stroked 24x24 line icons (`LINE_ICONS` in `theme/icons.ts`,
+> drawn by `PixelIcon`). Pixel art stays where it belongs: the stage, sprites, bitmap fonts in artboards. Older 1-bit rules
+> below apply to canvas content only.
+
+
 Visual reference: `design/mockup.html` (interactive). Views: `#paint`, `#camera`, `#prefab`, `#animate`, `#machine`, `#script`, `#grd`.
 When building `apps/editor`, match the mockup's layout, tokens and behavior. When the mockup and this doc disagree, this doc wins. Update both together.
 
