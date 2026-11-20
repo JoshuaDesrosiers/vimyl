@@ -5,6 +5,7 @@ import { fit, zoomBy, setSpace, placeTag } from "./canvas";
 import "./bar";
 import "./panels";
 import { closeRun, goBack, restart } from "./player";
+import { runKey } from "./events";
 import "./draw";
 
 // Core canvas rules go first, so studio.css (copied from the mockup) still wins where both define a rule.
@@ -38,6 +39,7 @@ onEffect("reset", () => {
 /* ── global keys: player keys, zoom, then the normal-mode machine ── */
 addEventListener("keydown", (e) => {
   if (app.run) {
+    if (runKey(e)) return;
     if (e.key === "Escape") {
       closeRun();
       e.preventDefault();

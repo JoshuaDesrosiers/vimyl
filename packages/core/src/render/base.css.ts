@@ -47,6 +47,8 @@ export const BASE_CSS = String.raw`.ms{font-family:"Material Symbols Outlined";f
 @keyframes glz-shim{from{background-position:100% 0}to{background-position:-150% 0}}
 @keyframes glz-out{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.dev .nd.lz::after{display:none}}
+.bind{outline:none;min-width:1ch;cursor:text;flex:1}
+.bind:empty::before{content:attr(data-ph);opacity:.45}
 .dev .nd.is-multi:not(.is-sel){outline:1.5px dashed var(--k-data);outline-offset:-1.5px}
 .dev .nd.is-match{outline:2px solid var(--k-data);outline-offset:-2px}
 .pdev .nd.act{cursor:pointer}

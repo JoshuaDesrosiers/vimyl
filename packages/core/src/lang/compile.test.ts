@@ -21,6 +21,13 @@ const ctx = (over: Partial<Ctx> = {}): Ctx => ({
 const c = (t: string[], over: Partial<Ctx> = {}) => compile({ id: "e1", t, k: [] }, ctx(over));
 
 describe("compile", () => {
+  it("collects event tokens in order", () => {
+    const r = c(["key-b-set-PANEL=1", "hover-show-TIP"]);
+    expect(r.events).toEqual([
+      { on: "key", act: "set-PANEL=1", key: "b" },
+      { on: "hover", act: "show-TIP" },
+    ]);
+  });
   it("applies md:row only from 768px wide, and counts it valid either way", () => {
     const narrow = c(["md:row"], { w: 500 });
     expect(narrow.base).toEqual({});

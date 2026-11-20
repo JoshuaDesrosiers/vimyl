@@ -80,6 +80,8 @@ screen > @navbar + (col gap-5 px-5 > "Hello {NAME}" t-sm + (card > img-1:1 + "Fe
   - Loops: `loop-pulse/float/spin/wiggle/bounce`.
   - `stg`: staggers the children.
   - `lazy` / `lazy-<ms>`: the element arrives late behind a shimmer skeleton. Lazy elements in a screen are staggered.
+  - Events, which use the `click-` action grammar: `focus-A`, `focus-lost-A`, `hover-A`, `hover-lost-A`, `hold-A`, `dbl-A`, `seen-A`, `after-<ms>-A`, `every-<ms>-A`, `key-<k>-A`. `type-KEY` binds editable text to data.
+  - Events, which use the `click-` action grammar: `focus-A`, `focus-lost-A`, `hover-A`, `hover-lost-A`, `hold-A`, `dbl-A`, `seen-A`, `after-<ms>-A`, `every-<ms>-A`, `key-<k>-A`. `type-KEY` binds editable text to data.
   - Timing: `dl-N` (delay), `dur-N` (duration).
 - **Patterns (`PAT`):** one word stands for many classes. Examples: `btn ghost chip pill cardy glass mobdock topbar sheet scrim toast fab field ava iconbtn hero board note frame bubble me`.
 - **Kits (`KITS`):** 38 tree expressions, used as `@navbar` … `@cards`.

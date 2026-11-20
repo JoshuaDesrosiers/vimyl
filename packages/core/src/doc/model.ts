@@ -177,9 +177,9 @@ export const activeTheme = (doc: Pick<Doc, "theme" | "brand">): Theme =>
 
 /** The sample screens' tree expressions, ported from the reference `sampleScreens`. */
 const SAMPLE_SCREENS: readonly (readonly [string, string])[] = [
-  ["Home", 'screen > @navbar + (col gap-5 px-5 pt-2 pb-32 > (col gap-1 > "Good morning, {NAME}" t-sm fg-mute + "Find your next plant" f-disp t-3xl bold lh-tight trk-tight) + @search + @chips + (cardy p-0 gap-0 clip > img-16:9 + (col gap-2 p-4 > pill "New in" + "The low-light collection" f-disp t-xl bold + lip14 t-sm fg-mute)) + (row btw vmid > "Popular" semi t-lg + "See all" t-sm semi fg-pri) + (g2 gap-3 stg > (cardy lazy p-2.5 gap-2 in-up click-"Product" hov:lift prs:shrink > img-1:1 r-xl + (col px-1 > "Monstera" semi t-sm + "Low light" t-xs fg-mute) + (row btw vmid px-1 pb-1 > "$48" bold f-disp + (sz-8 r-full bg-pri fg-onpri mid > ico-add t-sm)))*4)) + @dock hidden*HIDEDOCK'],
+  ["Home", 'screen > @navbar + (col gap-5 px-5 pt-2 pb-32 > (col gap-1 > "Good morning, {NAME}" t-sm fg-mute + "Find your next plant" f-disp t-3xl bold lh-tight trk-tight) + (field > ico-search + "Search plants" grow type-QUERY + ico-tune fg-ink) + @chips + (cardy p-0 gap-0 clip > img-16:9 + (col gap-2 p-4 > pill "New in" + "The low-light collection" f-disp t-xl bold + lip14 t-sm fg-mute)) + (row btw vmid > "Popular" semi t-lg + "See all" t-sm semi fg-pri) + (g2 gap-3 stg > (cardy lazy p-2.5 gap-2 in-up click-"Product" hov:lift prs:shrink > img-1:1 r-xl + (col px-1 > "Monstera" semi t-sm + "Low light" t-xs fg-mute) + (row btw vmid px-1 pb-1 > "$48" bold f-disp + (sz-8 r-full bg-pri fg-onpri mid > ico-add t-sm)))*4)) + @dock hidden*HIDEDOCK'],
   ["Product", 'screen sr-back > (rel nosh > img-4:5 + (abs pin-t pin-x row btw px-5 pt-14 > (iconbtn glass click-back > ico-arrow_back) + (iconbtn glass click-toggle-SAVED > ico-favorite fg-acc solid*SAVED loop-pulse*SAVED))) + (col gap-3 p-5 pb-32 > pill "Low light" + "Monstera deliciosa" f-disp t-3xl bold lh-tight trk-tight + (row gap-1 vmid > ico-star solid fg-acc t-sm + "4.9" semi t-sm + "(2.1k reviews)" t-sm fg-mute) + lip26 t-sm fg-mute lh-loose + @stats) + (mobdock pl-5 in-up > (col > "Price" t-2xs fg-mute up trk-wide + "$48" f-disp t-xl bold) + btn grow ml-4 click-inc-CART click-"Cart" click-delay-250 "Add to cart" > ico-shopping_bag t-base)'],
-  ["Cart", 'screen sr-back > @navbar + (col px-5 > "Your cart ({CART})" f-disp t-3xl bold trk-tight pb-2 + (@listrow show*CART>=1) + (@listrow show*CART>=2) + (@listrow show*CART>=3) + (@empty show*CART==0) + (col gap-3 pt-4 show*CART>=1 > (row btw vmid > "Total" fg-mute + "$132" f-disp t-2xl bold) + btn click-show-SHEET "Checkout")) + scrim in-fade show*SHEET click-hide-SHEET + (sheet in-up show*SHEET > (row btw vmid > "Pay with card" f-disp t-xl bold + (iconbtn click-hide-SHEET > ico-close)) + lip14 t-sm fg-mute + btn click-hide-SHEET click-set-CART=0 click-show-TOAST "Pay $132") + (toast in-down show*TOAST > ico-check_circle solid fg-acc + "Order placed" med grow + "Close" semi fg-acc click-hide-TOAST)'],
+  ["Cart", 'screen sr-back > @navbar + (col px-5 > "Your cart ({CART})" f-disp t-3xl bold trk-tight pb-2 + (@listrow show*CART>=1) + (@listrow show*CART>=2) + (@listrow show*CART>=3) + (@empty show*CART==0) + (col gap-3 pt-4 show*CART>=1 > (row btw vmid > "Total" fg-mute + "$132" f-disp t-2xl bold) + btn click-show-SHEET "Checkout")) + scrim in-fade show*SHEET click-hide-SHEET + (sheet in-up show*SHEET > (row btw vmid > "Pay with card" f-disp t-xl bold + (iconbtn click-hide-SHEET > ico-close)) + lip14 t-sm fg-mute + btn click-hide-SHEET click-set-CART=0 click-show-TOAST "Pay $132") + (toast in-down show*TOAST after-2500-hide-TOAST > ico-check_circle solid fg-acc + "Order placed" med grow + "Close" semi fg-acc click-hide-TOAST)'],
 ];
 
 /** Builds the three sample screens (unplaced) with the given id source. */
@@ -188,7 +188,7 @@ export function sampleScreens(ids: { next(): string }, kits: Record<string, stri
 }
 
 /** The data the sample starts with. */
-export const sampleData = (): Data => ({ NAME: "Sam", CART: 2, TAB: 1, SAVED: false, SHEET: false, TOAST: false, HIDEDOCK: false });
+export const sampleData = (): Data => ({ NAME: "Sam", CART: 2, TAB: 1, SAVED: false, SHEET: false, TOAST: false, HIDEDOCK: false, QUERY: "" });
 
 /** The Fernway plant-shop sample from the reference: Home, Product and Cart phone screens. */
 export function fernwayDoc(): Doc {
@@ -211,7 +211,7 @@ export function fernwayDoc(): Doc {
 /** The Studio screen's tree expression: one line, the parts joined with single spaces. */
 const ART_SRC: string = [
   "screen rel bg-zinc-800 >",
-  "(at-170,70 w-[940px] h-[620px] bg-white sh-xl clip click-set-PANEL=0 >",
+  "(at-170,70 w-[940px] h-[620px] bg-white sh-xl clip click-set-PANEL=0 key-0-set-PANEL=0 >",
   "(abs inset dotgrid show*GRID)",
   "+ (path-blob w-[300px] h-[280px] fill-orange-200 stroke-transparent at-560,70)",
   "+ (path-swoosh w-[640px] h-[380px] sw-12 stroke-violet-500 at-150,140 draw)",
@@ -219,9 +219,9 @@ const ART_SRC: string = [
   "+ (path-scribble w-[260px] h-[120px] sw-2 stroke-zinc-800 at-600,400 draw)",
   "+ (path-spark sz-14 fill-amber-300 stroke-transparent at-820,60))",
   "+ (abs pin-t pin-x row btw vmid px-4 py-1.5 bg-zinc-900/90 fg-zinc-300 z-20 >",
-  '(row vmid gap-4 t-sm med > "Gallery" fg-white + (atool on*PANEL==4 click-set-PANEL=4 > ico-tune) + ico-build + ico-auto_fix_high + ico-select_all)',
-  "+ (row vmid gap-1 > (atool on*PANEL==1 click-set-PANEL=1 > ico-brush) + (atool > ico-blur_on) + (atool > ico-ink_eraser)",
-  "+ (atool on*PANEL==2 click-set-PANEL=2 > ico-layers) + (sz-7 ml-2 r-full bg-violet-500 b-2 b-white click-set-PANEL=3)))",
+  '(row vmid gap-4 t-sm med > "Gallery" fg-white + (atool on*PANEL==4 click-set-PANEL=4 key-s-set-PANEL=4 > ico-tune) + ico-build + ico-auto_fix_high + ico-select_all)',
+  "+ (row vmid gap-1 > (atool on*PANEL==1 click-set-PANEL=1 key-b-set-PANEL=1 > ico-brush) + (atool > ico-blur_on) + (atool > ico-ink_eraser)",
+  "+ (atool on*PANEL==2 click-set-PANEL=2 key-l-set-PANEL=2 > ico-layers) + (sz-7 ml-2 r-full bg-violet-500 b-2 b-white click-set-PANEL=3 key-c-set-PANEL=3)))",
   "+ (abs pin-l ml-3 mt-[220px] col vmid gap-3 p-1.5 r-2xl bg-zinc-900/90 fg-zinc-400 >",
   "(w-7 h-36 r-full bg-zinc-700 col end > h-20 r-full bg-zinc-300) + (sz-7 r-lg b b-zinc-600)",
   "+ (w-7 h-28 r-full bg-zinc-700 col end > h-12 r-full bg-zinc-400) + ico-undo + ico-redo)",

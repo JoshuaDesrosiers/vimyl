@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, parseAction } from "./actions";
 import type { Action } from "./actions";
-import { dataDiff, resolveSwipe, resolveTap, screenBy, startRun } from "./run";
+import { dataDiff, keyName, resolveSwipe, resolveTap, screenBy, startRun } from "./run";
 import type { CompileOf } from "./run";
 
 const doc = {
@@ -103,5 +103,14 @@ describe("dataDiff", () => {
   it("lists changed, added and removed keys", () => {
     expect(dataDiff({ A: 1, B: 2 }, { A: 1, B: 3, C: true }).sort()).toEqual(["B", "C"]);
     expect(dataDiff({ A: 1 }, {})).toEqual(["A"]);
+  });
+});
+
+describe("keyName", () => {
+  it("maps keyboard keys to token names", () => {
+    expect(keyName("Escape")).toBe("esc");
+    expect(keyName("ArrowLeft")).toBe("left");
+    expect(keyName("K")).toBe("k");
+    expect(keyName("F5")).toBeNull();
   });
 });

@@ -1,12 +1,14 @@
 export type {
   Category,
   Compiled,
+  CompiledEvent,
   Content,
   Ctx,
   Data,
   Decls,
   Dev,
   Env,
+  EventOn,
   Node,
   PathDef,
   SwipeKey,
@@ -77,6 +79,12 @@ export { resolveTap } from "./data/run";
 export { resolveSwipe } from "./data/run";
 /** The keys whose values differ between two data maps. */
 export { dataDiff } from "./data/run";
+/** The parsed actions of an element's events for one trigger, in token order. */
+export { eventActions } from "./data/run";
+/** Maps a `KeyboardEvent.key` to a `key-` token name, or null. */
+export { keyName } from "./data/run";
+/** Returns a run with `data[key]` set to the typed text. */
+export { bindText } from "./data/run";
 /** Default transition per swipe direction. */
 export { TRMAP } from "./data/run";
 /** Swipe distance thresholds by sensitivity. */

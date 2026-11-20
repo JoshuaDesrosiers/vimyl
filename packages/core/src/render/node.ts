@@ -66,12 +66,18 @@ const STATE_RULES: readonly (readonly ["hov" | "prs" | "foc", string])[] = [
   ["foc", ":focus-within"],
 ];
 
-function contentHTML(n: Node, R: Compiled, ctx: Ctx, drawing: boolean): string {
+function contentHTML(n: Node, R: Compiled, ctx: Ctx, drawing: boolean, run: RunState | null): string {
   const c = R.content;
   if (!c) return "";
   switch (c.kind) {
-    case "text":
+    case "text": {
+      if (run && R.bind) {
+        const v = run.data[R.bind];
+        const val = typeof v === "string" ? v : "";
+        return `<span class="bind" contenteditable="plaintext-only" spellcheck="false" data-bind="${esc(R.bind)}" data-ph="${esc(interp(c.text, ctx.data))}">${esc(val)}</span>`;
+      }
       return textHTML(interp(c.text, ctx.data), ctx.lofi);
+    }
     case "lorem":
       return textHTML(lorem(n.id, c.n, c.heading), ctx.lofi);
     case "ico":
@@ -133,12 +139,13 @@ export function renderNode(
       `#${id}::before{content:"";align-self:center;width:38px;height:5px;border-radius:9px;background:var(--c-line);margin:-6px 0 4px;flex:none}`,
     );
 
-  const inner = contentHTML(n, R, ctx, animating);
+  const inner = contentHTML(n, R, ctx, animating, opts.run);
   let cls = "nd" + R.userClasses.map((c) => " u-" + c).join("");
   if (R.content?.kind === "img") cls += " isimg";
   if (R.content?.kind === "path") cls += " ispath";
   if (opts.run) {
     if (R.click.length || Object.keys(R.swipe).length) cls += " act";
+    if (R.events.length || R.bind) cls += " ev";
   } else {
     if (n.id === opts.sel) {
       cls += " is-sel";
@@ -153,7 +160,8 @@ export function renderNode(
   const vars: string[] = [];
   if (parent?.stg) vars.push(`--stg:${idx * 70}ms`);
   if (lz) vars.push(`--lz:${(R.lazy ?? 0) + acc.lazy++ * 160 + lazyJitter(n.id)}ms`);
+  const tab = opts.run && R.events.some((e) => e.on === "focus" || e.on === "focuslost" || e.on === "key") ? " tabindex=\"0\"" : "";
   const st = vars.length ? ` style="${vars.join(";")}"` : "";
   const kids = n.k.map((k, i) => renderNode(k, ctx, opts, acc, R, i)).join("");
-  return `<div class="${esc(cls)}" id="${esc(id)}" data-id="${esc(n.id)}"${st}>${inner}${kids}</div>`;
+  return `<div class="${esc(cls)}" id="${esc(id)}" data-id="${esc(n.id)}"${tab}${st}>${inner}${kids}</div>`;
 }

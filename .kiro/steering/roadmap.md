@@ -16,6 +16,7 @@ Each spec lives in `.kiro/specs/<name>/` as `requirements.md` (EARS), `design.md
 | 6 | `studio-editor` (editor UI from the mockup on top of core) | apps/studio | 1–4 | implemented |
 | 7 | `art-sample-empty` (drawing-app sample document; documents with no screens) | packages/core | 1–6 | implemented |
 | 8 | `lazy-load` (`lazy` class: skeleton shimmer, staggered late arrival) | packages/core | 1–7 | implemented |
+| 9 | `event-classes` (focus, focus-lost, hover, hold, dbl, seen, after, every, key, type-bind triggers) | packages/core | 1–8 | implemented |
 
 **Core** is specs 1–5, built by Kiro. Spec 6, the frontend, is built on top of the core.
 

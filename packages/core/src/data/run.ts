@@ -1,4 +1,4 @@
-import type { Compiled, Data, SwipeKey } from "../types";
+import type { Compiled, Data, EventOn, SwipeKey } from "../types";
 import { parseAction } from "./actions";
 import type { Action } from "./actions";
 
@@ -76,4 +76,38 @@ export function resolveSwipe(
 export function dataDiff(prev: Data, next: Data): string[] {
   const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
   return [...keys].filter((k) => prev[k] !== next[k]);
+}
+
+/** The parsed actions of the events that match a trigger, in token order. `key` narrows `key` events to one key. */
+export function eventActions(
+  c: Pick<Compiled, "events">,
+  on: EventOn,
+  key?: string,
+): { actions: Action[]; ms: number }[] {
+  return c.events
+    .filter((e) => e.on === on && (on !== "key" || e.key === key))
+    .map((e) => ({ actions: [parseAction(e.act)].filter((a): a is Action => a !== null), ms: e.ms ?? 0 }));
+}
+
+const KEY_MAP: Readonly<Record<string, string>> = {
+  Enter: "enter",
+  Escape: "esc",
+  " ": "space",
+  Tab: "tab",
+  Backspace: "backspace",
+  ArrowUp: "up",
+  ArrowDown: "down",
+  ArrowLeft: "left",
+  ArrowRight: "right",
+};
+
+/** Maps a `KeyboardEvent.key` to a `key-` token name, or null when no token can match it. */
+export function keyName(k: string): string | null {
+  if (Object.hasOwn(KEY_MAP, k)) return KEY_MAP[k] as string;
+  return /^[A-Za-z0-9]$/.test(k) ? k.toLowerCase() : null;
+}
+
+/** A new run whose `data[key]` is the typed text, kept as a string. */
+export function bindText(run: RunState, key: string, text: string): RunState {
+  return { ...run, data: { ...run.data, [key]: text } };
 }

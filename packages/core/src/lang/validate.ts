@@ -19,7 +19,7 @@ export function valid(tok: string, env: Env): boolean {
 export function catOf(t: string, userPats: Readonly<Record<string, readonly string[]>> = {}): Category {
   if (/^at-/.test(t)) return "layout";
   if (/\*!?[A-Za-z_]/.test(t)) return "data";
-  if (/^(click-|s[lrud]-|tr-)/.test(strip(t))) return "act";
+  if (/^(click-|s[lrud]-|tr-|(focus|hover)(-lost)?-|hold-|dbl-|seen-|after-\d|every-\d|key-[a-z0-9]+-|type-[A-Za-z_])/.test(strip(t))) return "act";
   const b = strip(t).replace(/\*\d+$/, "");
   if (b[0] === '"' || /^(li[ph]\d+|img(-\d+:\d+)?|ico-.+|solid|src-.+|path-.+)$/.test(b)) return "content";
   if (/^sw-|^draw$/.test(b)) return "color";

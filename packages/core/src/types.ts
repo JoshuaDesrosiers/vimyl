@@ -60,6 +60,17 @@ export type Decls = Record<string, string>;
 
 export type SwipeKey = "sl" | "sr" | "su" | "sd";
 
+/** What fires an event class such as `hover-show-TIP`. */
+export type EventOn = "focus" | "focuslost" | "hover" | "hoverlost" | "hold" | "dbl" | "seen" | "after" | "every" | "key";
+
+/** One event token: the trigger, its action text, and the delay or key the trigger needs. */
+export interface CompiledEvent {
+  on: EventOn;
+  act: string;
+  ms?: number;
+  key?: string;
+}
+
 /** The result of compiling one node's classes. */
 export interface Compiled {
   base: Decls;
@@ -83,6 +94,10 @@ export interface Compiled {
   swipe: Partial<Record<SwipeKey, string>>;
   sens: Partial<Record<SwipeKey, number>>;
   tr: string | null;
+  /** Event tokens in token order. */
+  events: CompiledEvent[];
+  /** Data key the element's text is bound to (`type-KEY`), or null. */
+  bind: string | null;
   userClasses: string[];
   unknown: string[];
   /** Google Font names requested with `f-[Name]`. */

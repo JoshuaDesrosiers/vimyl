@@ -97,4 +97,11 @@ describe("html render", () => {
     expect(r.html).not.toContain("lz");
     expect(r.css).toContain("position:relative");
   });
-});
+
+  it("renders a type-NAME element as a bind span in a run only", () => {
+    const root = node("a", [], [node("x", ["type-NAME", '"Your name"'])]);
+    const doc: Doc = { ...fernwayDoc() };
+    const sc = screenOf(doc, root);
+    expect(renderScreen(sc, { doc, run: startRun(doc) }).html).toContain('data-bind="NAME"');
+    expect(renderScreen(sc, { doc, run: null }).html).not.toContain("data-bind");
+  });});

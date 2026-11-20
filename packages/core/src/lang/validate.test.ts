@@ -31,6 +31,12 @@ const rows: [string, string, boolean][] = [
   ["@nokit", "kit", false],
   ["zzz", "layout", false],
   ["p-4*3", "space", true],
+  ["focus-lost-set-A=1", "act", true],
+  ['after-2000-"Cart"', "act", true],
+  ["every-50-inc-A", "act", false],
+  ["key-enter-back", "act", true],
+  ["key-f13-back", "act", false],
+  ["type-NAME", "act", true],
 ];
 
 describe("valid and catOf", () => {

@@ -1,5 +1,5 @@
 import { evalCond } from "../data/cond";
-import type { Compiled, Ctx, Env, Node, PathDef, SwipeKey } from "../types";
+import type { Compiled, CompiledEvent, Ctx, Env, EventOn, Node, PathDef, SwipeKey } from "../types";
 import { clamp, has } from "./num";
 import { BP, KITS, PAT, PATHS } from "./tables";
 import { util } from "./util";
@@ -33,6 +33,8 @@ export function newCompiled(): Compiled {
     swipe: {},
     sens: {},
     tr: null,
+    events: [],
+    bind: null,
     userClasses: [],
     unknown: [],
   };
@@ -60,6 +62,41 @@ const actOk = (a: string, env: Pick<Env, "screens">): boolean =>
   /^(toggle|inc|dec|show|hide)-[A-Za-z_]\w*$/.test(a) ||
   /^set-[A-Za-z_]\w*=.+$/.test(a) ||
   !!screenBy(a, env.screens);
+
+const KEY_NAMES: ReadonlySet<string> = new Set(["enter", "esc", "space", "tab", "backspace", "up", "down", "left", "right"]);
+const keyOk = (k: string): boolean => KEY_NAMES.has(k) || /^[a-z0-9]$/.test(k);
+
+/** Event token shapes, in match order: the `-lost` forms come before their plain forms. */
+const EVENT_RX: readonly (readonly [RegExp, EventOn])[] = [
+  [/^focus-lost-(.+)$/, "focuslost"],
+  [/^hover-lost-(.+)$/, "hoverlost"],
+  [/^after-(\d+)-(.+)$/, "after"],
+  [/^every-(\d+)-(.+)$/, "every"],
+  [/^key-([a-z0-9]+)-(.+)$/, "key"],
+  [/^(focus|hover|hold|dbl|seen)-(.+)$/, "focus"],
+];
+
+/** Parses an event token into its event, or null when it is not one or its action or key is invalid. */
+function eventOf(tok: string, env: Pick<Env, "screens">): { ev: CompiledEvent } | "bad" | null {
+  for (const [rx, on] of EVENT_RX) {
+    const m = tok.match(rx);
+    if (!m) continue;
+    if (on === "after" || on === "every" || on === "key") {
+      const act = m[2] as string;
+      if (!actOk(act, env)) return "bad";
+      if (on === "key") return keyOk(m[1] as string) ? { ev: { on, act, key: m[1] as string } } : "bad";
+      const ms = +(m[1] as string);
+      return on === "every" && ms < 100 ? "bad" : { ev: { on, act, ms } };
+    }
+    if (on === "focuslost" || on === "hoverlost") {
+      const act = m[1] as string;
+      return actOk(act, env) ? { ev: { on, act } } : "bad";
+    }
+    const act = m[2] as string;
+    return actOk(act, env) ? { ev: { on: m[1] as EventOn, act } } : "bad";
+  }
+  return null;
+}
 
 /** Resolves `path-name` or `path-"M…"` to path data. User paths win over the built-ins. */
 function pathOf(n: string, paths: Record<string, PathDef>): PathDef | null {
@@ -151,6 +188,16 @@ export function applyTok(tok: string, R: Compiled, b: Bucket, ctx: Ctx, depth = 
   }
   if ((m = tok.match(/^tr-(fade|up|down|push|back|none)$/))) {
     R.tr = m[1] as string;
+    return true;
+  }
+  const ev = eventOf(tok, ctx);
+  if (ev) {
+    if (ev === "bad") return false;
+    R.events.push(ev.ev);
+    return true;
+  }
+  if ((m = tok.match(/^type-([A-Za-z_]\w*)$/))) {
+    R.bind = m[1] as string;
     return true;
   }
   if ((m = tok.match(VARIANTS))) {

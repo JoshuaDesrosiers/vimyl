@@ -3,6 +3,7 @@ import type { Compiled, RunState, Screen } from "@griddle/core";
 import { $, app, log, onEffect, render, revealed } from "./store";
 import { commitIfOpen } from "./bar";
 import { ensureFont } from "./fonts";
+import { captureFocus, dblFired, holdFired, initEvents, resetEvents, restoreFocus, wire } from "./events";
 
 const player = $("#player");
 const pStage = $("#pStage");
@@ -32,6 +33,7 @@ onEffect("run", (e) => {
 });
 
 export function closeRun(): void {
+  resetEvents();
   app.run = null;
   player.hidden = true;
   pStage.innerHTML = "";
@@ -41,9 +43,9 @@ export function closeRun(): void {
 
 /** What was hidden in the last player render, so a redraw can animate only what it reveals. */
 let shownHidden = new Set<string>();
-function screenHTML(run: RunState, anim: boolean): { html: string; css: string } {
+function screenHTML(run: RunState, anim: boolean): { html: string; css: string; appeared: Set<string> } {
   const sc = screenById(run.screenId);
-  if (!sc) return { html: "", css: "" };
+  if (!sc) return { html: "", css: "", appeared: new Set() };
   let ids: Set<string> | undefined;
   if (anim) {
     ids = new Set<string>();
@@ -54,16 +56,18 @@ function screenHTML(run: RunState, anim: boolean): { html: string; css: string }
     w(sc.root);
   }
   let r = renderScreen(sc, { doc: app.st.doc, run, animIds: ids });
+  let appeared = ids ?? new Set<string>();
   if (!anim) {
     // A redraw: only elements this change revealed animate in.
     const rev = revealed(sc.root, shownHidden, r.hidden);
     if (rev.size) r = renderScreen(sc, { doc: app.st.doc, run, animIds: rev });
+    appeared = rev;
   }
   shownHidden = r.hidden;
   r.fonts.forEach(ensureFont);
   // The editor canvas behind the player renders the same ids with the document's data;
   // scoping to #pStage makes the run's rules win.
-  return { html: r.html, css: r.css.replace(/#n-/g, "#pStage #n-") };
+  return { html: r.html, css: r.css.replace(/#n-/g, "#pStage #n-"), appeared };
 }
 
 /** Shows the current run screen, with a transition. */
@@ -72,7 +76,8 @@ function show(tr: string): void {
   if (!run) return;
   const sc = screenById(run.screenId);
   if (!sc) return;
-  const { html, css } = screenHTML(run, true);
+  resetEvents();
+  const { html, css, appeared } = screenHTML(run, true);
   const el = document.createElement("div");
   el.className = "pdev";
   el.innerHTML = `<style>${css}</style>${html}`;
@@ -87,6 +92,7 @@ function show(tr: string): void {
   pStage.appendChild(el);
   sizePlayer(sc);
   updatePbar();
+  wire(sc, shownHidden, appeared);
 }
 
 /** Redraws the current screen in place after a data change (keeps its scroll). */
@@ -96,11 +102,15 @@ function redraw(): void {
   if (!run || !curEl) return;
   const rt = curEl.querySelector<HTMLElement>(".dev>.nd"),
     st = rt ? rt.scrollTop : 0;
-  const { html, css } = screenHTML(run, false);
+  const focus = captureFocus();
+  const { html, css, appeared } = screenHTML(run, false);
   curEl.innerHTML = `<style>${css}</style>${html}`;
   const rt2 = curEl.querySelector<HTMLElement>(".dev>.nd");
   if (rt2) rt2.scrollTop = st;
+  restoreFocus(focus);
   updatePbar();
+  const sc = screenById(run.screenId);
+  if (sc) wire(sc, shownHidden, appeared);
 }
 
 function sizePlayer(sc: Screen): void {
@@ -184,10 +194,12 @@ pStage.addEventListener("pointerup", (e) => {
   const d = pd;
   pd = null;
   const run = app.run;
-  if (!d || d.scrolled || !run) return;
+  if (!d || d.scrolled || !run || holdFired || dblFired) return;
   const dx = (e.clientX - d.x) / k,
     dy = (e.clientY - d.y) / k;
-  const chain = chainOf(d.t);
+  // A redraw between down and up (a focus event, a timer) detaches the pressed node; use what is under the pointer now.
+  const t = d.t.isConnected ? d.t : (document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null);
+  const chain = t ? chainOf(t) : [];
   if (Math.max(Math.abs(dx), Math.abs(dy)) > 12) {
     const sw = resolveSwipe(chain, compileOf, dx, dy);
     if (sw) {
@@ -208,6 +220,8 @@ pStage.addEventListener("pointerup", (e) => {
   if (tap.delay) setTimeout(go, tap.delay);
   else go();
 });
+
+initEvents({ compileOf, step, redraw });
 
 $("#pClose").addEventListener("click", closeRun);
 $("#pBack").addEventListener("click", goBack);
