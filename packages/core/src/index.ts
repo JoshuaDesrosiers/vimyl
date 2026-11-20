@@ -61,6 +61,26 @@ export { evalCond } from "./data/cond";
 /** Replaces `{KEY}` in text with data values. */
 export { interp } from "./data/cond";
 
+export type { Action, ActResult } from "./data/actions";
+export type { CompileOf, RunState } from "./data/run";
+/** Parses a click or swipe action such as `toggle-MENU`, `set-K=v`, `back` or a screen name. */
+export { parseAction } from "./data/actions";
+/** Applies an action to a run state and returns the new state, a log line and an ok flag. */
+export { applyAction } from "./data/actions";
+/** Finds a screen by exact name, case-insensitive name or slug (run-time lookup; `screenBy` is the language-level one). */
+export { screenBy as findScreen } from "./data/run";
+/** Starts a run on a screen, copying the document data. */
+export { startRun } from "./data/run";
+/** Resolves a tap to the nearest element in the chain that has click actions. */
+export { resolveTap } from "./data/run";
+/** Resolves a drag to a swipe action, honouring the 12px dead zone and the sensitivity threshold. */
+export { resolveSwipe } from "./data/run";
+/** The keys whose values differ between two data maps. */
+export { dataDiff } from "./data/run";
+/** Default transition per swipe direction. */
+export { TRMAP } from "./data/run";
+/** Swipe distance thresholds by sensitivity. */
+export { SENS } from "./data/run";
 /** The 12 brand themes. */
 export { THEMES } from "./lang/tables";
 /** Lo-fi grayscale role palettes. */

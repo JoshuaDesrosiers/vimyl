@@ -1,10 +1,10 @@
-# Tasks: Data & Prototype
+﻿# Tasks: Data & Prototype
 
-- [ ] 1. `data/actions.ts`: `parseAction` and `applyAction`.
+- [x] 1. `data/actions.ts`: `parseAction` and `applyAction`.
   - _R1_
-- [ ] 2. `data/run.ts`: `screenBy`, `startRun`, `resolveTap`, `resolveSwipe`, `dataDiff`.
+- [x] 2. `data/run.ts`: `screenBy`, `startRun`, `resolveTap`, `resolveSwipe`, `dataDiff`.
   - _R2, R3, R4_
-- [ ] 3. One test file, `data/run.test.ts`, covering:
+- [x] 3. One test file, `data/run.test.ts`, covering:
   - toggle, inc on a missing key, `set-K=true`;
   - go and back history;
   - unknown screen;
