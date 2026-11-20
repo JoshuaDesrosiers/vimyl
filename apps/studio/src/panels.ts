@@ -514,7 +514,8 @@ $<HTMLInputElement>("#dNew").addEventListener("keydown", (e) => {
 
 /* ═══ raw panel ═══ */
 const prettyCSS = (l: string): string => l.replace(/\{/, "{\n  ").replace(/;(?=.)/g, ";\n  ").replace(/\}$/, "\n}");
-const genLines = (): string[] => ($("#gen").textContent ?? "").split("\n").filter(Boolean);
+/** The generated rules, without the #world scope the canvas adds. */
+const genLines = (): string[] => ($("#gen").textContent ?? "").replace(/#world #n-/g, "#n-").split("\n").filter(Boolean);
 function selRules(id: string): string[] {
   const re = new RegExp("^#n-" + id + "(?![\\w-])");
   return genLines().filter((l) => re.test(l));

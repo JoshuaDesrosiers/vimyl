@@ -1,4 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { applyAction, parseAction } from "../data/actions";
+import type { Action } from "../data/actions";
+import { startRun } from "../data/run";
 import { fernwayDoc, sampleDoc, walk } from "../doc/model";
 import type { Doc, Screen } from "../doc/model";
 import type { Node } from "../types";
@@ -21,17 +24,35 @@ describe("html render", () => {
     expect(r.css).not.toContain("undefined");
   });
 
-  it("renders the art sample with no undefined and hides the three panels while PANEL is 0", () => {
+  it("renders the art sample with no undefined and hides the four panels while PANEL is 0", () => {
     const doc = sampleDoc();
     const r = renderScreen(doc.screens[0] as Screen, { doc, run: null });
     expect(r.html).not.toContain("undefined");
     expect(r.css).not.toContain("undefined");
     const panels: string[] = [];
     walk(doc, (n) => {
-      if (n.t.some((t) => /^hidden\*PANEL!=[123]$/.test(t))) panels.push(n.id);
+      if (n.t.some((t) => /^hidden\*PANEL!=[1234]$/.test(t))) panels.push(n.id);
     });
-    expect(panels).toHaveLength(3);
+    expect(panels).toHaveLength(4);
     for (const id of panels) expect(r.hidden.has(id)).toBe(true);
+  });
+
+  it("shows the grid overlay in a run after click-toggle-GRID on the switch", () => {
+    const doc = sampleDoc();
+    const sc = doc.screens[0] as Screen;
+    let grid = "";
+    let sw: string[] = [];
+    walk(doc, (n) => {
+      if (n.t.includes("show*GRID")) grid = n.id;
+      if (n.t.includes("click-toggle-GRID")) sw = n.t;
+    });
+    expect(grid).not.toBe("");
+    expect(renderScreen(sc, { doc, run: null }).hidden.has(grid)).toBe(true);
+    const act = parseAction((sw.find((t) => t.startsWith("click-")) ?? "").slice(6));
+    expect(act).not.toBeNull();
+    const started = startRun(doc, sc.id);
+    const { run } = applyAction(act as Action, started, doc);
+    expect(renderScreen(sc, { doc, run }).hidden.has(grid)).toBe(false);
   });
 
   it("puts hidden*!X in the hidden set", () => {

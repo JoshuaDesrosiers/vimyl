@@ -212,13 +212,14 @@ export function fernwayDoc(): Doc {
 const ART_SRC: string = [
   "screen rel bg-zinc-800 >",
   "(at-170,70 w-[940px] h-[620px] bg-white sh-xl clip click-set-PANEL=0 >",
-  "(path-blob w-[300px] h-[280px] fill-orange-200 stroke-transparent at-560,70)",
+  "(abs inset dotgrid show*GRID)",
+  "+ (path-blob w-[300px] h-[280px] fill-orange-200 stroke-transparent at-560,70)",
   "+ (path-swoosh w-[640px] h-[380px] sw-12 stroke-violet-500 at-150,140 draw)",
   "+ (path-loop w-[420px] h-[170px] sw-8 stroke-sky-400 at-80,380 draw)",
   "+ (path-scribble w-[260px] h-[120px] sw-2 stroke-zinc-800 at-600,400 draw)",
   "+ (path-spark sz-14 fill-amber-300 stroke-transparent at-820,60))",
   "+ (abs pin-t pin-x row btw vmid px-4 py-1.5 bg-zinc-900/90 fg-zinc-300 z-20 >",
-  '(row vmid gap-4 t-sm med > "Gallery" fg-white + ico-build + ico-auto_fix_high + ico-select_all)',
+  '(row vmid gap-4 t-sm med > "Gallery" fg-white + (atool on*PANEL==4 click-set-PANEL=4 > ico-tune) + ico-build + ico-auto_fix_high + ico-select_all)',
   "+ (row vmid gap-1 > (atool on*PANEL==1 click-set-PANEL=1 > ico-brush) + (atool > ico-blur_on) + (atool > ico-ink_eraser)",
   "+ (atool on*PANEL==2 click-set-PANEL=2 > ico-layers) + (sz-7 ml-2 r-full bg-violet-500 b-2 b-white click-set-PANEL=3)))",
   "+ (abs pin-l ml-3 mt-[220px] col vmid gap-3 p-1.5 r-2xl bg-zinc-900/90 fg-zinc-400 >",
@@ -234,6 +235,15 @@ const ART_SRC: string = [
   "+ (abs pin-tr mt-14 mr-4 w-72 p-4 r-2xl bg-zinc-900 fg-zinc-200 sh-xl col gap-4 in-pop z-30 hidden*PANEL!=3 >",
   '(row btw vmid > "Color" semi + "Disc" t-xs fg-zinc-500) + (wheel sz-52 r-full self-c sh-lg b-4 b-zinc-900)',
   "+ (row btw > (sz-8 r-full bg-violet-500 b-2 b-white) + (sz-8 r-full bg-orange-400) + (sz-8 r-full bg-sky-400) + (sz-8 r-full bg-amber-300) + (sz-8 r-full bg-zinc-800 b b-zinc-600)))",
+  "+ (abs pin-tl mt-14 ml-4 w-72 p-4 r-2xl bg-zinc-900 fg-zinc-200 sh-xl col gap-4 in-pop z-30 hidden*PANEL!=4 >",
+  '(row btw vmid > "Settings" semi + "Canvas" t-xs fg-zinc-500)',
+  '+ (row btw vmid > (col > "Grid overlay" t-sm + "Dots over the paper" t-xs fg-zinc-500)',
+  "+ (row vmid w-10 h-6 px-0.5 r-full bg-zinc-700 bg-violet-500*GRID click-toggle-GRID > sz-5 r-full bg-white ml-auto*GRID))",
+  '+ (row btw vmid > (col > "Pressure" t-sm + "Stroke width follows the pen" t-xs fg-zinc-500)',
+  "+ (row vmid w-10 h-6 px-0.5 r-full bg-zinc-700 bg-violet-500*PRESSURE click-toggle-PRESSURE > sz-5 r-full bg-white ml-auto*PRESSURE))",
+  '+ (col gap-2 > (row btw > "Streamline" t-sm + "62%" t-xs fg-zinc-500) + (h-1.5 r-full bg-zinc-700 > h-1.5 w-[62%] r-full bg-violet-400))',
+  '+ (row btw vmid > "Canvas size" t-sm + "2732 x 2048 px" t-xs fg-zinc-500)',
+  '+ (row gap-2 p-1 r-xl bg-black/30 > (item on grow t-c t-sm > "Light UI") + (item grow t-c t-sm > "Dark UI")))',
 ].join(" ");
 
 /** The first-run sample: a drawing-app prototype on one desktop screen, with its own user classes and CSS. */
@@ -242,7 +252,7 @@ export function sampleDoc(): Doc {
   const sc = makeScreen(ids, {}, "Studio", "desktop", ART_SRC);
   return {
     screens: placeScreens([sc]),
-    data: { PANEL: 0 },
+    data: { PANEL: 0, GRID: false, PRESSURE: true },
     theme: "fern",
     dark: false,
     lofi: false,
@@ -256,7 +266,7 @@ export function sampleDoc(): Doc {
         layer: "row vmid gap-3 p-2 r-xl bg-white/5 on:bg-violet-500/80",
       },
       kits: {},
-      css: ".wheel{ background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red) }",
+      css: ".wheel{ background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red) }\n.dotgrid{ background-image:radial-gradient(#a1a1aa 1.5px,transparent 1.8px); background-size:24px 24px }",
     },
     paths: {},
     uid: ids.peek(),

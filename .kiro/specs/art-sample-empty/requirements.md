@@ -56,3 +56,24 @@ screen rel bg-zinc-800 >
 3. `:new <kind>` on an empty document shall add the screen at 40,40 and select its root.
 4. Undo after deleting the last screen shall bring it back.
 5. `deserialize` shall accept a save with `screens: []`.
+
+## R3 Settings panel (added 2026-11-20)
+1. The sample's `data` shall be `{ PANEL: 0, GRID: false, PRESSURE: true }`.
+2. The top bar's left group shall gain a settings tool after `"Gallery"`: `(atool on*PANEL==4 click-set-PANEL=4 > ico-tune)`.
+3. The paper shall gain a grid overlay as its first child: `(abs inset dots op-60 show*GRID)`.
+4. The screen root shall gain one more child, after the color panel:
+```
+(abs pin-tl mt-14 ml-4 w-72 p-4 r-2xl bg-zinc-900 fg-zinc-200 sh-xl col gap-4 in-pop z-30 hidden*PANEL!=4 >
+   (row btw vmid > "Settings" semi + "Canvas" t-xs fg-zinc-500)
+ + (row btw vmid > (col > "Grid overlay" t-sm + "Dots over the paper" t-xs fg-zinc-500)
+     + (row vmid w-10 h-6 px-0.5 r-full bg-zinc-700 bg-violet-500*GRID click-toggle-GRID > sz-5 r-full bg-white ml-auto*GRID))
+ + (row btw vmid > (col > "Pressure" t-sm + "Stroke width follows the pen" t-xs fg-zinc-500)
+     + (row vmid w-10 h-6 px-0.5 r-full bg-zinc-700 bg-violet-500*PRESSURE click-toggle-PRESSURE > sz-5 r-full bg-white ml-auto*PRESSURE))
+ + (col gap-2 > (row btw > "Streamline" t-sm + "62%" t-xs fg-zinc-500) + (h-1.5 r-full bg-zinc-700 > h-1.5 w-[62%] r-full bg-violet-400))
+ + (row btw vmid > "Canvas size" t-sm + "2732 × 2048 px" t-xs fg-zinc-500)
+ + (row gap-2 p-1 r-xl bg-black/30 > (item on grow t-c t-sm > "Light UI") + (item grow t-c t-sm > "Dark UI")))
+```
+5. Every new class shall be valid under the sample environment. While `PANEL` is 0, the renderer shall hide all four panels.
+6. The grid overlay shall be clearly visible on white paper:
+   - The sample's `user.css` gains a second rule: `.dotgrid{ background-image:radial-gradient(#a1a1aa 1.5px,transparent 1.8px); background-size:24px 24px }`.
+   - The paper's first child becomes `(abs inset dotgrid show*GRID)`.

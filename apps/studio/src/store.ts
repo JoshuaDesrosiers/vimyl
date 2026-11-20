@@ -114,6 +114,24 @@ export function dispatch(step: Step, opts: { quiet?: boolean; noRender?: boolean
 }
 
 /* ── animation gate ── */
+/**
+ * Elements a data change just revealed (hidden before, shown now), plus everything inside them.
+ * Only these play their entrance animation on a redraw; elements that stayed visible stay still.
+ */
+export function revealed(
+  root: { id: string; k: unknown[] },
+  before: ReadonlySet<string>,
+  after: ReadonlySet<string>,
+): Set<string> {
+  const out = new Set<string>();
+  const w = (n: { id: string; k: unknown[] }, on: boolean): void => {
+    const now = on || (before.has(n.id) && !after.has(n.id));
+    if (now) out.add(n.id);
+    for (const c of n.k) w(c as { id: string; k: unknown[] }, now);
+  };
+  w(root, false);
+  return out;
+}
 export function playIds(ids: Iterable<string> | null, ms = 1800): void {
   app.play = { ids: ids ? new Set(ids) : null, until: performance.now() + ms };
 }

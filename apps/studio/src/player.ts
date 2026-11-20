@@ -1,6 +1,6 @@
 import { startRun as coreStart, renderScreen, compile, env, find, resolveTap, resolveSwipe, applyAction, dataDiff, screenOf, esc, TRMAP } from "@griddle/core";
 import type { Compiled, RunState, Screen } from "@griddle/core";
-import { $, app, log, onEffect, render, playIds } from "./store";
+import { $, app, log, onEffect, render, revealed } from "./store";
 import { commitIfOpen } from "./bar";
 import { ensureFont } from "./fonts";
 
@@ -39,18 +39,31 @@ export function closeRun(): void {
   render();
 }
 
+/** What was hidden in the last player render, so a redraw can animate only what it reveals. */
+let shownHidden = new Set<string>();
 function screenHTML(run: RunState, anim: boolean): { html: string; css: string } {
   const sc = screenById(run.screenId);
   if (!sc) return { html: "", css: "" };
-  const ids = new Set<string>();
-  const w = (n: Screen["root"]): void => {
-    ids.add(n.id);
-    n.k.forEach(w);
-  };
-  if (anim) w(sc.root);
-  const r = renderScreen(sc, { doc: app.st.doc, run, animIds: anim ? ids : undefined });
+  let ids: Set<string> | undefined;
+  if (anim) {
+    ids = new Set<string>();
+    const w = (n: Screen["root"]): void => {
+      ids?.add(n.id);
+      n.k.forEach(w);
+    };
+    w(sc.root);
+  }
+  let r = renderScreen(sc, { doc: app.st.doc, run, animIds: ids });
+  if (!anim) {
+    // A redraw: only elements this change revealed animate in.
+    const rev = revealed(sc.root, shownHidden, r.hidden);
+    if (rev.size) r = renderScreen(sc, { doc: app.st.doc, run, animIds: rev });
+  }
+  shownHidden = r.hidden;
   r.fonts.forEach(ensureFont);
-  return { html: r.html, css: r.css };
+  // The editor canvas behind the player renders the same ids with the document's data;
+  // scoping to #pStage makes the run's rules win.
+  return { html: r.html, css: r.css.replace(/#n-/g, "#pStage #n-") };
 }
 
 /** Shows the current run screen, with a transition. */
@@ -72,8 +85,6 @@ function show(tr: string): void {
     });
   } else old.forEach((o) => o.remove());
   pStage.appendChild(el);
-  // Let the entrance animations finish before redraws stop replaying them.
-  playIds(null, 2000);
   sizePlayer(sc);
   updatePbar();
 }

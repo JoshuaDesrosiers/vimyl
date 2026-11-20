@@ -17,7 +17,7 @@ import {
   setAt,
 } from "@griddle/core";
 import type { EditorState, Screen } from "@griddle/core";
-import { $, app, clamp, cur, dispatch, log, onRender, animIds, schedRender, onEffect, render } from "./store";
+import { $, app, clamp, cur, dispatch, log, onRender, animIds, schedRender, onEffect, render, revealed } from "./store";
 import { commitIfOpen, openBar, barField } from "./bar";
 import { ensureFont } from "./fonts";
 import { addFiles } from "./images";
@@ -31,6 +31,7 @@ function paintWorld(): void {
   const sel = find(st.doc, st.sel);
   const anim = animIds(st);
   const css: string[] = [];
+  const prevHidden = app.hidden;
   app.hidden = new Set();
   const opts = {
     doc: st.doc,
@@ -45,8 +46,15 @@ function paintWorld(): void {
   };
   let html = "";
   st.doc.screens.forEach((sc, si) => {
-    const r = renderScreen(sc, opts);
-    css.push(r.css);
+    let r = renderScreen(sc, opts);
+    // Elements a change just revealed animate in; elements that stayed visible stay still.
+    const rev = revealed(sc.root, prevHidden, r.hidden);
+    if (rev.size) {
+      const ids = new Set([...(anim ?? []), ...rev]);
+      r = renderScreen(sc, { ...opts, animIds: ids });
+    }
+    // Scoped to #world so these rules never reach the run player, which shows the same ids.
+    css.push(r.css.replace(/#n-/g, "#world #n-"));
     r.hidden.forEach((id) => app.hidden.add(id));
     r.fonts.forEach(ensureFont);
     html +=

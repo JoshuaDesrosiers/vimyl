@@ -14,3 +14,5 @@
   - `:new phone` then works;
   - `u` brings the screen back.
   - Then run the tests and `pnpm typecheck` once.
+- [x] 5. R3 settings panel in `sampleDoc()`; extend the existing sample tests to four panels and add one test: in a run, `click-toggle-GRID` on the switch makes the grid overlay visible.
+  - _R3_
