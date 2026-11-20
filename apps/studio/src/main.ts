@@ -20,6 +20,14 @@ onEffect("save", () => {
   }
 });
 onEffect("focusCheat", () => document.getElementById("cq")?.focus());
+/* `:e!` reloads the sample; the browser save goes too, so a reload doesn't bring it back. */
+onEffect("reset", () => {
+  try {
+    localStorage.removeItem(SAVEKEY);
+  } catch {
+    /* no storage */
+  }
+});
 
 /* ── global keys: player keys, zoom, then the normal-mode machine ── */
 addEventListener("keydown", (e) => {

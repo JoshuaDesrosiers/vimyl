@@ -107,6 +107,8 @@ export type Effect =
   | { kind: "center" }
   | { kind: "play" }
   | { kind: "save" }
+  /** The document was reset to the sample, so the studio should forget its browser save. */
+  | { kind: "reset" }
   | { kind: "run"; screenId: string | null }
   | { kind: "draw"; name: string }
   | { kind: "openBar"; mode: BarMode; seed?: string; clear?: boolean }

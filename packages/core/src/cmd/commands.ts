@@ -291,7 +291,7 @@ export function runCmd(state: EditorState, line: string): Step {
       s.multi = [];
       s.undo = [];
       s.redo = [];
-      return withLog(s, "reloaded the sample", "ok", [{ kind: "fit" }]);
+      return withLog(s, "reloaded the sample", "ok", [{ kind: "reset" }, { kind: "fit" }]);
     }
     case "reg": {
       const r = Object.entries(state.vim.macros);
