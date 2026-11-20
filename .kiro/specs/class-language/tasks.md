@@ -1,0 +1,43 @@
+# Tasks: Class Language
+
+- [ ] 1. Scaffold `packages/core`:
+  - `package.json` and `tsconfig.json`; add the package to the root `tsconfig.json` references;
+  - `src/index.ts`, `src/types.ts`, `src/ids.ts`;
+  - run `pnpm install`.
+  - _R1_
+- [ ] 2. `lang/tables.ts`: copy every table listed in design.md from the reference. Grep each one, `Object.assign` additions included, and merge the additions into one frozen object per table.
+  - _R5.3, R7.3_
+- [ ] 3. Lexer, parser and build: `lex.ts`, `parse.ts`, `build.ts`.
+  - _R2, R3_
+  - Test `lang/build.test.ts`:
+    - `lex` splits `a > (b "x y")*2 + c*!K` correctly;
+    - `build('row > a + b ^ c')` gives row[a, b] and c;
+    - `(x)*3` gives 3 nodes;
+    - `@chips` expands, and its extra tokens land on the root;
+    - the budget stops at 400.
+- [ ] 4. Utilities and colors: `util.ts`, `colors.ts`.
+  - _R4.2, R5.1, R5.2, R8.2_
+  - Test `lang/util.test.ts`:
+    - `p-4`, `-mt-2`, `w-1/2`, `w-[300px]`, `r-full`, `t-xl`, `g3`, `at-10,20`;
+    - `bg-sky-500/50`, `stroke-violet-500`, `bg-pri/20`;
+    - lo-fi `bg-rose-500` resolves to neutral-500.
+- [ ] 5. Conditions and lorem: `data/cond.ts`, `lang/lorem.ts`.
+  - _R6, R9_
+  - Test `data/cond.test.ts`: every operator, `!K`, `interp`, `parseVal`.
+- [ ] 6. Compile: `compile.ts`. Covers variants, states, data suffix, content, motion, actions, swipes, transitions, paths, patterns and user aliases.
+  - _R4, R8.1, R8.3_
+  - Test `lang/compile.test.ts`:
+    - `md:row` at w 500 and at w 900;
+    - `dark:bg-ink` with dark off;
+    - `hov:bg-pri` lands in `hov`;
+    - `hidden*!MENU`; `bg-pri*CART>0`;
+    - `btn` expands;
+    - `"Hi {NAME}"` content;
+    - `click-toggle-X`;
+    - `path-wave sw-4 draw`;
+    - unknown `zzz`.
+- [ ] 7. `validate.ts`: `valid`, `strip`, `catOf`.
+  - _R7_
+  - Test `lang/validate.test.ts`: about 12 tokens, each checked against its expected category and validity.
+- [ ] 8. Export the public API from `index.ts`, then run the tests and `pnpm typecheck`.
+  - _R1.2_

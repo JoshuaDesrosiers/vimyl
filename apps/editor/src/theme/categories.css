@@ -1,8 +1,0 @@
-/* Imported by the lazy menus, inspector sections and data panels that show categories and value types. */
-/* ---------- categories and types: always with a text label or glyph ---------- */
-.cat { font-family: var(--font-ui); font-size: 12px; text-transform: none; letter-spacing: 0; }
-.cat-physics { color: var(--acc-orange); } .cat-effects { color: var(--acc-pink); } .cat-camera { color: var(--acc); }
-.cat-post-processing { color: var(--acc-purple); } .cat-scripts { color: var(--acc-green); } .cat-behaviour { color: var(--acc-yellow); }
-.cat-accessibility { color: var(--acc-blue); }
-.t-number, .t-int { color: var(--acc-orange); } .t-text { color: var(--acc-green); } .t-trigger { color: var(--acc-pink); } .t-bool { color: var(--acc-blue); }
-

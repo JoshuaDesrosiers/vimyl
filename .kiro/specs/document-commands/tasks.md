@@ -1,0 +1,31 @@
+# Tasks: Document & Commands
+
+- [ ] 1. `doc/model.ts`, `doc/history.ts` and `doc/screens.ts`, with `sampleDoc` ported from the reference `sampleScreens` and `NEWSRC`.
+  - _R1, R2.4, R6_
+- [ ] 2. `doc/tree.ts` and `doc/select.ts`.
+  - _R2, R4_
+- [ ] 3. `doc/user.ts` and `doc/paths.ts`.
+  - _R8, R9_
+- [ ] 4. `cmd/bar.ts` and `cmd/commands.ts`, covering every `runCmd` case.
+  - _R3, R5, R6_
+- [ ] 5. `cmd/keys.ts`: counts, pending prefixes and macros.
+  - _R7_
+- [ ] 6. `doc/persist.ts`.
+  - _R10_
+- [ ] 7. Tests, in two files:
+  - `doc/doc.test.ts`:
+    - edit bar with `>` children;
+    - `:sel chip | add r-md` on a sample;
+    - `:new tablet` placement;
+    - `:size 500x900` sets the device to mobile;
+    - `:drop` refuses the last screen;
+    - `:def` with a bad class fails; `:def` then `valid`;
+    - `:mk`;
+    - `scopeCSS` of `.wheel{…}`;
+    - a serialize/deserialize round trip;
+    - a legacy save without `v`.
+  - `cmd/keys.test.ts`:
+    - `3dd`, `yy p`, `u`, `.` repeat;
+    - `qa` + `x` + `q` then `@a`;
+    - `gr` returns a run effect.
+  - Export from `index.ts`, then run the tests and `pnpm typecheck`.

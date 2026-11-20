@@ -1,18 +1,4 @@
 {
   "files": [],
-  "references": [
-    { "path": "packages/lang" },
-    { "path": "packages/core" },
-    { "path": "packages/render" },
-    { "path": "packages/physics" },
-    { "path": "packages/fx" },
-    { "path": "packages/a11y" },
-    { "path": "packages/runtime" },
-    { "path": "packages/react" },
-    { "path": "apps/editor" },
-    { "path": "bench" },
-    { "path": "e2e" }
-  ]
+  "references": [{ "path": "packages/core" }]
 }
-
-

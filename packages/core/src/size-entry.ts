@@ -1,2 +1,0 @@
-/** TEST-ONLY entry point for the size test: what the player needs to run a loaded scene. */
-export { Component, field, input, rand, chance, clamp, RuntimeRegistry, loadScene, GameLoop } from "./index";

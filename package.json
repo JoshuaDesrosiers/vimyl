@@ -2,28 +2,18 @@
   "name": "griddle",
   "private": true,
   "version": "0.0.0",
-  "description": "A state-machine driven runtime and editor for pixel-art UI on the modern web.",
+  "description": "Griddle: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
   "author": "Joshua Desrosiers",
   "license": "MIT",
   "packageManager": "pnpm@9.14.2",
   "scripts": {
-    "dev:editor": "pnpm --filter @griddle/editor dev",
-    "dev:demo": "pnpm --filter @griddle/demo dev",
+    "dev": "pnpm --filter @griddle/studio dev",
     "build": "pnpm -r build",
-    "test": "pnpm test:unit && pnpm test:perf",
-    "test:unit": "vitest run --project unit",
-    "test:perf": "vitest run --project perf",
-    "test:watch": "vitest",
-    "typecheck": "tsc -b",
-    "bench": "vitest bench --run --project perf",
-    "e2e": "playwright test"
+    "test": "vitest run",
+    "typecheck": "tsc -b"
   },
   "devDependencies": {
-    "@playwright/test": "1.49.1",
     "@types/node": "22.10.1",
-    "axe-core": "4.10.2",
-    "esbuild": "0.21.5",
-    "fast-check": "3.23.1",
     "happy-dom": "15.11.7",
     "typescript": "5.6.3",
     "vitest": "2.1.8"

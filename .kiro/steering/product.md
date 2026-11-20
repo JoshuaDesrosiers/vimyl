@@ -4,50 +4,32 @@ inclusion: always
 
 # Product: Griddle
 
-**Tagline:** Draw it, animate it, wire it, ship it. Pixel by pixel.
+**Tagline:** Design by typing. Vim, meet design.
 
-Griddle is an interactive-graphics IDE and engine **built for pixel art and small canvases**. It has Rive-class motion (artboards, timelines, state machines, data binding) and a Unity-style component system (scripts with serialized fields, prefabs, Rapier physics, effects, cameras, post-processing). Every pixel is a whole pixel. It is a pixel-art tool and an IDE at the same time. Output runs anywhere on the web, from a single animated HUD widget up to a full small game.
+Griddle is a keystroke-first UI prototyper. You click an element and type short, witty classes. You add children with a few keys. You get a clickable, data-driven prototype without ever seeing code.
 
-Visual and interaction reference: `design/mockup.html`. Quality bar: `quality-bar.md` (fast, everywhere, accessible).
+**Reference implementation:** `design/griddle-type.html` is a working single-file mockup. It defines how everything should look and behave. Its script, extracted for reading, is `design/reference/griddle-type.js` (about 1200 long lines). Every table and rule in Griddle comes from there. **Grep it by name** (for example `function util`, `const KITS=`, `case"size"`). Do not read the whole file.
 
-## Problem
-Pixel art is everywhere in games but awkward everywhere else:
-- Vector motion tools blur pixels.
-- Pixel editors stop at sprite sheets.
-- Game engines are heavy for UI and web embeds.
-Developers end up hand-writing animation, state logic, physics glue and data plumbing for every widget.
+## What a user does
+1. Clicks an element, or presses `Tab` to add a child, then types classes such as `col gap-4 p-6 bg-card r-2xl sh`.
+2. Uses the tree operators to make many elements in one line: `>` child, `+` sibling, `^` climb, `( … )*3` repeat, `@kit` drops in a whole component, and `"quoted text"` adds text.
+3. Switches looks instantly: lo-fi and hi-fi, light and dark, and 12 brand themes.
+4. Makes it interactive with data. `click-toggle-MENU` and `hidden*!MENU` give a working menu, and `bg-pri*CART>0` is a conditional class. Then `:run` plays the prototype.
+5. Uses Vim-style commands:
+   - `:sel chip | add r-md`, `:set CART=3`, `:new tablet`, `:def hero col gap-6 p-8`, `:draw comet`;
+   - normal-mode keys: `dd`, `yy`, `p`, `.`, `qa…q`.
+6. Makes its own vocabulary:
+   - user classes (`:def`) and user kits (`:kit`);
+   - raw CSS classes;
+   - hand-drawn stroke paths that become `path-name` classes.
 
 ## Pillars
-1. **Pixel-native editor.** Native-res artboards, integer zoom, palette-locked drawing, sprites with frames, in-place asset painting, palette presets.
-2. **Scene hierarchy.** Node types: camera, rect, sprite, nine-slice, text, progress, group, bones.
-3. **Components (Unity-style).** Any node or prefab holds an ordered list of components. Users write their own component classes in TypeScript. `@field` properties are serialized into `.grd` and edited in the inspector with typed controls.
-4. **Built-in components:**
-   - Physics (Rapier): RigidBody, BoxCollider, CircleCollider, joints.
-   - Effects: HitFlash, ParticleBurst.
-   - Behaviour: Lifetime, SineMotion.
-   - Camera: Camera, CameraShake, CameraFollow.
-   - Post-processing: Scanlines, DitherVignette, PaletteLock, Outline.
-5. **Prefabs.** Reusable node templates with components, spawned at runtime into groups and pooled.
-6. **Animation.** Frame-based timelines with hold keys.
-7. **State machines.** `when` / `on` / `after end` transitions, Any state, first match wins.
-8. **Data binding.** View models with typed props bound to node properties. Scripts change data, and visuals react.
-9. **Readable source.** `.grd` holds sprites as text grids, nodes, components, prefabs, timelines and machines. Scripts are `.ts`. Everything is diffable and round-trips with the editor.
-10. **Runtime.** WebGL2 with a Canvas2D fallback, native-res render, one integer upscale, tiny core, lazy physics, and an accessible DOM mirror for UI nodes.
+1. **Classes are the whole language.** There are small utilities (Tailwind-shaped: `p-4`, `w-full`, `bg-sky-500/40`) and big bundles (`btn`, `mobdock`, `@pricing`). Unknown classes are kept and flagged, never thrown away.
+2. **Fast children.** A tree expression builds a whole screen in one line.
+3. **Data drives the UI.** Conditions, click actions, swipes and transitions all read from and write to one flat `data` map.
+4. **Screens:** phone, tablet, desktop and canvas. They are free-placed and resizable. Resizing a screen sets its device type. `sm: md: lg: xl: 2xl:` respond to the screen width.
+5. **Your own words.** User classes, kits, raw CSS and paths are saved alongside the document.
 
-## Signature behaviors (demo these)
-- **Paint in place, re-skin instantly.** Paint over any sprite, nine-slice or fill on the artboard. Edits land on the source asset and update every instance.
-- **Palette presets.** One click re-colors the scene (a palette LUT swap at runtime).
-- **Damage trail bars (demo, built with a script).** The lost chunk turns red, holds, then shrinks. It is NOT a built-in component: `examples/scripts/DamageTrail.ts` drives `Player.trail`, which a second red progress node behind the hp bar is bound to — a showcase of scripts + data binding + nodes.
-- **Components with fields.** Write `@field speed = 48`, see it in the inspector, tweak it while playing.
-- **One file, widget or game.** The same `.grd` powers a HUD and a playable platformer with physics.
-
-## Audience
-Indie game devs (web, Tauri, Electron, itch.io), pixel artists selling interactive assets, and web devs who want pixel UI with real state.
-
-## Out of scope
-- **No in-app AI agent or chat panel.**
-- No user profiles, avatars, accounts, invites or collaboration UI. It is a local-first tool.
-- No Rive or Unity names, logos or branding in the product. "Rive-style" and "Unity-style" may appear in docs only.
-
-## Hackathon context
-Kiroween 2026, **Frankenstein** category. It stitches together a pixel editor, a Rive-style motion model, a Unity-style component engine, Rapier physics (Rust → wasm), a custom DSL, TypeScript scripting and React bindings. Submission deadline: Dec 4, 2026 2:00 pm PT. Implementation time is not a constraint: build everything completely and well.
+## Kiroween
+- Category: **Frankenstein**. Griddle stitches together a Tailwind-style utility language, Vim's modal editing, Emmet-style tree expressions and a data-driven prototype runner.
+- Kiro builds Griddle from the specs in `.kiro/specs`, in the order given in `roadmap.md`.
