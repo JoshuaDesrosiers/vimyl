@@ -31,6 +31,8 @@ export interface Env {
   paths: Record<string, PathDef>;
   /** Named image assets, for `src-name`. */
   assets?: Record<string, string>;
+  /** Role names `bg-`, `fg-` and `b-` accept (the active theme's palette keys). Falls back to `ROLE`. */
+  roles?: ReadonlySet<string>;
   /** Screens, used to validate `click-Screen` and `sl-Screen`. */
   screens: readonly { name: string }[];
 }

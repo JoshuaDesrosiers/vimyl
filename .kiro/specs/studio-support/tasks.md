@@ -1,17 +1,17 @@
 # Tasks: Studio Support (core)
 
-- [ ] 1. Document additions:
+- [x] 1. Document additions:
   - style, brand, assets and `activeTheme`;
   - `themeVars` corners and brand;
   - roles in `Env` and `util`;
   - `env()`;
   - persist.
   - _R1_
-- [ ] 2. `doc/edit.ts`: every R2 operation.
+- [x] 2. `doc/edit.ts`: every R2 operation.
   - _R2_
-- [ ] 3. `doc/naming.ts` and `cmd/suggest.ts`.
+- [x] 3. `doc/naming.ts` and `cmd/suggest.ts`.
   - _R3_
-- [ ] 4. One test file, `doc/edit.test.ts`, covering:
+- [x] 4. One test file, `doc/edit.test.ts`, covering:
   - square buttons give `--r-btn:3px`;
   - `addRole` then `bg-leaf` is valid and renders;
   - `setRoleColor` changes `--c-pri`;

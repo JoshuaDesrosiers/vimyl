@@ -1,5 +1,7 @@
 import type { Data, Dev, Node, PathDef } from "../types";
 import { makeIds } from "../ids";
+import { THEMES } from "../lang/tables";
+import type { Theme } from "../lang/tables";
 import { makeScreen, placeScreens } from "./screens";
 
 /** One screen of the document: a device frame placed on the canvas, with its element tree. */
@@ -24,6 +26,17 @@ export interface UserDefs {
   css: string;
 }
 
+/** Corner and button style: `round` scales radii, `btn` is the button shape, `card` and `field` are px. */
+export interface DocStyle {
+  round: number;
+  btn: "square" | "rounded" | "pill";
+  card: number;
+  field: number;
+}
+
+/** The default style: round 1, pill buttons, 20px cards, 12px fields. */
+export const defaultStyle = (): DocStyle => ({ round: 1, btn: "pill", card: 20, field: 12 });
+
 /** Everything that is saved: screens, data, look, user vocabulary, paths and the id counter. */
 export interface Doc {
   screens: Screen[];
@@ -31,7 +44,11 @@ export interface Doc {
   theme: string;
   dark: boolean;
   lofi: boolean;
-  style: { round: number };
+  style: DocStyle;
+  /** Per-theme overrides: full copies of a theme, made when the user first edits it. */
+  brand: Record<string, Theme>;
+  /** Image data URLs by name, for `src-name`. */
+  assets: Record<string, string>;
   user: UserDefs;
   paths: Record<string, PathDef>;
   /** The last node id handed out. `makeIds(uid + 1)` continues the count. */
@@ -152,6 +169,10 @@ export function reid(n: Node, ids: { next(): string }): Node {
   return n;
 }
 
+/** The theme in use: the brand override, else the built-in theme, else Fern. */
+export const activeTheme = (doc: Pick<Doc, "theme" | "brand">): Theme =>
+  doc.brand[doc.theme] ?? THEMES[doc.theme] ?? (THEMES["fern"] as Theme);
+
 /** The sample screens' tree expressions, ported from the reference `sampleScreens`. */
 const SAMPLE_SCREENS: readonly (readonly [string, string])[] = [
   ["Home", 'screen > @navbar + (col gap-5 px-5 pt-2 pb-32 > (col gap-1 > "Good morning, {NAME}" t-sm fg-mute + "Find your next plant" f-disp t-3xl bold lh-tight trk-tight) + @search + @chips + (cardy p-0 gap-0 clip > img-16:9 + (col gap-2 p-4 > pill "New in" + "The low-light collection" f-disp t-xl bold + lip14 t-sm fg-mute)) + (row btw vmid > "Popular" semi t-lg + "See all" t-sm semi fg-pri) + (g2 gap-3 stg > (cardy p-2.5 gap-2 in-up click-"Product" hov:lift prs:shrink > img-1:1 r-xl + (col px-1 > "Monstera" semi t-sm + "Low light" t-xs fg-mute) + (row btw vmid px-1 pb-1 > "$48" bold f-disp + (sz-8 r-full bg-pri fg-onpri mid > ico-add t-sm)))*4)) + @dock hidden*HIDEDOCK'],
@@ -176,7 +197,9 @@ export function sampleDoc(): Doc {
     theme: "fern",
     dark: false,
     lofi: false,
-    style: { round: 1 },
+    style: defaultStyle(),
+    brand: {},
+    assets: {},
     user: { pats: {}, kits: {}, css: "" },
     paths: {},
     uid: ids.peek(),

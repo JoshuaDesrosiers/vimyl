@@ -7,6 +7,8 @@ import { FIX, LH, LOFISH, RAD, ROLE, SHD, TRK, TS } from "./tables";
 export interface UtilCtx {
   lofi: boolean;
   style: { round: number };
+  /** Role names the color classes accept. Falls back to `ROLE`. */
+  roles?: ReadonlySet<string>;
 }
 
 /** A color from a role, with an optional alpha percent. */
@@ -101,7 +103,7 @@ export function util(tok: string, ctx: UtilCtx): Decls | null {
     const v = SZ(m[2] as string);
     return v === null ? null : obj(SZP[m[1] as string] as string[], v);
   }
-  if ((m = tok.match(/^(bg|fg|b|bt|bb)-([a-z]+)(?:\/(\d+))?$/)) && ROLE.has(m[2] as string)) {
+  if ((m = tok.match(/^(bg|fg|b|bt|bb)-([a-z]+)(?:\/(\d+))?$/)) && (ctx.roles ?? ROLE).has(m[2] as string)) {
     const c = col(m[2] as string, m[3] ? clamp(+m[3], 0, 100) : undefined);
     return m[1] === "bg" ? { "background-color": c } : m[1] === "fg" ? { color: c } : { "border-color": c };
   }

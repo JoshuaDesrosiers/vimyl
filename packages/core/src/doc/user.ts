@@ -6,7 +6,7 @@ import { KITS, PAT } from "../lang/tables";
 import { valid, catOf } from "../lang/validate";
 import { pushUndo } from "./history";
 import type { Doc, EditorState, Found, Step } from "./model";
-import { draft, failStep, find, logOk, okStep } from "./model";
+import { activeTheme, draft, failStep, find, logOk, okStep } from "./model";
 import { targets } from "./select";
 
 const UNAME = /^[a-z][a-z0-9-]*$/;
@@ -73,6 +73,8 @@ export function env(s: { doc: Doc }, ids: { next(): string } = makeIds(s.doc.uid
     user: scopeCSS(s.doc.user.css).classes,
     userPats,
     paths: s.doc.paths,
+    roles: new Set(Object.keys(activeTheme(s.doc).light)),
+    assets: s.doc.assets,
     screens: s.doc.screens,
   };
 }

@@ -125,6 +125,7 @@ export { VOCAB } from "./lang/tables";
 export type {
   BarMode,
   Doc,
+  DocStyle,
   EditorState,
   Effect,
   ElState,
@@ -141,7 +142,12 @@ export type { Placeable } from "./doc/screens";
 export type { Pt, Stroke } from "./doc/paths";
 export type { SavedDoc } from "./doc/persist";
 export type { KeyEvent } from "./cmd/keys";
+export type { Span, Suggestion, Suggestions } from "./cmd/suggest";
 
+/** The theme in use: the brand override, else the built-in theme. */
+export { activeTheme } from "./doc/model";
+/** The default corner style: round 1, pill buttons, 20px cards, 12px fields. */
+export { defaultStyle } from "./doc/model";
 /** The reference sample document: Home, Product and Cart phone screens. */
 export { sampleDoc } from "./doc/model";
 /** A fresh editor state around a document (the sample by default). */
@@ -230,6 +236,55 @@ export { serialize } from "./doc/persist";
 /** Reads saved JSON, including the reference's older save. */
 export { deserialize } from "./doc/persist";
 
+/** Switches theme and, for themes with a mode, light or dark. */
+export { setTheme } from "./doc/edit";
+/** Sets one role color in the active theme. */
+export { setRoleColor } from "./doc/edit";
+/** Adds a color role to every theme. */
+export { addRole } from "./doc/edit";
+/** Removes a color role you added. */
+export { removeRole } from "./doc/edit";
+/** Sets the heading, paragraph or button font of the active theme. */
+export { setFont } from "./doc/edit";
+/** Changes the corner style. */
+export { setStyle } from "./doc/edit";
+/** A free image name from a base name. */
+export { uniqueName } from "./doc/edit";
+/** Adds an image under a unique name; the step carries the name. */
+export { addAsset } from "./doc/edit";
+/** Removes an image. */
+export { removeAsset } from "./doc/edit";
+/** Puts `src-name` on elements, replacing any `src-` class. */
+export { applyImage } from "./doc/edit";
+/** Puts a color class on elements, replacing classes that set the same property. */
+export { applyColor } from "./doc/edit";
+/** Removes the class at an index. */
+export { removeClassAt } from "./doc/edit";
+/** Sets an element's own CSS; empty removes it. */
+export { setNodeCss } from "./doc/edit";
+/** Sets the document's raw CSS. */
+export { setUserCss } from "./doc/edit";
+/** Sets a data value. */
+export { setData } from "./doc/edit";
+/** Deletes a data value. */
+export { deleteData } from "./doc/edit";
+/** Renames a screen; empty or unchanged names do nothing. */
+export { renameScreen } from "./doc/edit";
+/** Puts a screen back to its device preset size. */
+export { resetScreenSize } from "./doc/edit";
+/** Replaces an element's `at-X,Y` class. */
+export { setAt } from "./doc/edit";
+/** Saves a drawn stroke as a path and adds a node that uses it. */
+export { addDrawnPath } from "./doc/edit";
+/** A short layer-list label for an element. */
+export { nameOf } from "./doc/naming";
+/** The layer-list icon for an element. */
+export { iconOf } from "./doc/naming";
+/** The icon for a device type. */
+export { devIco } from "./doc/naming";
+/** The widest breakpoint a width reaches, or `base`. */
+export { bpOf } from "./doc/naming";
+
 /** Applies a typed bar line: edit, child, sibling, before or command. */
 export { commitBar } from "./cmd/bar";
 /** Esc in the bar; records the cancel while a macro is recording. */
@@ -248,6 +303,15 @@ export { runCmd } from "./cmd/commands";
 export { CMDS } from "./cmd/commands";
 /** Handles one normal-mode key. */
 export { normalKey } from "./cmd/keys";
+
+/** The suggestion groups: `VOCAB` plus "Yours" and "Paths". */
+export { vocabFor } from "./cmd/suggest";
+/** The word under the cursor in the bar. */
+export { tokenAt } from "./cmd/suggest";
+/** Completions for the bar text at the cursor, at most 8. */
+export { suggest } from "./cmd/suggest";
+/** The highlighted spans of the bar text. */
+export { paint } from "./cmd/suggest";
 
 /** Escapes `& < > "` for HTML. */
 export { esc } from "./render/escape";

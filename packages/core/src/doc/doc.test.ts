@@ -118,7 +118,7 @@ describe("save and load", () => {
     expect(r.doc.theme).toBe("ember");
     expect(r.doc.uid).toBe(9);
     expect(r.doc.user).toEqual({ pats: {}, kits: {}, css: "" });
-    expect(r.doc.style).toEqual({ round: 1 });
+    expect(r.doc.style).toEqual({ round: 1, btn: "pill", card: 20, field: 12 });
     expect(deserialize("nope")).toMatchObject({ ok: false });
     expect(deserialize("{}")).toMatchObject({ ok: false });
   });

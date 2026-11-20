@@ -1,0 +1,82 @@
+import "./studio.css";
+import { normalKey, serialize } from "@griddle/core";
+import { app, dispatch, log, onEffect, playIds, render, SAVEKEY } from "./store";
+import { fit, zoomBy, setSpace, placeTag } from "./canvas";
+import "./bar";
+import "./panels";
+import { closeRun, goBack, restart } from "./player";
+import "./draw";
+
+/* ── effects that don't belong to a module ── */
+onEffect("play", () => {
+  playIds(null, 2600);
+  render();
+});
+onEffect("save", () => {
+  try {
+    localStorage.setItem(SAVEKEY, serialize(app.st.doc));
+  } catch {
+    log("this browser won't let the page save", "err");
+  }
+});
+onEffect("focusCheat", () => document.getElementById("cq")?.focus());
+
+/* ── global keys: player keys, zoom, then the normal-mode machine ── */
+addEventListener("keydown", (e) => {
+  if (app.run) {
+    if (e.key === "Escape") {
+      closeRun();
+      e.preventDefault();
+    } else if (e.key === "Backspace") {
+      goBack();
+      e.preventDefault();
+    } else if (e.key === "r" || e.key === "R") restart();
+    return;
+  }
+  const tg = (e.target as HTMLElement).tagName;
+  if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
+  const mod = e.metaKey || e.ctrlKey;
+  if (e.code === "Space") {
+    setSpace(true);
+    e.preventDefault();
+    return;
+  }
+  if (mod && e.key === "0") {
+    e.preventDefault();
+    fit();
+    return;
+  }
+  if (mod && (e.key === "=" || e.key === "+")) {
+    e.preventDefault();
+    zoomBy(1.25);
+    return;
+  }
+  if (mod && e.key === "-") {
+    e.preventDefault();
+    zoomBy(0.8);
+    return;
+  }
+  if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(e.key)) return;
+  const r = normalKey(app.st, { key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey });
+  if (r.ok) {
+    e.preventDefault();
+    dispatch(r);
+  }
+});
+addEventListener("keyup", (e) => {
+  if (e.code === "Space") setSpace(false);
+});
+
+
+/* ── start ── */
+log("Griddle console · press :help for keys, gr to run the prototype");
+render();
+requestAnimationFrame(() => {
+  fit();
+  void document.fonts?.ready.then(() => {
+    fit();
+    placeTag();
+  });
+  playIds(null, 2600);
+  render();
+});

@@ -1,8 +1,9 @@
 import type { Data, Dev, Node, PathDef } from "../types";
 import { has } from "../lang/num";
 import { DEVS, THEMES } from "../lang/tables";
-import type { Doc, Screen } from "./model";
-import { sampleData } from "./model";
+import type { RolePalette, Theme } from "../lang/tables";
+import type { Doc, DocStyle, Screen } from "./model";
+import { defaultStyle, sampleData } from "./model";
 import type { Placeable } from "./screens";
 import { devFor, normScreens, placeScreens } from "./screens";
 
@@ -13,7 +14,9 @@ export interface SavedDoc {
   data: Data;
   theme: string;
   uid: number;
-  style: { round: number };
+  style: DocStyle;
+  brand: Doc["brand"];
+  assets: Doc["assets"];
   user: Doc["user"];
   paths: Record<string, PathDef>;
 }
@@ -27,6 +30,8 @@ export function serialize(doc: Doc): string {
     theme: doc.theme,
     uid: doc.uid,
     style: doc.style,
+    brand: doc.brand,
+    assets: doc.assets,
     user: doc.user,
     paths: doc.paths,
   };
@@ -41,6 +46,43 @@ const strMap = (v: unknown): Record<string, string> => {
   if (isObj(v)) for (const [k, x] of Object.entries(v)) if (typeof x === "string") out[k] = x;
   return out;
 };
+
+/** Reads the corner style; missing or bad fields take the defaults. */
+function readStyle(v: unknown): DocStyle {
+  const d = defaultStyle();
+  if (!isObj(v)) return d;
+  return {
+    round: isNum(v["round"]) ? v["round"] : d.round,
+    btn: v["btn"] === "square" || v["btn"] === "rounded" || v["btn"] === "pill" ? v["btn"] : d.btn,
+    card: isNum(v["card"]) ? v["card"] : d.card,
+    field: isNum(v["field"]) ? v["field"] : d.field,
+  };
+}
+
+/** Reads one role palette: only string colors are kept. */
+function readPalette(v: unknown): RolePalette | null {
+  if (!isObj(v)) return null;
+  const out: Record<string, string> = {};
+  for (const [k, x] of Object.entries(v)) if (typeof x === "string") out[k] = x;
+  return out as unknown as RolePalette;
+}
+
+/** Reads the per-theme overrides; entries that are not full themes are dropped. */
+function readBrand(v: unknown): Record<string, Theme> {
+  const out: Record<string, Theme> = {};
+  if (!isObj(v)) return out;
+  for (const [k, t] of Object.entries(v)) {
+    if (!has(THEMES, k) || !isObj(t)) continue;
+    const light = readPalette(t["light"]);
+    const dark = readPalette(t["dark"]);
+    if (!light || !dark || typeof t["disp"] !== "string" || typeof t["body"] !== "string") continue;
+    const th: Theme = { name: typeof t["name"] === "string" ? t["name"] : k, disp: t["disp"], body: t["body"], light, dark };
+    if (t["mode"] === "light" || t["mode"] === "dark") th.mode = t["mode"];
+    if (typeof t["btn"] === "string") th.btn = t["btn"];
+    out[k] = th;
+  }
+  return out;
+}
 
 /** Reads and checks one node. Returns null if the shape is wrong. */
 function readNode(v: unknown, depth = 0): Node | null {
@@ -119,7 +161,9 @@ export function deserialize(json: string): { ok: true; doc: Doc } | { ok: false;
   }
 
   const user = isObj(o["user"]) ? o["user"] : {};
-  const style = isObj(o["style"]) && isNum(o["style"]["round"]) ? o["style"]["round"] : 1;
+  const style = readStyle(o["style"]);
+  const brand = readBrand(o["brand"]);
+  const assets = strMap(o["assets"]);
   const theme = typeof o["theme"] === "string" && has(THEMES, o["theme"]) ? o["theme"] : "fern";
   const uid = Math.max(isNum(o["uid"]) ? o["uid"] : 0, top);
 
@@ -131,7 +175,9 @@ export function deserialize(json: string): { ok: true; doc: Doc } | { ok: false;
       theme,
       dark: false,
       lofi: false,
-      style: { round: style },
+      style,
+      brand,
+      assets,
       user: { pats: strMap(user["pats"]), kits: strMap(user["kits"]), css: typeof user["css"] === "string" ? user["css"] : "" },
       paths,
       uid,
