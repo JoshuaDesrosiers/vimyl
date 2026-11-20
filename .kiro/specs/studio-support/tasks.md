@@ -1,0 +1,23 @@
+# Tasks: Studio Support (core)
+
+- [ ] 1. Document additions:
+  - style, brand, assets and `activeTheme`;
+  - `themeVars` corners and brand;
+  - roles in `Env` and `util`;
+  - `env()`;
+  - persist.
+  - _R1_
+- [ ] 2. `doc/edit.ts`: every R2 operation.
+  - _R2_
+- [ ] 3. `doc/naming.ts` and `cmd/suggest.ts`.
+  - _R3_
+- [ ] 4. One test file, `doc/edit.test.ts`, covering:
+  - square buttons give `--r-btn:3px`;
+  - `addRole` then `bg-leaf` is valid and renders;
+  - `setRoleColor` changes `--c-pri`;
+  - `applyColor` replaces `bg-sky-500` with `bg-rose-500`;
+  - `addDrawnPath` adds the path and the node;
+  - `suggest` for `bg-ro` lists `bg-rose-500`;
+  - `paint` marks `zzz` as `k-bad`;
+  - `vocabFor` has "Yours" after a `:def`.
+  - Export everything from `index.ts`, then run the tests and `pnpm typecheck`.
