@@ -121,3 +121,130 @@ export { DEVS } from "./lang/tables";
 export { PATHS } from "./lang/tables";
 /** Grouped class suggestions with descriptions. */
 export { VOCAB } from "./lang/tables";
+
+export type {
+  BarMode,
+  Doc,
+  EditorState,
+  Effect,
+  ElState,
+  Found,
+  LastChange,
+  Log,
+  MacroStep,
+  Screen,
+  Step,
+  UserDefs,
+  VimState,
+} from "./doc/model";
+export type { Placeable } from "./doc/screens";
+export type { Pt, Stroke } from "./doc/paths";
+export type { SavedDoc } from "./doc/persist";
+export type { KeyEvent } from "./cmd/keys";
+
+/** The reference sample document: Home, Product and Cart phone screens. */
+export { sampleDoc } from "./doc/model";
+/** A fresh editor state around a document (the sample by default). */
+export { newState } from "./doc/model";
+/** Finds a node by id: `{ node, parent, index, screen, depth }` or null. */
+export { find } from "./doc/model";
+/** Visits every node in document order. */
+export { walk } from "./doc/model";
+/** Gives a node and its descendants fresh ids. */
+export { reid } from "./doc/model";
+
+/** Steps back one change. */
+export { undo } from "./doc/history";
+/** Steps forward after an undo. */
+export { redo } from "./doc/history";
+
+/** The device type for a screen width. */
+export { devFor } from "./doc/screens";
+/** Adds a screen of a device kind to the right of the others. */
+export { newScreen } from "./doc/screens";
+/** Resizes a screen from a drag handle and sets its device type. */
+export { resizeScreen } from "./doc/screens";
+/** Moves a screen on the canvas. */
+export { moveScreen } from "./doc/screens";
+/** Deletes a screen, never the last one. */
+export { dropScreen } from "./doc/screens";
+/** Places screens that have no position to the right of the others. */
+export { placeScreens } from "./doc/screens";
+/** Shifts screens so the top-left one sits at 40,40. */
+export { normScreens } from "./doc/screens";
+/** The starting tree for each new screen kind. */
+export { NEWSRC } from "./doc/screens";
+/** The screen the selection is on, else the first screen. */
+export { screenOf } from "./doc/screens";
+
+/** Builds and inserts a tree expression inside, after or before the selection. */
+export { insert } from "./doc/tree";
+/** Wraps the selection in a new box. */
+export { wrap } from "./doc/tree";
+/** Duplicates the selection N times. */
+export { dupN } from "./doc/tree";
+/** Deletes N elements (or the screen, at a root). */
+export { delN } from "./doc/tree";
+/** Copies N elements. */
+export { yank } from "./doc/tree";
+/** Pastes the copy after or inside the selection. */
+export { paste } from "./doc/tree";
+/** Drops the last class N times. */
+export { dropLast } from "./doc/tree";
+/** Repeats the last change N times. */
+export { repeat } from "./doc/tree";
+/** Moves the selection (or the element, with `move`) in a direction. */
+export { nav } from "./doc/tree";
+/** Adds and removes classes on a node (mutating it); `rm` entries ending in `*` remove by prefix. */
+export { applyDiff } from "./doc/tree";
+
+/** The ids of elements that carry every class in a query. */
+export { matchSel } from "./doc/select";
+/** The elements commands act on: the multi-selection or the selection. */
+export { targets } from "./doc/select";
+
+/** Scopes user CSS and lists the class names it defines. */
+export { scopeCSS } from "./doc/user";
+/** Writes a node as a tree expression. */
+export { serNode } from "./doc/user";
+/** The language `Env` for a document. */
+export { env } from "./doc/user";
+/** Adds a user alias or kit. */
+export { defUser } from "./doc/user";
+/** Removes a user alias or kit. */
+export { undefUser } from "./doc/user";
+/** Bundles the selection's style classes into an alias. */
+export { mk } from "./doc/user";
+/** Saves the selection as a user kit. */
+export { kitFrom } from "./doc/user";
+
+/** Ramer-Douglas-Peucker line simplification. */
+export { rdp } from "./doc/paths";
+/** Smooth path data through points. */
+export { smoothD } from "./doc/paths";
+/** Turns a freehand stroke into a path with its box. */
+export { pathFromPoints } from "./doc/paths";
+
+/** Turns a document into saved JSON. */
+export { serialize } from "./doc/persist";
+/** Reads saved JSON, including the reference's older save. */
+export { deserialize } from "./doc/persist";
+
+/** Applies a typed bar line: edit, child, sibling, before or command. */
+export { commitBar } from "./cmd/bar";
+/** Esc in the bar; records the cancel while a macro is recording. */
+export { cancelBar } from "./cmd/bar";
+/** The live preview of a bar line, with no history. */
+export { previewBar } from "./cmd/bar";
+/** Splits tokens at the first top-level `>`. */
+export { topSplit } from "./cmd/bar";
+/** Splits tokens into classes to add and to remove. */
+export { splitDiff } from "./cmd/bar";
+/** Runs a `|` pipeline of commands. */
+export { runPipeline } from "./cmd/commands";
+/** Runs one command. */
+export { runCmd } from "./cmd/commands";
+/** The command help list. */
+export { CMDS } from "./cmd/commands";
+/** Handles one normal-mode key. */
+export { normalKey } from "./cmd/keys";
