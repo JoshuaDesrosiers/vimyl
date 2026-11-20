@@ -148,8 +148,10 @@ export type { Span, Suggestion, Suggestions } from "./cmd/suggest";
 export { activeTheme } from "./doc/model";
 /** The default corner style: round 1, pill buttons, 20px cards, 12px fields. */
 export { defaultStyle } from "./doc/model";
-/** The reference sample document: Home, Product and Cart phone screens. */
+/** The first-run sample document: the Studio drawing app on one desktop screen. */
 export { sampleDoc } from "./doc/model";
+/** The Fernway plant-shop sample (Home, Product and Cart phone screens), for tests and `:e! fernway`. */
+export { fernwayDoc } from "./doc/model";
 /** A fresh editor state around a document (the sample by default). */
 export { newState } from "./doc/model";
 /** Finds a node by id: `{ node, parent, index, screen, depth }` or null. */

@@ -5,8 +5,8 @@ import { clamp, has } from "../lang/num";
 import { DEVS, PATHS, THEMES } from "../lang/tables";
 import { pushUndo, redo, undo } from "../doc/history";
 import type { Effect, EditorState, Log, Step } from "../doc/model";
-import { commitIds, draft, failStep, idsOf, logOk, okStep, sampleData, sampleScreens } from "../doc/model";
-import { devFor, devKey, dropScreen, newScreen, placeScreens, screenOf } from "../doc/screens";
+import { defaultSel, draft, failStep, fernwayDoc, logOk, okStep, sampleDoc } from "../doc/model";
+import { devFor, devKey, dropScreen, newScreen, screenOf } from "../doc/screens";
 import { matchSel, targets } from "../doc/select";
 import { applyDiff, dupN, delN, wrap } from "../doc/tree";
 import { defUser, kitFrom, mk, undefUser } from "../doc/user";
@@ -51,6 +51,7 @@ export const CMDS: readonly (readonly [string, string])[] = [
   [":fit", "Fit screens"],
   [":w", "Save in this browser"],
   [":e!", "Throw away changes and reload the sample"],
+  [":e! fernway", "Load the plant-shop sample"],
   [":reg", "List recorded macros"],
   [":help", "How the keys work"],
   [":def hero-card col gap-4 p-6", "Make your own class"],
@@ -70,6 +71,9 @@ export const CMDS: readonly (readonly [string, string])[] = [
   [":name Home", "Rename this screen"],
   [":drop", "Delete this screen"],
 ];
+
+/** The error for commands that need a screen when the document has none. */
+export const NO_SCREENS = "add a screen first: :new phone";
 
 const HELP =
   "NORMAL: h j k l walk · i edit · Tab or I inside · o after · O before · dd delete · yy copy · p paste after · P paste inside · x drop last class · . repeat · 3. repeat on 3 · u undo · / select · n N cycle · qa…q record · @a play · gr run · zz center";
@@ -216,6 +220,7 @@ export function runCmd(state: EditorState, line: string): Step {
     case "wrap":
       return wrap(state, arg);
     case "go": {
+      if (!state.doc.screens.length) return failStep(state, NO_SCREENS);
       const sc = screenBy(state.doc, arg);
       if (!sc) return failStep(state, `no screen called ${arg}`);
       const s = draft(state);
@@ -224,6 +229,7 @@ export function runCmd(state: EditorState, line: string): Step {
       return okStep(s, [], [{ kind: "center" }]);
     }
     case "run": {
+      if (!state.doc.screens.length) return failStep(state, NO_SCREENS);
       const sc = arg ? screenBy(state.doc, arg) : null;
       const shown = sc ?? screenOf(state);
       return okStep(state, shown ? [logOk(`▶ running from ${shown.name}`)] : [], [{ kind: "run", screenId: sc ? sc.id : null }]);
@@ -237,7 +243,7 @@ export function runCmd(state: EditorState, line: string): Step {
       return sizeCmd(state, arg);
     case "name": {
       const sc = screenOf(state);
-      if (!sc) return failStep(state, "no screens");
+      if (!sc) return failStep(state, NO_SCREENS);
       const nm = arg.replace(/^"|"$/g, "").trim();
       if (!nm) return withLog(state, `this screen is called ${sc.name}`, "info");
       const s = draft(state);
@@ -275,6 +281,7 @@ export function runCmd(state: EditorState, line: string): Step {
     case "kit":
       return kitFrom(state, arg);
     case "drop": {
+      if (!state.doc.screens.length) return failStep(state, "no screens to delete");
       const sc = arg ? screenBy(state.doc, arg) : screenOf(state);
       if (!sc) return failStep(state, `no screen called ${arg}`);
       return dropScreen(state, sc.id);
@@ -282,16 +289,15 @@ export function runCmd(state: EditorState, line: string): Step {
     case "w":
       return withLog(state, "saved in this browser", "ok", [{ kind: "save" }]);
     case "e!": {
+      const which = arg.toLowerCase();
+      if (which && which !== "fernway") return failStep(state, "try :e! or :e! fernway");
       const s = draft(state);
-      const ids = idsOf(s);
-      s.doc.screens = placeScreens(sampleScreens(ids, s.doc.user.kits));
-      commitIds(s, ids);
-      s.doc.data = sampleData();
-      s.sel = s.doc.screens[0]?.root.id ?? null;
+      s.doc = which ? fernwayDoc() : sampleDoc();
+      s.sel = defaultSel(s.doc);
       s.multi = [];
       s.undo = [];
       s.redo = [];
-      return withLog(s, "reloaded the sample", "ok", [{ kind: "reset" }, { kind: "fit" }]);
+      return withLog(s, which ? "loaded the Fernway plant shop" : "reloaded the sample", "ok", [{ kind: "reset" }, { kind: "fit" }]);
     }
     case "reg": {
       const r = Object.entries(state.vim.macros);
@@ -315,7 +321,7 @@ export function runCmd(state: EditorState, line: string): Step {
 /** `:size`: `390x844`, a device name, `w+200`, `h-100`, `w500`. With no argument it reports the current size. */
 function sizeCmd(state: EditorState, arg: string): Step {
   const cur = screenOf(state);
-  if (!cur) return failStep(state, "no screens");
+  if (!cur) return failStep(state, NO_SCREENS);
   if (!arg) return withLog(state, `${cur.name} is ${cur.w}×${cur.h}`, "info");
   const preset = arg === "mobile" || has(DEVS, arg);
   const dims = arg.match(/^(\d+)\s*[x×*, ]\s*(\d+)$/);

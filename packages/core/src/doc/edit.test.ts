@@ -5,9 +5,11 @@ import { valid } from "../lang/validate";
 import { renderScreen } from "../render/screen";
 import { themeVars } from "../render/theme-vars";
 import { addDrawnPath, addRole, applyColor, setRoleColor, setStyle } from "./edit";
-import { find, newState } from "./model";
+import { fernwayDoc, find, newState } from "./model";
 import type { EditorState, Screen } from "./model";
 import { env } from "./user";
+
+const fern = () => newState(fernwayDoc());
 
 const must = (s: { ok: boolean; state: EditorState }): EditorState => {
   expect(s.ok).toBe(true);
@@ -16,13 +18,13 @@ const must = (s: { ok: boolean; state: EditorState }): EditorState => {
 
 describe("studio support", () => {
   it("square buttons give --r-btn:3px", () => {
-    const s = must(setStyle(newState(), { btn: "square" }));
+    const s = must(setStyle(fern(), { btn: "square" }));
     expect(themeVars(s.doc, false, false).vars).toContain("--r-btn:3px");
-    expect(themeVars(newState().doc, false, false).vars).toContain("--r-btn:999px");
+    expect(themeVars(fern().doc, false, false).vars).toContain("--r-btn:999px");
   });
 
   it("addRole makes bg-leaf valid and it renders", () => {
-    const s0 = newState();
+    const s0 = fern();
     expect(valid("bg-leaf", env(s0))).toBe(false);
     const s = must(addRole(s0, "leaf", "#3A9D5D"));
     expect(valid("bg-leaf", env(s))).toBe(true);
@@ -33,12 +35,12 @@ describe("studio support", () => {
   });
 
   it("setRoleColor changes --c-pri", () => {
-    const s = must(setRoleColor(newState(), "light", "pri", "#112233"));
+    const s = must(setRoleColor(fern(), "light", "pri", "#112233"));
     expect(themeVars(s.doc, false, false).vars).toContain("--c-pri:#112233");
   });
 
   it("applyColor replaces bg-sky-500 with bg-rose-500", () => {
-    const s0 = newState();
+    const s0 = fern();
     const id = s0.sel as string;
     const node = (find(s0.doc, id) as { node: { t: string[] } }).node;
     node.t.push("bg-sky-500", "fg-ink");
@@ -50,7 +52,7 @@ describe("studio support", () => {
   });
 
   it("addDrawnPath adds the path and the node", () => {
-    const s0 = newState();
+    const s0 = fern();
     const host = s0.doc.screens[0]?.root.id as string;
     const pts: [number, number][] = [[10, 10], [30, 40], [60, 20], [90, 70]];
     const s = must(addDrawnPath(s0, { name: "", hostId: host, points: pts }));
@@ -63,13 +65,13 @@ describe("studio support", () => {
   });
 
   it("suggest for bg-ro lists bg-rose-500", () => {
-    const r = suggest({ text: "bg-ro", cursor: 5, mode: "edit", vocab: vocabFor(newState()) });
+    const r = suggest({ text: "bg-ro", cursor: 5, mode: "edit", vocab: vocabFor(fern()) });
     expect(r.list.map((x) => x.k)).toContain("bg-rose-500");
     expect(r.list.length).toBeLessThanOrEqual(8);
   });
 
   it("paint marks zzz as k-bad", () => {
-    const e = env(newState());
+    const e = env(fern());
     const spans = paint("zzz md:p-4 > row", "edit", e);
     expect(spans.find((x) => x.text === "zzz")?.cls).toBe("k-bad");
     expect(spans.find((x) => x.text === "md:")?.cls).toBe("k-var");
@@ -78,7 +80,7 @@ describe("studio support", () => {
   });
 
   it("vocabFor has Yours after a :def", () => {
-    const s0 = newState();
+    const s0 = fern();
     expect(vocabFor(s0)[0]?.[0]).not.toBe("Yours");
     const s = runPipeline(s0, ":def hero-card col gap-4 p-6").state;
     const g = vocabFor(s);

@@ -108,9 +108,8 @@ export function moveScreen(state: EditorState, id: string, x: number, y: number)
   return okStep(s);
 }
 
-/** Deletes a screen. The last screen can't be deleted. */
+/** Deletes a screen. Deleting the last one leaves a document with no screens. */
 export function dropScreen(state: EditorState, id: string): Step {
-  if (state.doc.screens.length < 2) return failStep(state, "keep at least one screen");
   const i = state.doc.screens.findIndex((x) => x.id === id);
   if (i < 0) return failStep(state, "no such screen");
   const s = draft(state);

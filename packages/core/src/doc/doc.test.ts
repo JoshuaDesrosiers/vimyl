@@ -1,18 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { commitBar } from "../cmd/bar";
 import { runPipeline } from "../cmd/commands";
+import { normalKey } from "../cmd/keys";
 import { valid } from "../lang/validate";
 import { deserialize, serialize } from "./persist";
-import { find, newState } from "./model";
+import { fernwayDoc, find, newState, sampleDoc, walk } from "./model";
 import type { EditorState } from "./model";
 import { matchSel } from "./select";
 import { env, scopeCSS } from "./user";
 
+const fern = () => newState(fernwayDoc());
 const run = (s: EditorState, line: string) => runPipeline(s, line);
 
 describe("edit bar", () => {
   it("replaces classes before > and builds what follows as children", () => {
-    const s0 = newState();
+    const s0 = fern();
     const id = matchSel(s0.doc, "g2")[0] as string;
     const r = commitBar({ ...s0, sel: id }, "edit", "col gap-2 > lip3 + btn \"Go\"");
     const f = find(r.state.doc, id);
@@ -26,7 +28,7 @@ describe("edit bar", () => {
 
 describe(":sel and :add", () => {
   it("selects every chip and adds r-md to each", () => {
-    const r = run(newState(), ":sel chip | add r-md");
+    const r = run(fern(), ":sel chip | add r-md");
     expect(r.ok).toBe(true);
     expect(r.state.multi.length).toBeGreaterThan(1);
     for (const id of r.state.multi) expect(find(r.state.doc, id)?.node.t).toContain("r-md");
@@ -35,7 +37,7 @@ describe(":sel and :add", () => {
 
 describe("screens", () => {
   it(":new tablet goes to the right of the others", () => {
-    const s0 = newState();
+    const s0 = fern();
     const right = Math.max(...s0.doc.screens.map((s) => s.x + s.w + 96));
     const r = run(s0, ":new tablet");
     const sc = r.state.doc.screens[3];
@@ -45,23 +47,57 @@ describe("screens", () => {
   });
 
   it(":size 500x900 makes the screen mobile", () => {
-    const r = run(newState(), ":new tablet | size 500x900");
+    const r = run(fern(), ":new tablet | size 500x900");
     expect(r.state.doc.screens[3]).toMatchObject({ w: 500, h: 900, dev: "mobile" });
   });
 
-  it(":drop refuses the last screen", () => {
-    const r = run(newState(), ":drop | drop");
-    expect(r.state.doc.screens).toHaveLength(1);
-    const last = run(r.state, ":drop");
-    expect(last.ok).toBe(false);
-    expect(last.logs[0]).toEqual({ text: "keep at least one screen", tone: "err" });
-    expect(last.state.doc.screens).toHaveLength(1);
+  it(":drop deletes the last screen too, leaving screens: []", () => {
+    const r = run(fern(), ":drop | drop | drop");
+    expect(r.ok).toBe(true);
+    expect(r.state.doc.screens).toEqual([]);
+    expect(r.state.sel).toBeNull();
+  });
+});
+
+describe("art sample", () => {
+  it("every class in sampleDoc() is valid under its own env", () => {
+    const s = newState(sampleDoc());
+    const e = env(s);
+    const bad: string[] = [];
+    walk(s.doc, (n) => n.t.forEach((t) => valid(t, e) || bad.push(t)));
+    expect(bad).toEqual([]);
+    expect(s.doc.screens[0]).toMatchObject({ name: "Studio", dev: "desktop", w: 1280, h: 800, x: 40, y: 40 });
+  });
+});
+
+describe("documents with no screens", () => {
+  const empty = (): EditorState => run(fern(), ":drop | drop | drop").state;
+
+  it(":run, j and Tab on an empty document do not throw", () => {
+    const s = empty();
+    const r = run(s, ":run");
+    expect(r.ok).toBe(false);
+    expect(r.logs[0]?.text).toBe("add a screen first: :new phone");
+    expect(() => normalKey(s, { key: "j" })).not.toThrow();
+    expect(() => normalKey(s, { key: "Tab" })).not.toThrow();
+    expect(commitBar(s, "child", "btn").ok).toBe(false);
+    expect(deserialize(serialize(s.doc)).ok).toBe(true);
+  });
+
+  it(":new phone then works, and u brings the dropped screen back", () => {
+    const s = empty();
+    const r = run(s, ":new phone");
+    expect(r.ok).toBe(true);
+    expect(r.state.doc.screens[0]).toMatchObject({ x: 40, y: 40 });
+    expect(r.state.sel).toBe(r.state.doc.screens[0]?.root.id);
+    const back = normalKey(s, { key: "u" }).state;
+    expect(back.doc.screens).toHaveLength(1);
   });
 });
 
 describe("your vocabulary", () => {
   it(":def with a bad class fails; a good one becomes valid", () => {
-    const s0 = newState();
+    const s0 = fern();
     const bad = run(s0, ":def hero-card col nonsense-class");
     expect(bad.ok).toBe(false);
     expect(bad.logs[0]?.text).toBe("not classes: nonsense-class");
@@ -73,7 +109,7 @@ describe("your vocabulary", () => {
   });
 
   it(":mk bundles the style classes and keeps content", () => {
-    const s0 = newState();
+    const s0 = fern();
     const id = matchSel(s0.doc, "g2")[0] as string;
     const s1 = commitBar({ ...s0, sel: id }, "edit", 'col gap-3 p-4 "Hi" click-back').state;
     const r = run(s1, ":mk box");
@@ -93,7 +129,7 @@ describe("your vocabulary", () => {
 
 describe("save and load", () => {
   it("round-trips a document", () => {
-    const s = run(newState(), ":def hero-card col gap-4 p-6 | path wave2 M0 50 L100 50 | set CART=5").state;
+    const s = run(fern(), ":def hero-card col gap-4 p-6 | path wave2 M0 50 L100 50 | set CART=5").state;
     const back = deserialize(serialize(s.doc));
     expect(back.ok).toBe(true);
     if (back.ok) expect(back.doc).toEqual(s.doc);

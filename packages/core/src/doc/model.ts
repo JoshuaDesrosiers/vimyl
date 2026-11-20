@@ -190,8 +190,8 @@ export function sampleScreens(ids: { next(): string }, kits: Record<string, stri
 /** The data the sample starts with. */
 export const sampleData = (): Data => ({ NAME: "Sam", CART: 2, TAB: 1, SAVED: false, SHEET: false, TOAST: false, HIDEDOCK: false });
 
-/** The reference sample: Home, Product and Cart phone screens. */
-export function sampleDoc(): Doc {
+/** The Fernway plant-shop sample from the reference: Home, Product and Cart phone screens. */
+export function fernwayDoc(): Doc {
   const ids = makeIds(1);
   return {
     screens: placeScreens(sampleScreens(ids)),
@@ -203,6 +203,61 @@ export function sampleDoc(): Doc {
     brand: {},
     assets: {},
     user: { pats: {}, kits: {}, css: "" },
+    paths: {},
+    uid: ids.peek(),
+  };
+}
+
+/** The Studio screen's tree expression: one line, the parts joined with single spaces. */
+const ART_SRC: string = [
+  "screen rel bg-zinc-800 >",
+  "(at-170,70 w-[940px] h-[620px] bg-white sh-xl clip click-set-PANEL=0 >",
+  "(path-blob w-[300px] h-[280px] fill-orange-200 stroke-transparent at-560,70)",
+  "+ (path-swoosh w-[640px] h-[380px] sw-12 stroke-violet-500 at-150,140 draw)",
+  "+ (path-loop w-[420px] h-[170px] sw-8 stroke-sky-400 at-80,380 draw)",
+  "+ (path-scribble w-[260px] h-[120px] sw-2 stroke-zinc-800 at-600,400 draw)",
+  "+ (path-spark sz-14 fill-amber-300 stroke-transparent at-820,60))",
+  "+ (abs pin-t pin-x row btw vmid px-4 py-1.5 bg-zinc-900/90 fg-zinc-300 z-20 >",
+  '(row vmid gap-4 t-sm med > "Gallery" fg-white + ico-build + ico-auto_fix_high + ico-select_all)',
+  "+ (row vmid gap-1 > (atool on*PANEL==1 click-set-PANEL=1 > ico-brush) + (atool > ico-blur_on) + (atool > ico-ink_eraser)",
+  "+ (atool on*PANEL==2 click-set-PANEL=2 > ico-layers) + (sz-7 ml-2 r-full bg-violet-500 b-2 b-white click-set-PANEL=3)))",
+  "+ (abs pin-l ml-3 mt-[220px] col vmid gap-3 p-1.5 r-2xl bg-zinc-900/90 fg-zinc-400 >",
+  "(w-7 h-36 r-full bg-zinc-700 col end > h-20 r-full bg-zinc-300) + (sz-7 r-lg b b-zinc-600)",
+  "+ (w-7 h-28 r-full bg-zinc-700 col end > h-12 r-full bg-zinc-400) + ico-undo + ico-redo)",
+  "+ (abs pin-tr mt-14 mr-24 w-[380px] r-2xl bg-zinc-900 fg-zinc-200 sh-xl row clip in-pop z-30 hidden*PANEL!=1 >",
+  '(col w-32 p-2 gap-1 bg-black/30 t-xs > (item on > "Sketching") + (item > "Inking") + (item > "Painting") + (item > "Airbrush"))',
+  '+ (col grow p-2 gap-1 t-xs > (col gap-1 p-2 r-lg bg-white/10 > "6B Pencil" + (path-scribble h-6 w-full sw-2))',
+  '+ (col gap-1 p-2 r-lg > "Studio Pen" + (path-wave h-6 w-full sw-4)) + (col gap-1 p-2 r-lg > "Soft Brush" + (path-swoosh h-6 w-full sw-7 fg-zinc-500))))',
+  "+ (abs pin-tr mt-14 mr-10 w-64 p-3 r-2xl bg-zinc-900 fg-zinc-200 sh-xl col gap-2 in-pop z-30 hidden*PANEL!=2 >",
+  '(row btw vmid px-1 > "Layers" semi + ico-add) + (layer on > (sz-10 r-md bg-white) + "Line art" grow t-sm + ico-check_box)',
+  '+ (layer > (sz-10 r-md bg-orange-200) + "Color" grow t-sm + ico-check_box) + (layer > (sz-10 r-md bg-zinc-100) + "Paper" grow t-sm + ico-check_box))',
+  "+ (abs pin-tr mt-14 mr-4 w-72 p-4 r-2xl bg-zinc-900 fg-zinc-200 sh-xl col gap-4 in-pop z-30 hidden*PANEL!=3 >",
+  '(row btw vmid > "Color" semi + "Disc" t-xs fg-zinc-500) + (wheel sz-52 r-full self-c sh-lg b-4 b-zinc-900)',
+  "+ (row btw > (sz-8 r-full bg-violet-500 b-2 b-white) + (sz-8 r-full bg-orange-400) + (sz-8 r-full bg-sky-400) + (sz-8 r-full bg-amber-300) + (sz-8 r-full bg-zinc-800 b b-zinc-600)))",
+].join(" ");
+
+/** The first-run sample: a drawing-app prototype on one desktop screen, with its own user classes and CSS. */
+export function sampleDoc(): Doc {
+  const ids = makeIds(1);
+  const sc = makeScreen(ids, {}, "Studio", "desktop", ART_SRC);
+  return {
+    screens: placeScreens([sc]),
+    data: { PANEL: 0 },
+    theme: "fern",
+    dark: false,
+    lofi: false,
+    style: defaultStyle(),
+    brand: {},
+    assets: {},
+    user: {
+      pats: {
+        atool: "sz-9 r-lg mid hov:bg-white/10 on:bg-white/10 on:fg-violet-300",
+        item: "px-3 py-2 r-lg on:bg-violet-500 on:fg-white",
+        layer: "row vmid gap-3 p-2 r-xl bg-white/5 on:bg-violet-500/80",
+      },
+      kits: {},
+      css: ".wheel{ background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red) }",
+    },
     paths: {},
     uid: ids.peek(),
   };

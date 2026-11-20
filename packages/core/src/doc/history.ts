@@ -14,6 +14,7 @@ export function pushUndo(s: EditorState, prev?: EditorState["doc"]["screens"]): 
 const keepSel = (s: EditorState): void => {
   if (s.sel && !find(s.doc, s.sel)) s.sel = null;
   s.multi = s.multi.filter((id) => find(s.doc, id));
+  if (!s.sel) s.sel = s.doc.screens[0]?.root.id ?? null;
 };
 
 /** Steps back one change. Does nothing when there is nothing to undo. */

@@ -37,11 +37,7 @@ function boot(): EditorState {
       /* private mode or bad save: fall through */
     }
   }
-  const st = newState(sampleDoc());
-  const home = st.doc.screens[0];
-  const dock = home?.root.k.find((n) => n.t.includes("mobdock"));
-  st.sel = (dock ?? home?.root)?.id ?? null;
-  return st;
+  return newState(sampleDoc());
 }
 
 export const app: App = {

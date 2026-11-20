@@ -87,7 +87,7 @@ export function dupN(state: EditorState, n: number): Step {
 
 /**
  * Deletes the targets and yanks them. With one selected element and `n` above 1, it deletes `n` siblings from there.
- * On a screen root it deletes the screen instead (never the last one).
+ * On a screen root it deletes the screen instead (the last one too).
  */
 export function delN(state: EditorState, n: number): Step {
   const T0 = targets(state).filter((f) => f.parent);

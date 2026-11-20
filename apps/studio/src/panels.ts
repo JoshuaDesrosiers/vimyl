@@ -58,10 +58,9 @@ function renderLayers(): void {
   const st = cur();
   const path = new Set<string>();
   for (let f = find(st.doc, st.sel); f; f = f.parent ? find(st.doc, f.parent.id) : null) path.add(f.node.id);
-  const many = st.doc.screens.length > 1;
   let h = "";
   st.doc.screens.forEach((sc, si) => {
-    h += `<div class="lrow scrrow${st.sel === sc.root.id ? " on" : ""}" data-id="${sc.root.id}" style="--d:0"><span class="ms">${devIco(sc.dev)}</span><span class="ln">${esc(sc.name)}</span><span class="lm">${slug(sc.name)}</span>${many ? `<button class="ldel" data-delscr="${si}" title="Delete ${esc(sc.name)} (dd)" aria-label="Delete ${esc(sc.name)}"><span class="ms">delete</span></button>` : ""}</div>`;
+    h += `<div class="lrow scrrow${st.sel === sc.root.id ? " on" : ""}" data-id="${sc.root.id}" style="--d:0"><span class="ms">${devIco(sc.dev)}</span><span class="ln">${esc(sc.name)}</span><span class="lm">${slug(sc.name)}</span>${`<button class="ldel" data-delscr="${si}" title="Delete ${esc(sc.name)} (dd)" aria-label="Delete ${esc(sc.name)}"><span class="ms">delete</span></button>`}</div>`;
     const w = (n: typeof sc.root, d: number): void => {
       for (const c of n.k) {
         const hid = app.hidden.has(c.id),
@@ -619,7 +618,8 @@ function renderToolbar(): void {
   document.querySelectorAll<HTMLElement>("[data-fid]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.fid === "lo") === st.doc.lofi)));
   document.querySelectorAll<HTMLElement>("[data-st]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.st === st.state)));
   document.querySelectorAll<HTMLElement>("[data-bm]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.bm === "dark") === st.doc.dark)));
-  $("#fileSub").textContent = `Fernway app · ${st.doc.screens.length} screens`;
+  const n = st.doc.screens.length;
+  $("#fileSub").textContent = n ? `${st.doc.screens[0]?.name ?? ""} · ${n} screen${n > 1 ? "s" : ""}` : "No screens";
 }
 onRender(renderToolbar);
 document.querySelectorAll<HTMLElement>("[data-fid]").forEach((b) => b.addEventListener("click", () => dispatch(runCmd(app.st, b.dataset.fid === "lo" ? "lo" : "hi"), { quiet: true })));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { sampleDoc } from "../doc/model";
+import { fernwayDoc, sampleDoc, walk } from "../doc/model";
 import type { Doc, Screen } from "../doc/model";
 import type { Node } from "../types";
 import { renderScreen } from "./screen";
@@ -7,18 +7,31 @@ import { renderScreen } from "./screen";
 const screenOf = (doc: Doc, root: Node): Screen => ({ id: "s", name: "T", dev: "mobile", w: 390, h: 844, x: 0, y: 0, root });
 const node = (id: string, t: string[], k: Node[] = []): Node => ({ id, t, k });
 const render = (root: Node, over: Partial<Doc> = {}, animIds?: Set<string>) => {
-  const doc: Doc = { ...sampleDoc(), ...over };
+  const doc: Doc = { ...fernwayDoc(), ...over };
   return renderScreen(screenOf(doc, root), { doc, run: null, animIds });
 };
 
 describe("html render", () => {
   it("renders the sample Home screen with ids and theme variables", () => {
-    const doc = sampleDoc();
+    const doc = fernwayDoc();
     const r = renderScreen(doc.screens[0] as Screen, { doc, run: null });
     expect(r.html).toContain('id="n-');
     expect(r.html).toContain("--c-pri");
     expect(r.html).not.toContain("undefined");
     expect(r.css).not.toContain("undefined");
+  });
+
+  it("renders the art sample with no undefined and hides the three panels while PANEL is 0", () => {
+    const doc = sampleDoc();
+    const r = renderScreen(doc.screens[0] as Screen, { doc, run: null });
+    expect(r.html).not.toContain("undefined");
+    expect(r.css).not.toContain("undefined");
+    const panels: string[] = [];
+    walk(doc, (n) => {
+      if (n.t.some((t) => /^hidden\*PANEL!=[123]$/.test(t))) panels.push(n.id);
+    });
+    expect(panels).toHaveLength(3);
+    for (const id of panels) expect(r.hidden.has(id)).toBe(true);
   });
 
   it("puts hidden*!X in the hidden set", () => {

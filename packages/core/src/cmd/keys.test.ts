@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { find, newState } from "../doc/model";
+import { fernwayDoc, find, newState } from "../doc/model";
 import type { EditorState } from "../doc/model";
 import { matchSel } from "../doc/select";
 import { runPipeline } from "./commands";
@@ -10,7 +10,7 @@ const press = (s: EditorState, keys: string): EditorState => [...keys].reduce((s
 
 /** A state with the first child of the Home screen's 4-card grid selected. */
 const onCard = (): { s: EditorState; grid: string } => {
-  const s0 = newState();
+  const s0 = newState(fernwayDoc());
   const grid = matchSel(s0.doc, "g2")[0] as string;
   return { s: { ...s0, sel: find(s0.doc, grid)?.node.k[0]?.id ?? null }, grid };
 };

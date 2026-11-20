@@ -15,7 +15,10 @@ const screenById = (id: string): Screen | undefined => app.st.doc.screens.find((
 export function startRun(screenId: string | null): void {
   commitIfOpen();
   const sc = screenId ? screenById(screenId) : screenOf(app.st);
-  if (!sc) return;
+  if (!sc) {
+    log("add a screen first: :new phone", "err");
+    return;
+  }
   const run = coreStart(app.st.doc, sc.id);
   app.run = { ...run, start: sc.id };
   player.hidden = false;

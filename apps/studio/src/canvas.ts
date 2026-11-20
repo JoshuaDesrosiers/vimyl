@@ -49,11 +49,10 @@ function paintWorld(): void {
     css.push(r.css);
     r.hidden.forEach((id) => app.hidden.add(id));
     r.fonts.forEach(ensureFont);
-    const many = st.doc.screens.length > 1;
     html +=
       `<figure class="scr${sel && sel.screen.id === sc.id ? " cur" : ""}" data-s="${si}" style="left:${sc.x}px;top:${sc.y}px">` +
       `<figcaption data-root="${sc.root.id}" title="Drag to move · double-click to rename"><span class="ms capi">${devIco(sc.dev)}</span><span class="capn">${esc(sc.name)}</span> <span class="capm">${sc.w}×${sc.h} · ${bpOf(sc.w)}</span>` +
-      (many ? `<button class="capx" data-delscr="${si}" title="Delete screen (:drop)" aria-label="Delete ${esc(sc.name)}"><span class="ms">delete</span></button>` : "") +
+      (`<button class="capx" data-delscr="${si}" title="Delete screen (:drop)" aria-label="Delete ${esc(sc.name)}"><span class="ms">delete</span></button>`) +
       `</figcaption>${r.html}` +
       `<i class="rz rz-r" data-rz="r" data-s="${si}" title="Drag to resize width"></i><i class="rz rz-b" data-rz="b" data-s="${si}" title="Drag to resize height"></i><i class="rz rz-c" data-rz="c" data-s="${si}" title="Drag to resize · double-click to reset"></i></figure>`;
   });
@@ -61,6 +60,7 @@ function paintWorld(): void {
   world.querySelectorAll<HTMLElement>(".dev>.nd").forEach((r) => (scroll[r.dataset.id ?? ""] = r.scrollTop));
   world.innerHTML = html;
   worldSize(st);
+  emptyHint(!st.doc.screens.length);
   $("#gen").textContent = css.join("\n");
   $("#ucss").textContent = renderUserCSS(st.doc);
   world.querySelectorAll<HTMLElement>(".dev>.nd").forEach((r) => {
@@ -84,6 +84,16 @@ function paintWorld(): void {
 let playT = 0;
 let lastReveal: string | null = null;
 onRender(paintWorld);
+
+/** With no screens, the canvas says how to add one. */
+const hint = document.createElement("div");
+hint.className = "emptyhint";
+hint.innerHTML = `<span class="ms">add_box</span><b>No screens yet</b><small>Press <kbd>+</kbd> up top, or type <kbd>:new phone</kbd>, <kbd>:new tablet</kbd>, <kbd>:new desktop</kbd> or <kbd>:new canvas</kbd></small>`;
+hint.style.cssText = "position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text-3);font-size:13px;text-align:center;pointer-events:none";
+vp.appendChild(hint);
+function emptyHint(on: boolean): void {
+  hint.hidden = !on;
+}
 
 function worldSize(st: EditorState): void {
   let w = 0,

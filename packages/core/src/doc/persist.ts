@@ -119,7 +119,7 @@ export function deserialize(json: string): { ok: true; doc: Doc } | { ok: false;
   }
   if (!isObj(o)) return { ok: false, msg: "not a Griddle save" };
   if (o["v"] !== undefined && o["v"] !== 1) return { ok: false, msg: `unknown save version ${String(o["v"])}` };
-  if (!Array.isArray(o["screens"]) || !o["screens"].length) return { ok: false, msg: "the save has no screens" };
+  if (!Array.isArray(o["screens"])) return { ok: false, msg: "the save has no screens list" };
 
   const list: Placeable[] = [];
   let top = 0;

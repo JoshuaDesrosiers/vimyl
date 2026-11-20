@@ -2,10 +2,10 @@ import type { Node } from "../types";
 import { lex } from "../lang/lex";
 import { pushUndo } from "../doc/history";
 import type { BarMode, EditorState, Step } from "../doc/model";
-import { clone, draft, find, logInfo, logOk, okStep } from "../doc/model";
+import { clone, draft, failStep, find, logInfo, logOk, okStep } from "../doc/model";
 import { matchSel } from "../doc/select";
 import { applyDiff, buildIn } from "../doc/tree";
-import { runPipeline } from "./commands";
+import { NO_SCREENS, runPipeline } from "./commands";
 
 /** Splits tokens at the first top-level `>`: the target's own classes, and the children expression (or null). */
 export function topSplit(T: readonly string[]): [string[], string[] | null] {
@@ -126,6 +126,7 @@ export function commitBar(
     return { ...r, logs: [logInfo(v), ...r.logs] };
   }
 
+  if (!s.doc.screens.length) return failStep(s, NO_SCREENS);
   ensureSel(s);
   const target = s.sel;
   const multi = mode === "edit" && s.multi.length > 1;

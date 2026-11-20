@@ -1,6 +1,6 @@
 import { previewBar, commitBar, cancelBar, find, lex, strip, suggest, paint, env, vocabFor, esc } from "@griddle/core";
 import type { BarMode } from "@griddle/core";
-import { $, app, cur, dispatch, render, onRender, onEffect, playIds } from "./store";
+import { $, app, cur, dispatch, log, render, onRender, onEffect, playIds } from "./store";
 
 const bIn = $<HTMLInputElement>("#bIn");
 const bHl = $("#bHl");
@@ -70,6 +70,11 @@ onRender(updateMode);
 /* ── open, preview, commit, cancel ── */
 export function openBar(mode: BarMode, seed?: string, clear?: boolean): void {
   let st = app.st;
+  if (mode !== "cmd" && !st.doc.screens.length) {
+    log("add a screen first: :new phone", "err");
+    bIn.blur();
+    return;
+  }
   if (mode !== "cmd" && !find(st.doc, st.sel)) {
     const root = st.doc.screens[0]?.root.id ?? null;
     st = { ...st, sel: root };
