@@ -248,3 +248,20 @@ export { runCmd } from "./cmd/commands";
 export { CMDS } from "./cmd/commands";
 /** Handles one normal-mode key. */
 export { normalKey } from "./cmd/keys";
+
+/** Escapes `& < > "` for HTML. */
+export { esc } from "./render/escape";
+/** Theme variables (`--c-*`, `--f-*`, `--r-*`) and the fonts to load. */
+export { themeVars, fontOf } from "./render/theme-vars";
+/** The device chrome markup. */
+export { chrome } from "./render/chrome";
+export type { NodeOpts, Acc } from "./render/node";
+/** Renders one node and its children, collecting CSS, hidden ids and fonts. */
+export { renderNode } from "./render/node";
+export type { RenderOpts, Rendered } from "./render/screen";
+/** Renders a screen to `{ html, css, hidden, fonts }`. */
+export { renderScreen } from "./render/screen";
+/** The document's raw CSS, scoped and ready for a style element. */
+export { renderUserCSS } from "./render/screen";
+/** The canvas stylesheet copied from the mockup. */
+export { BASE_CSS } from "./render/base.css";

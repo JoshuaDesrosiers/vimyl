@@ -1,12 +1,12 @@
 # Tasks: HTML Render
 
-- [ ] 1. `escape.ts`, `theme-vars.ts` and `chrome.ts`.
+- [x] 1. `escape.ts`, `theme-vars.ts` and `chrome.ts`.
   - _R1.3, R1.4, R2.6_
-- [ ] 2. `node.ts` and `screen.ts`.
+- [x] 2. `node.ts` and `screen.ts`.
   - _R1, R2, R3_
-- [ ] 3. `base.css.ts`: copy the canvas rules from the `<style>` in `design/griddle-type.html`. Grep for the selectors listed in design.md and copy those blocks only.
+- [x] 3. `base.css.ts`: copy the canvas rules from the `<style>` in `design/griddle-type.html`. Grep for the selectors listed in design.md and copy those blocks only.
   - _R2_
-- [ ] 4. One test file, `render/render.test.ts`, covering:
+- [x] 4. One test file, `render/render.test.ts`, covering:
   - rendering the sample Home screen: it contains `id="n-`, has a `--c-pri` variable and no `undefined`;
   - `hidden*!X` lands in `hidden`;
   - `hov:bg-pri` gives a `:hover` rule;

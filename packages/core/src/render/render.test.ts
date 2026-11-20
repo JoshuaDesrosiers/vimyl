@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { sampleDoc } from "../doc/model";
+import type { Doc, Screen } from "../doc/model";
+import type { Node } from "../types";
+import { renderScreen } from "./screen";
+
+const screenOf = (doc: Doc, root: Node): Screen => ({ id: "s", name: "T", dev: "mobile", w: 390, h: 844, x: 0, y: 0, root });
+const node = (id: string, t: string[], k: Node[] = []): Node => ({ id, t, k });
+const render = (root: Node, over: Partial<Doc> = {}, animIds?: Set<string>) => {
+  const doc: Doc = { ...sampleDoc(), ...over };
+  return renderScreen(screenOf(doc, root), { doc, run: null, animIds });
+};
+
+describe("html render", () => {
+  it("renders the sample Home screen with ids and theme variables", () => {
+    const doc = sampleDoc();
+    const r = renderScreen(doc.screens[0] as Screen, { doc, run: null });
+    expect(r.html).toContain('id="n-');
+    expect(r.html).toContain("--c-pri");
+    expect(r.html).not.toContain("undefined");
+    expect(r.css).not.toContain("undefined");
+  });
+
+  it("puts hidden*!X in the hidden set", () => {
+    const r = render(node("a", ["col"], [node("b", ["hidden*!X"])]));
+    expect(r.hidden.has("b")).toBe(true);
+    expect(r.hidden.has("a")).toBe(false);
+  });
+
+  it("writes a :hover rule for hov:bg-pri", () => {
+    const r = render(node("a", ["hov:bg-pri"]));
+    expect(r.css).toContain("#n-a:hover,#n-a.pv-hov{");
+  });
+
+  it("renders lo-fi text as bars", () => {
+    const r = render(node("a", ['"Hello world"']), { lofi: true });
+    expect(r.html).toContain('class="tx lo"');
+    expect(r.html).not.toContain("Hello");
+  });
+
+  it("draws a path only when its id is in animIds", () => {
+    const root = node("a", [], [node("p", ['path-"M0 0L10 10"', "draw"])]);
+    expect(render(root).html).not.toContain("pth draw");
+    expect(render(root, {}, new Set(["p"])).html).toContain("pth draw");
+  });
+
+  it("escapes <b> inside text", () => {
+    const r = render(node("a", ['"<b>hi</b>"']));
+    expect(r.html).toContain("&lt;b&gt;hi&lt;/b&gt;");
+    expect(r.html).not.toContain("<b>");
+  });
+});
