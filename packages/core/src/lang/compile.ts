@@ -22,6 +22,7 @@ export function newCompiled(): Compiled {
     content: null,
     anim: null,
     loop: null,
+    lazy: null,
     stg: false,
     isOn: false,
     solid: false,
@@ -197,6 +198,14 @@ export function applyTok(tok: string, R: Compiled, b: Bucket, ctx: Ctx, depth = 
   }
   if (tok === "stg") {
     R.stg = true;
+    return true;
+  }
+  if (tok === "lazy") {
+    R.lazy = 350;
+    return true;
+  }
+  if ((m = tok.match(/^lazy-(\d{1,5})$/))) {
+    R.lazy = Math.min(+(m[1] as string), 10000);
     return true;
   }
   if (tok === "grab") {

@@ -21,6 +21,8 @@ const rows: [string, string, boolean][] = [
   ["bg-pri/20", "color", true],
   ["hov:lift", "motion", true],
   ["in-up", "motion", true],
+  ["lazy", "motion", true],
+  ["lazy-1200", "motion", true],
   ['"Hello"', "content", true],
   ["click-Cart", "act", true],
   ["hidden*!MENU", "data", true],

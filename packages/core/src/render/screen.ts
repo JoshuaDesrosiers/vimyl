@@ -33,7 +33,7 @@ export function renderScreen(screen: Screen, opts: RenderOpts): Rendered {
     data: run ? run.data : doc.data,
     style: doc.style,
   };
-  const acc: Acc = { css: [], hidden: new Set(), fonts: new Set() };
+  const acc: Acc = { css: [], hidden: new Set(), fonts: new Set(), lazy: 0 };
   const tv = themeVars(doc, doc.dark, doc.lofi);
   for (const f of tv.fonts) acc.fonts.add(f);
   const nodes = renderNode(screen.root, ctx, opts, acc, null, 0);

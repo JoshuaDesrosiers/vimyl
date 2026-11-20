@@ -26,7 +26,16 @@ export interface Acc {
   css: string[];
   hidden: Set<string>;
   fonts: Set<string>;
+  /** Animating lazy elements rendered so far, which sets each one's turn to arrive. */
+  lazy: number;
 }
+
+/** A stable hash of a node id, 0 to 179, that jitters lazy arrival. */
+const lazyJitter = (id: string): number => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h % 180;
+};
 
 /** Declarations as `k:v;k:v`. */
 export const decls = (o: Decls): string =>
@@ -95,8 +104,15 @@ export function renderNode(
   if (!ctx.lofi) for (const f of R.fonts ?? []) acc.fonts.add(f);
   const animating = !!opts.animIds?.has(n.id);
 
+  const lazy = R.lazy !== null;
+  const lz = lazy && animating;
+  if (lazy) {
+    base["isolation"] = "isolate";
+    if (!base["position"]) base["position"] = "relative";
+  }
+
   const names: string[] = [];
-  if (R.anim && animating) names.push("gin-" + R.anim);
+  if (R.anim && animating && !lz) names.push("gin-" + R.anim);
   if (R.loop) names.push("gl-" + R.loop);
   if (names.length) {
     base["animation-name"] = names.join(",");
@@ -133,7 +149,11 @@ export function renderNode(
     if (n.id === opts.tgt && n.id !== opts.sel) cls += " is-tgt";
     if (opts.made?.has(n.id)) cls += " is-new";
   }
-  const st = parent?.stg ? ` style="--stg:${idx * 70}ms"` : "";
+  if (lz) cls += " lz";
+  const vars: string[] = [];
+  if (parent?.stg) vars.push(`--stg:${idx * 70}ms`);
+  if (lz) vars.push(`--lz:${(R.lazy ?? 0) + acc.lazy++ * 160 + lazyJitter(n.id)}ms`);
+  const st = vars.length ? ` style="${vars.join(";")}"` : "";
   const kids = n.k.map((k, i) => renderNode(k, ctx, opts, acc, R, i)).join("");
   return `<div class="${esc(cls)}" id="${esc(id)}" data-id="${esc(n.id)}"${st}>${inner}${kids}</div>`;
 }

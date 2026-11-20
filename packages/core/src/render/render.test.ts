@@ -83,4 +83,18 @@ describe("html render", () => {
     expect(r.html).toContain("&lt;b&gt;hi&lt;/b&gt;");
     expect(r.html).not.toContain("<b>");
   });
+
+  it("gives animating lazy siblings an lz class and staggered --lz delays", () => {
+    const root = node("a", [], [node("x", ["lazy"]), node("y", ["lazy"])]);
+    const html = render(root, {}, new Set(["x", "y"])).html;
+    expect(html.match(/class="nd lz"/g)).toHaveLength(2);
+    const [x, y] = [...html.matchAll(/--lz:(\d+)ms/g)].map((m) => +(m[1] as string));
+    expect(Math.abs((y as number) - (x as number))).toBeGreaterThanOrEqual(160);
+  });
+
+  it("keeps position:relative on lazy elements without animIds, but no lz", () => {
+    const r = render(node("a", [], [node("x", ["lazy"])]));
+    expect(r.html).not.toContain("lz");
+    expect(r.css).toContain("position:relative");
+  });
 });

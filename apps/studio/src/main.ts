@@ -1,11 +1,17 @@
 import "./studio.css";
-import { normalKey, serialize } from "@griddle/core";
+import { normalKey, serialize, BASE_CSS } from "@griddle/core";
 import { app, dispatch, log, onEffect, playIds, render, SAVEKEY } from "./store";
 import { fit, zoomBy, setSpace, placeTag } from "./canvas";
 import "./bar";
 import "./panels";
 import { closeRun, goBack, restart } from "./player";
 import "./draw";
+
+// Core canvas rules go first, so studio.css (copied from the mockup) still wins where both define a rule.
+const baseStyle = document.createElement("style");
+baseStyle.id = "base";
+baseStyle.textContent = BASE_CSS;
+document.head.prepend(baseStyle);
 
 /* ── effects that don't belong to a module ── */
 onEffect("play", () => {

@@ -71,6 +71,8 @@ export interface Compiled {
   src?: string;
   anim: string | null;
   loop: string | null;
+  /** Base wait in ms of the lazy skeleton, or null when the element is not lazy. */
+  lazy: number | null;
   stg: boolean;
   isOn: boolean;
   solid: boolean;

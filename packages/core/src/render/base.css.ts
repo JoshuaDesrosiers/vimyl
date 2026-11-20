@@ -43,6 +43,10 @@ export const BASE_CSS = String.raw`.ms{font-family:"Material Symbols Outlined";f
 @keyframes gl-wiggle{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}
 @keyframes gl-bounce{40%{transform:translateY(-8px)}60%{transform:translateY(0)}80%{transform:translateY(-3px)}}
 @media (prefers-reduced-motion:reduce){.dev .nd{animation:none!important;transition:none}}
+.dev .nd.lz::after{content:"";position:absolute;inset:0;z-index:99;border-radius:inherit;pointer-events:none;background:linear-gradient(100deg,var(--c-line) 30%,color-mix(in srgb,var(--c-line) 55%,var(--c-card)) 50%,var(--c-line) 70%);background-size:250% 100%;animation:glz-shim 1.1s linear infinite,glz-out .35s var(--lz,0ms) forwards}
+@keyframes glz-shim{from{background-position:100% 0}to{background-position:-150% 0}}
+@keyframes glz-out{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.dev .nd.lz::after{display:none}}
 .dev .nd.is-multi:not(.is-sel){outline:1.5px dashed var(--k-data);outline-offset:-1.5px}
 .dev .nd.is-match{outline:2px solid var(--k-data);outline-offset:-2px}
 .pdev .nd.act{cursor:pointer}
