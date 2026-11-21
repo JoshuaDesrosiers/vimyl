@@ -98,3 +98,10 @@ requestAnimationFrame(() => {
   playIds(null, 2600);
   render();
 });
+
+// Dev-only handle for scripted demos and probes; not in production builds.
+if (import.meta.env.DEV) {
+  void Promise.all([import("@vimyl/core"), import("./canvas")]).then(([core, canvas]) => {
+    Object.assign(window, { __V: { app, dispatch, render, core, setSel: canvas.setSel, fit: canvas.fit } });
+  });
+}

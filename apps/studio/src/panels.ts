@@ -42,7 +42,7 @@ import {
 } from "@vimyl/core";
 import type { Theme } from "@vimyl/core";
 import { $, app, cur, dispatch, log, onRender, render, toast, playIds } from "./store";
-import { insertToken, shownTokens, dropTokenInBar, commitIfOpen } from "./bar";
+import { insertToken, shownTokens, dropTokenInBar, commitIfOpen, openBar } from "./bar";
 import { renameIn, setSel, fit, zoomBy } from "./canvas";
 import { GFONTS, ensureFont, previewFonts } from "./fonts";
 import { addFiles } from "./images";
@@ -120,13 +120,21 @@ function renderSelBox(): void {
   box.innerHTML = `<div class="selname"><span class="ms">${iconOf(f.node)}</span>${esc(nameOf(f.node))}<small>${f.node.k.length} inside</small></div><div class="chips">${
     shown.map((t, i) => `<span class="tchip"><span class="k-${valid(t, e) ? catOf(t) : "bad"}">${esc(t)}</span><button data-rm="${i}" title="Remove ${esc(t)}" aria-label="Remove ${esc(t)}"><span class="ms">close</span></button></span>`).join("") ||
     `<span style="color:var(--text-3);font-size:12px">No classes yet</span>`
-  }</div>`;
+  }</div><div class="selacts">${
+    f.parent ? `<button data-add="before" title="Add before (O)"><span class="ms">vertical_align_top</span>Before</button><button data-add="sib" title="Add after, as a sibling (o)"><span class="ms">add_row_below</span>After</button>` : ""
+  }<button data-add="child" title="Add inside, as the last child (Tab)"><span class="ms">subdirectory_arrow_right</span>Inside</button></div>`;
 }
 onRender(renderSelBox);
 $("#selbox").addEventListener("pointerdown", (e) => {
   if ((e.target as HTMLElement).closest("[data-rm]")) e.preventDefault();
 });
 $("#selbox").addEventListener("click", (e) => {
+  const add = (e.target as HTMLElement).closest<HTMLElement>("[data-add]");
+  if (add) {
+    commitIfOpen();
+    openBar(add.dataset.add as "child" | "sib" | "before");
+    return;
+  }
   const b = (e.target as HTMLElement).closest<HTMLElement>("[data-rm]");
   if (!b || !app.st.sel) return;
   const i = +(b.dataset.rm ?? 0);
