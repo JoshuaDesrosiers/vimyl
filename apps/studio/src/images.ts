@@ -1,4 +1,4 @@
-import { addAsset, applyImage } from "@griddle/core";
+import { addAsset, applyImage } from "@viddle/core";
 import { app, dispatch, toast } from "./store";
 
 /** Reads an image file as a data URL, scaling big photos down to 1400px. */

@@ -2,13 +2,13 @@
 inclusion: always
 ---
 
-# Product: Griddle
+# Product: Viddle
 
 **Tagline:** Design by typing. Vim, meet design.
 
-Griddle is a keystroke-first UI prototyper. You click an element and type short, witty classes. You add children with a few keys. You get a clickable, data-driven prototype without ever seeing code.
+Viddle is a keystroke-first UI prototyper. You click an element and type short, witty classes. You add children with a few keys. You get a clickable, data-driven prototype without ever seeing code.
 
-**Reference implementation:** `design/griddle-type.html` is a working single-file mockup. It defines how everything should look and behave. Its script, extracted for reading, is `design/reference/griddle-type.js` (about 1200 long lines). Every table and rule in Griddle comes from there. **Grep it by name** (for example `function util`, `const KITS=`, `case"size"`). Do not read the whole file.
+**Reference implementation:** `design/griddle-type.html` is a working single-file mockup. It defines how everything should look and behave. Its script, extracted for reading, is `design/reference/griddle-type.js` (about 1200 long lines). Every table and rule in Viddle comes from there. **Grep it by name** (for example `function util`, `const KITS=`, `case"size"`). Do not read the whole file.
 
 ## What a user does
 1. Clicks an element, or presses `Tab` to add a child, then types classes such as `col gap-4 p-6 bg-card r-2xl sh`.
@@ -31,5 +31,5 @@ Griddle is a keystroke-first UI prototyper. You click an element and type short,
 5. **Your own words.** User classes, kits, raw CSS and paths are saved alongside the document.
 
 ## Kiroween
-- Category: **Frankenstein**. Griddle stitches together a Tailwind-style utility language, Vim's modal editing, Emmet-style tree expressions and a data-driven prototype runner.
-- Kiro builds Griddle from the specs in `.kiro/specs`, in the order given in `roadmap.md`.
+- Category: **Frankenstein**. Viddle stitches together a Tailwind-style utility language, Vim's modal editing, Emmet-style tree expressions and a data-driven prototype runner.
+- Kiro builds Viddle from the specs in `.kiro/specs`, in the order given in `roadmap.md`.

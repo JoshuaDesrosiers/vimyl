@@ -41,7 +41,7 @@ The comparisons are `==`, `!=`, `>=`, `<=`, `>` and `<`. `show` and `hidden` con
 
 Put a key in braces inside quoted text:
 
-```griddle
+```viddle
 "Your cart ({CART})" f-disp t-3xl bold
 ```
 
@@ -66,7 +66,7 @@ Add `click-` and an action to any element. An element can have several, and they
 
 A "Save" button adds one to a counter, waits, then jumps to the Gallery screen:
 
-```griddle
+```viddle
 btn grow ml-4 click-inc-SAVES click-"Gallery" click-delay-250 "Save"
 ```
 
@@ -76,7 +76,7 @@ A screen name that is a plain word can go without quotes: `click-Cart`.
 
 `sl-`, `sr-`, `su-` and `sd-` mean swipe left, right, up and down. Each takes a screen or `back`:
 
-```griddle
+```viddle
 screen sr-back sl-"Gallery" > @navbar
 ```
 
@@ -84,7 +84,7 @@ A number sets the sensitivity: `sl-2` is stiff and `sl-5` is light. Without one,
 
 Screens change with a transition. Put `tr-` on the element that triggers it: `tr-fade`, `tr-up`, `tr-down`, `tr-push`, `tr-back` or `tr-none`. A tap goes with `tr-push` unless you say otherwise. A swipe left pushes, right goes back, up slides up and down slides down.
 
-```griddle
+```viddle
 btn click-"Gallery" tr-fade "View gallery"
 ```
 
@@ -112,7 +112,7 @@ An element with a `focus`, `focus-lost` or `key` event can take keyboard focus.
 
 Show a hint while a search field is being used:
 
-```griddle
+```viddle
 field focus-set-EDIT=1 focus-lost-set-EDIT=0 > ico-search + "Search sketches" grow type-QUERY
 ```
 
@@ -120,7 +120,7 @@ field focus-set-EDIT=1 focus-lost-set-EDIT=0 > ico-search + "Search sketches" gr
 
 Show a tooltip only while the pointer is on the icon:
 
-```griddle
+```viddle
 iconbtn hover-show-TIP hover-lost-hide-TIP > ico-info
 ```
 
@@ -128,7 +128,7 @@ iconbtn hover-show-TIP hover-lost-hide-TIP > ico-info
 
 Open a sheet after pressing and holding a card:
 
-```griddle
+```viddle
 cardy hold-show-SHEET > img-1:1 + "Sketch 1" semi
 ```
 
@@ -136,7 +136,7 @@ cardy hold-show-SHEET > img-1:1 + "Sketch 1" semi
 
 Like a photo with a double tap:
 
-```griddle
+```viddle
 cardy dbl-toggle-SAVED > img-4:5 + (abs pin-tr p-3 > ico-favorite solid*SAVED fg-acc)
 ```
 
@@ -144,7 +144,7 @@ cardy dbl-toggle-SAVED > img-4:5 + (abs pin-tr p-3 > ico-favorite solid*SAVED fg
 
 Count how many times a section has come into view:
 
-```griddle
+```viddle
 col gap-2 seen-inc-PAGE > "Popular" semi t-lg
 ```
 
@@ -154,7 +154,7 @@ col gap-2 seen-inc-PAGE > "Popular" semi t-lg
 
 Hide the "Sketch saved" toast 2.5 seconds after it shows:
 
-```griddle
+```viddle
 toast in-down show*TOAST after-2500-hide-TOAST > ico-check_circle solid fg-acc + "Sketch saved" med grow
 ```
 
@@ -162,7 +162,7 @@ toast in-down show*TOAST after-2500-hide-TOAST > ico-check_circle solid fg-acc +
 
 Advance a slide every three seconds:
 
-```griddle
+```viddle
 col every-3000-inc-SLIDE > "Slide {SLIDE}" f-disp t-2xl bold
 ```
 
@@ -170,7 +170,7 @@ col every-3000-inc-SLIDE > "Slide {SLIDE}" f-disp t-2xl bold
 
 `<k>` is `enter`, `esc`, `space`, `tab`, `backspace`, `up`, `down`, `left`, `right`, a letter or a digit. The Sketchbook sample switches panels with keys:
 
-```griddle
+```viddle
 atool on*PANEL==1 click-set-PANEL=1 key-b-set-PANEL=1 > ico-brush
 ```
 
@@ -180,7 +180,7 @@ atool on*PANEL==1 click-set-PANEL=1 key-b-set-PANEL=1 > ico-brush
 
 `type-KEY` makes the element's text editable while the prototype runs. What the user types goes into `KEY` as text. The element's own text is the placeholder:
 
-```griddle
+```viddle
 field > ico-search + "Search sketches" grow type-QUERY
 ```
 

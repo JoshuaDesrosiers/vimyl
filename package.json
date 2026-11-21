@@ -1,13 +1,13 @@
 {
-  "name": "griddle",
+  "name": "viddle",
   "private": true,
   "version": "0.0.0",
-  "description": "Griddle: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
+  "description": "Viddle: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
   "author": "Joshua Desrosiers",
   "license": "MIT",
   "packageManager": "pnpm@9.14.2",
   "scripts": {
-    "dev": "pnpm --filter @griddle/studio dev",
+    "dev": "pnpm --filter @viddle/studio dev",
     "build": "pnpm -r build",
     "test": "vitest run",
     "typecheck": "tsc -b"

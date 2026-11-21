@@ -41,7 +41,7 @@ A kit is a tree expression with a name. Start the name with `@`:
 
 Then use it like any built-in kit:
 
-```griddle
+```viddle
 screen > @navbar + @promo + @dock
 ```
 
@@ -71,7 +71,7 @@ Type `glow tilt` on any element to use them. The Sketchbook sample's colour whee
 .wheel{ background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red) }
 ```
 
-```griddle
+```viddle
 wheel sz-52 r-full self-c sh-lg b-4 b-zinc-900
 ```
 

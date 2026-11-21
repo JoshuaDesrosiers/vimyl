@@ -1,4 +1,4 @@
-import { addDrawnPath, PATHS } from "@griddle/core";
+import { addDrawnPath, PATHS } from "@viddle/core";
 import { $, app, dispatch, log, toast, onEffect } from "./store";
 import { commitIfOpen } from "./bar";
 

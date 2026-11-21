@@ -1,5 +1,5 @@
-import { applyAction, bindText, eventActions, keyName } from "@griddle/core";
-import type { Compiled, EventOn, RunState, Screen } from "@griddle/core";
+import { applyAction, bindText, eventActions, keyName } from "@viddle/core";
+import type { Compiled, EventOn, RunState, Screen } from "@viddle/core";
 import { $, app } from "./store";
 
 /*

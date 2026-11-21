@@ -1,5 +1,5 @@
-import { previewBar, commitBar, cancelBar, find, lex, strip, suggest, paint, env, vocabFor, esc } from "@griddle/core";
-import type { BarMode } from "@griddle/core";
+import { previewBar, commitBar, cancelBar, find, lex, strip, suggest, paint, env, vocabFor, esc } from "@viddle/core";
+import type { BarMode } from "@viddle/core";
 import { $, app, cur, dispatch, log, render, onRender, onEffect, playIds } from "./store";
 
 const bIn = $<HTMLInputElement>("#bIn");

@@ -130,3 +130,4 @@ kbd{font:12px var(--mono);padding:1px 6px;border-radius:5px;border:1px solid var
   .dpager{grid-template-columns:1fr}
 }
 @media (max-width:480px){.dbrand{font-size:0;gap:0}.dlogo{font-size:13px}}
+.dlogo svg{width:18px;height:18px}

@@ -1,4 +1,4 @@
-import { find, moveNode, nameOf } from "@griddle/core";
+import { find, moveNode, nameOf } from "@viddle/core";
 import { $, app, dispatch } from "./store";
 import { commitIfOpen } from "./bar";
 

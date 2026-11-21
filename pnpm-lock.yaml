@@ -23,7 +23,7 @@ importers:
 
   apps/studio:
     dependencies:
-      '@griddle/core':
+      '@viddle/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:

@@ -1,6 +1,6 @@
 import "./studio.css";
 import "./extra.css";
-import { normalKey, serialize, BASE_CSS } from "@griddle/core";
+import { normalKey, serialize, BASE_CSS } from "@viddle/core";
 import { app, dispatch, log, onEffect, playIds, render, SAVEKEY } from "./store";
 import { fit, zoomBy, setSpace, placeTag } from "./canvas";
 import "./bar";
@@ -87,7 +87,7 @@ addEventListener("keyup", (e) => {
 
 
 /* ── start ── */
-log("Griddle console · press :help for keys, gr to run the prototype");
+log("Viddle console · press :help for keys, gr to run the prototype");
 render();
 requestAnimationFrame(() => {
   fit();
