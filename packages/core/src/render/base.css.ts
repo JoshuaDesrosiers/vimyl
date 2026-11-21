@@ -6,7 +6,6 @@ export const BASE_CSS = String.raw`.ms{font-family:"Material Symbols Outlined";f
 .dev>.nd{height:100%}
 .sb{position:absolute;left:0;right:0;top:0;height:50px;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0 40px;font:600 15px/1 var(--font);color:var(--c-ink);z-index:60;pointer-events:none}
 .sb .ms{font-size:17px;margin-left:3px}
-.sb .island{position:absolute;left:50%;top:11px;width:122px;height:35px;border-radius:20px;background:#000;transform:translateX(-50%)}
 .hb{position:absolute;left:50%;bottom:8px;width:134px;height:5px;border-radius:9px;background:var(--c-ink);opacity:.85;transform:translateX(-50%);z-index:60;pointer-events:none}
 .chrome{height:36px;display:flex;align-items:center;gap:7px;padding:0 14px;background:var(--c-card);border-bottom:1px solid var(--c-line);position:relative;z-index:60}
 .chrome i{width:10px;height:10px;border-radius:50%;background:var(--c-line)}
