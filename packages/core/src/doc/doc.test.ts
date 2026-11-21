@@ -7,6 +7,8 @@ import { deserialize, serialize } from "./persist";
 import { fernwayDoc, find, newState, sampleDoc, walk } from "./model";
 import type { EditorState } from "./model";
 import { matchSel } from "./select";
+import { insert, moveNode } from "./tree";
+import { undo } from "./history";
 import { env, scopeCSS } from "./user";
 
 const fern = () => newState(fernwayDoc());
@@ -157,5 +159,42 @@ describe("save and load", () => {
     expect(r.doc.style).toEqual({ round: 1, btn: "pill", card: 20, field: 12 });
     expect(deserialize("nope")).toMatchObject({ ok: false });
     expect(deserialize("{}")).toMatchObject({ ok: false });
+  });
+});
+
+describe("moveNode", () => {
+  /** A fresh `col` with three children, the last holding one child, returned with their ids. */
+  const boxed = () => {
+    const r = insert(fern(), "inside", "col > x1 + x2 + x3 > z1");
+    const box = find(r.state.doc, r.state.sel)!.node;
+    return { s: r.state, box: box.id, kids: box.k.map((n) => n.id) };
+  };
+  const order = (s: EditorState, id: string) => find(s.doc, id)!.node.k.map((n) => n.t[0]);
+
+  it("moving the first sibling after the third gives 2, 3, 1", () => {
+    const { s, box, kids } = boxed();
+    const r = moveNode(s, kids[0]!, kids[2]!, "after");
+    expect(r.ok).toBe(true);
+    expect(order(r.state, box).slice(0, 3)).toEqual(["x2", "x3", "x1"]);
+    expect(r.state.sel).toBe(kids[0]);
+    expect(s.doc.screens).toEqual(boxed().s.doc.screens);
+  });
+
+  it("moving inside another element, then u, restores the tree", () => {
+    const { s, box, kids } = boxed();
+    const before = order(s, box);
+    const r = moveNode(s, kids[0]!, kids[1]!, "inside");
+    expect(r.ok).toBe(true);
+    expect(find(r.state.doc, kids[1]!)!.node.k.map((n) => n.id)).toEqual([kids[0]]);
+    expect(r.state.undo).toHaveLength(s.undo.length + 1);
+    expect(order(undo(r.state).state, box)).toEqual(before);
+  });
+
+  it("moving into its own child fails", () => {
+    const { s, box, kids } = boxed();
+    const inner = find(s.doc, kids[2]!)!.node.k[0]!.id;
+    const r = moveNode(s, box, inner, "inside");
+    expect(r.ok).toBe(false);
+    expect(r.state).toBe(s);
   });
 });

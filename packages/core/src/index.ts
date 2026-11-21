@@ -211,6 +211,8 @@ export { dropLast } from "./doc/tree";
 export { repeat } from "./doc/tree";
 /** Moves the selection (or the element, with `move`) in a direction. */
 export { nav } from "./doc/tree";
+/** Moves an element, with its subtree, before, after or inside another. */
+export { moveNode } from "./doc/tree";
 /** Adds and removes classes on a node (mutating it); `rm` entries ending in `*` remove by prefix. */
 export { applyDiff } from "./doc/tree";
 

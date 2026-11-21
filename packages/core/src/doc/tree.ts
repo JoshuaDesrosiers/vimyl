@@ -237,6 +237,32 @@ export function nav(state: EditorState, dir: "left" | "right" | "up" | "down", m
   return okStep(s);
 }
 
+const hasNode = (n: Node, id: string): boolean => n.id === id || n.k.some((c) => hasNode(c, id));
+
+/**
+ * Moves the element `id` with its subtree before or after `targetId`, or to the end of its children (`inside`).
+ * Fails for a missing id, a screen root, a target inside the moved subtree, or a screen root target with before/after.
+ * The move may cross screens. It pushes one undo entry and selects the moved element. A move that changes nothing is `ok` with no undo entry.
+ */
+export function moveNode(state: EditorState, id: string, targetId: string, where: "before" | "after" | "inside"): Step {
+  const f = find(state.doc, id);
+  const t = find(state.doc, targetId);
+  if (!f || !t) return failStep(state, "no such element");
+  if (!f.parent) return failStep(state, "a screen root can't be moved");
+  if (hasNode(f.node, targetId)) return failStep(state, "can't move an element into itself");
+  if (where !== "inside" && !t.parent) return failStep(state, "can't place beside a screen root");
+  const dest = where === "inside" ? t.node : (t.parent as Node);
+  const at = where === "inside" ? t.node.k.length : t.index + (where === "before" ? 0 : 1);
+  if (dest === f.parent && (at === f.index || at === f.index + 1)) return okStep(state);
+  const s = draft(state);
+  pushUndo(s);
+  const g = find(s.doc, id) as Found;
+  (g.parent as Node).k.splice(g.index, 1);
+  placeIn(s, targetId, where, [g.node]);
+  s.sel = id;
+  s.multi = [];
+  return okStep(s);
+}
 /** Moves the selection to the next (`d` = 1) or previous (`d` = -1) element of the multi-selection. */
 export function cycle(state: EditorState, d: number): Step {
   if (!state.multi.length) return okStep(state);

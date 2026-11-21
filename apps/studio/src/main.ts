@@ -1,4 +1,5 @@
 import "./studio.css";
+import "./extra.css";
 import { normalKey, serialize, BASE_CSS } from "@griddle/core";
 import { app, dispatch, log, onEffect, playIds, render, SAVEKEY } from "./store";
 import { fit, zoomBy, setSpace, placeTag } from "./canvas";
@@ -7,6 +8,7 @@ import "./panels";
 import { closeRun, goBack, restart } from "./player";
 import { runKey } from "./events";
 import "./draw";
+import "./layerdrag";
 
 // Core canvas rules go first, so studio.css (copied from the mockup) still wins where both define a rule.
 const baseStyle = document.createElement("style");

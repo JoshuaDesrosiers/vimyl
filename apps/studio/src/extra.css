@@ -1,0 +1,7 @@
+/* Studio-only rules not in the mockup. studio.css is generated, so they live here. */
+.lrow.dragging{opacity:.4}
+.lrow.dropin{background:var(--accent-soft,rgba(99,102,241,.14));box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ldrop{position:fixed;height:2px;border-radius:2px;background:var(--accent);pointer-events:none;z-index:200}
+.ldrop::before{content:"";position:absolute;left:-4px;top:-3px;width:8px;height:8px;border-radius:50%;border:2px solid var(--accent);background:var(--panel,#fff);box-sizing:border-box}
+.ldragghost{position:fixed;pointer-events:none;z-index:201;padding:3px 9px;border-radius:7px;background:var(--accent);color:#fff;font-size:12px;box-shadow:0 6px 18px -6px rgba(0,0,0,.35)}
+body.ldragging,body.ldragging *{cursor:grabbing!important;user-select:none!important}
