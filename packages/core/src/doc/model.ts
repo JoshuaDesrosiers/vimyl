@@ -14,6 +14,8 @@ export interface Screen {
   x: number;
   y: number;
   root: Node;
+  /** Address bar text on desktop screens. Missing or empty means a default from the screen name. */
+  url?: string;
 }
 
 /** The user's own vocabulary: `:def` aliases, `:def @name` kits and raw CSS text. */
@@ -249,7 +251,7 @@ const ART_SRC: string = [
 /** The first-run sample: a drawing-app prototype on one desktop screen, with its own user classes and CSS. */
 export function sampleDoc(): Doc {
   const ids = makeIds(1);
-  const sc = makeScreen(ids, {}, "Studio", "desktop", ART_SRC);
+  const sc = { ...makeScreen(ids, {}, "Studio", "desktop", ART_SRC), url: "sketchbook.app/gallery" };
   return {
     screens: placeScreens([sc]),
     data: { PANEL: 0, GRID: false, PRESSURE: true },

@@ -105,3 +105,19 @@ describe("html render", () => {
     expect(renderScreen(sc, { doc, run: startRun(doc) }).html).toContain('data-bind="NAME"');
     expect(renderScreen(sc, { doc, run: null }).html).not.toContain("data-bind");
   });});
+describe("address bar", () => {
+  const desk = (name: string, url?: string): Screen => {
+    const doc = sampleDoc();
+    return { ...(doc.screens[0] as Screen), name, ...(url ? { url } : { url: undefined }) } as Screen;
+  };
+  const html = (sc: Screen): string => renderScreen(sc, { doc: sampleDoc(), run: null }).html;
+
+  it("shows the screen url on a desktop render", () => {
+    expect(html(desk("Studio", "a.com/x&y"))).toContain('data-url="' + desk("Studio").id + '">a.com/x&amp;y</span>');
+  });
+
+  it("falls back to yoursite.com and the name slug", () => {
+    expect(html(desk("Pricing Plans"))).toContain(">yoursite.com/pricing-plans</span>");
+    expect(html(desk("Home"))).toContain(">yoursite.com</span>");
+  });
+});

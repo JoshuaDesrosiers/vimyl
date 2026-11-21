@@ -13,6 +13,7 @@ import {
   devIco,
   bpOf,
   renameScreen,
+  setUrl,
   resetScreenSize,
   setAt,
 } from "@griddle/core";
@@ -262,6 +263,45 @@ export function renameIn(sc: Screen, host: Element | null): void {
   i.addEventListener("pointerdown", (e) => e.stopPropagation());
   i.addEventListener("dblclick", (e) => e.stopPropagation());
 }
+
+/** Edits a desktop screen's address bar in place (double-click it). Empty clears it back to the default. */
+function urlIn(sc: Screen, host: HTMLElement): void {
+  const old = sc.url ?? "";
+  host.innerHTML = `<input class="urlin" value="${esc(old || host.textContent || "")}" spellcheck="false" aria-label="Address bar">`;
+  const i = host.querySelector("input") as HTMLInputElement;
+  i.focus();
+  i.select();
+  let fin = false;
+  const end = (ok: boolean): void => {
+    if (fin) return;
+    fin = true;
+    const v = i.value.trim();
+    if (ok && v !== old) dispatch(setUrl(app.st, sc.id, v));
+    else render();
+  };
+  i.addEventListener("keydown", (e) => {
+    e.stopPropagation();
+    if (e.key === "Enter") {
+      e.preventDefault();
+      end(true);
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      end(false);
+    }
+  });
+  i.addEventListener("blur", () => end(true));
+  i.addEventListener("pointerdown", (e) => e.stopPropagation());
+}
+vp.addEventListener("dblclick", (e) => {
+  // Panning captures the pointer, so the event's target is the viewport: look at what is under the pointer.
+  const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+  const host = under?.closest<HTMLElement>(".chrome span[data-url]");
+  if (!host) return;
+  const sc = app.st.doc.screens.find((s) => s.id === host.dataset.url);
+  if (!sc) return;
+  e.stopImmediatePropagation();
+  urlIn(sc, host);
+});
 
 /* ── pointer input ── */
 const AT = /^at-(-?\d+),(-?\d+)$/;

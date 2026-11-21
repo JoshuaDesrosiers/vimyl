@@ -40,7 +40,8 @@ export function newCompiled(): Compiled {
   };
 }
 
-const slug = (s: string): string =>
+/** Lowercase, dash-separated form of a name, used to match screen references and build addresses. */
+export const slug = (s: string): string =>
   s
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")

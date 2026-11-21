@@ -240,6 +240,18 @@ export function renameScreen(state: EditorState, id: string, name: string): Step
   return okStep(s, [logOk(`screen is now ${nm}`)]);
 }
 
+/** Sets a screen's address bar text (trimmed). An empty string removes it. */
+export function setUrl(state: EditorState, screenId: string, url: string): Step {
+  if (!state.doc.screens.some((x) => x.id === screenId)) return failStep(state, "no such screen");
+  const u = url.trim();
+  const s = draft(state);
+  pushUndo(s);
+  const t = s.doc.screens.find((x) => x.id === screenId) as Screen;
+  if (u) t.url = u;
+  else delete t.url;
+  return okStep(s, [logOk(u ? `url ${u}` : "url cleared")]);
+}
+
 /** Puts a screen back to its device preset size (a double click on its handle). */
 export function resetScreenSize(state: EditorState, id: string): Step {
   const sc = state.doc.screens.find((x) => x.id === id);

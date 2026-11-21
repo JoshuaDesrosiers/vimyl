@@ -18,6 +18,7 @@ Each spec lives in `.kiro/specs/<name>/` as `requirements.md` (EARS), `design.md
 | 8 | `lazy-load` (`lazy` class: skeleton shimmer, staggered late arrival) | packages/core | 1–7 | implemented |
 | 9 | `event-classes` (focus, focus-lost, hover, hold, dbl, seen, after, every, key, type-bind triggers) | packages/core | 1–8 | implemented |
 | 10 | `layer-reorder` (moveNode for drag reordering in the layers panel) | packages/core | 1–9 | implemented |
+| 11 | `screen-url` (per-screen address bar text, `:url`) | packages/core | 1–10 | implemented |
 
 **Core** is specs 1–5, built by Kiro. Spec 6, the frontend, is built on top of the core.
 

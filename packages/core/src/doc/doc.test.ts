@@ -198,3 +198,11 @@ describe("moveNode", () => {
     expect(r.state).toBe(s);
   });
 });
+
+describe("screen url save", () => {
+  it("keeps the url through serialize and deserialize", () => {
+    const back = deserialize(serialize(sampleDoc()));
+    expect(back.ok).toBe(true);
+    if (back.ok) expect(back.doc.screens[0]?.url).toBe("sketchbook.app/gallery");
+  });
+});

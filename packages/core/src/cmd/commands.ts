@@ -7,6 +7,7 @@ import { pushUndo, redo, undo } from "../doc/history";
 import type { Effect, EditorState, Log, Step } from "../doc/model";
 import { defaultSel, draft, failStep, fernwayDoc, logOk, okStep, sampleDoc } from "../doc/model";
 import { devFor, devKey, dropScreen, newScreen, screenOf } from "../doc/screens";
+import { setUrl } from "../doc/edit";
 import { matchSel, targets } from "../doc/select";
 import { applyDiff, dupN, delN, wrap } from "../doc/tree";
 import { defUser, kitFrom, mk, undefUser } from "../doc/user";
@@ -69,6 +70,7 @@ export const CMDS: readonly (readonly [string, string])[] = [
   [":size tablet", "Resize to a device"],
   [":size h+400", "Make it taller"],
   [":name Home", "Rename this screen"],
+  [":url myapp.com/home", "Set this screen's address bar"],
   [":drop", "Delete this screen"],
 ];
 
@@ -251,6 +253,11 @@ export function runCmd(state: EditorState, line: string): Step {
       const t = s.doc.screens.find((x) => x.id === sc.id);
       if (t) t.name = nm;
       return withLog(s, `renamed ${sc.name} to ${nm}`);
+    }
+    case "url": {
+      const sc = screenOf(state);
+      if (!sc) return failStep(state, NO_SCREENS);
+      return setUrl(state, sc.id, arg);
     }
     case "def":
     case "ab": {

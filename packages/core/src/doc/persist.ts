@@ -143,6 +143,7 @@ export function deserialize(json: string): { ok: true; doc: Doc } | { ok: false;
       x: isNum(raw["x"]) ? raw["x"] : undefined,
       y: isNum(raw["y"]) ? raw["y"] : undefined,
       root,
+      ...(typeof raw["url"] === "string" && raw["url"] ? { url: raw["url"] } : {}),
     });
   }
 

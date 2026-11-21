@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fernwayDoc, find, newState } from "../doc/model";
+import { fernwayDoc, find, newState, sampleDoc } from "../doc/model";
 import type { EditorState } from "../doc/model";
 import { matchSel } from "../doc/select";
 import { runPipeline } from "./commands";
@@ -58,5 +58,16 @@ describe("normal-mode keys", () => {
   it("gr returns a run effect", () => {
     const r = normalKey(press(newState(), "g"), { key: "r" });
     expect(r.effects).toContainEqual({ kind: "run", screenId: null });
+  });
+});
+
+describe("screen url", () => {
+  it(":url a.com sets the address and u restores the old one", () => {
+    const s0 = newState(sampleDoc());
+    const old = s0.doc.screens[0]?.url;
+    expect(old).toBe("sketchbook.app/gallery");
+    const s1 = runPipeline(s0, ":url a.com").state;
+    expect(s1.doc.screens[0]?.url).toBe("a.com");
+    expect(normalKey(s1, { key: "u" }).state.doc.screens[0]?.url).toBe(old);
   });
 });

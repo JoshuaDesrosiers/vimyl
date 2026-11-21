@@ -282,6 +282,8 @@ export { setData } from "./doc/edit";
 export { deleteData } from "./doc/edit";
 /** Renames a screen; empty or unchanged names do nothing. */
 export { renameScreen } from "./doc/edit";
+/** Sets or clears a screen's address bar text. */
+export { setUrl } from "./doc/edit";
 /** Puts a screen back to its device preset size. */
 export { resetScreenSize } from "./doc/edit";
 /** Replaces an element's `at-X,Y` class. */
