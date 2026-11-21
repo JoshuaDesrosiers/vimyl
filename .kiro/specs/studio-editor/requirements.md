@@ -1,6 +1,6 @@
 # Requirements: Studio Editor
 
-This spec covers `apps/studio`, the editor UI. It must look and behave like `design/griddle-type.html`, built on `@vimo/core`. The studio holds one `EditorState`. It feeds DOM events into core, re-renders, and carries out the effects core returns. It contains no language or document logic of its own.
+This spec covers `apps/studio`, the editor UI. It must look and behave like `design/griddle-type.html`, built on `@vimyl/core`. The studio holds one `EditorState`. It feeds DOM events into core, re-renders, and carries out the effects core returns. It contains no language or document logic of its own.
 
 ## R1 App
 1. `apps/studio` shall be a Vite + TypeScript app (`pnpm dev`). Its `index.html` is the mockup's markup and stylesheet. The inline script is replaced by `src/main.ts`.

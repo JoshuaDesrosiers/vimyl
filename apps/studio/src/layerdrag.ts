@@ -1,4 +1,4 @@
-import { find, moveNode, nameOf } from "@vimo/core";
+import { find, moveNode, nameOf } from "@vimyl/core";
 import { $, app, dispatch } from "./store";
 import { commitIfOpen } from "./bar";
 

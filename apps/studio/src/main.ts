@@ -1,6 +1,6 @@
 import "./studio.css";
 import "./extra.css";
-import { normalKey, serialize, BASE_CSS } from "@vimo/core";
+import { normalKey, serialize, BASE_CSS } from "@vimyl/core";
 import { app, dispatch, log, onEffect, playIds, render, SAVEKEY } from "./store";
 import { fit, zoomBy, setSpace, placeTag } from "./canvas";
 import "./bar";
@@ -87,7 +87,7 @@ addEventListener("keyup", (e) => {
 
 
 /* ── start ── */
-log("Vimo console · press :help for keys, gr to run the prototype");
+log("Vimyl console · press :help for keys, gr to run the prototype");
 render();
 requestAnimationFrame(() => {
   fit();

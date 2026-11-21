@@ -1,6 +1,6 @@
 # Class reference
 
-Every class group Vimo suggests, with what each example does.
+Every class group Vimyl suggests, with what each example does.
 
 The groups below match the Classes panel. The examples show one value of a family: `p-4` stands for every `p-N`, and `bg-sky-500` for every Tailwind color and shade. See [the class language](./03-class-language.md) for the rules behind them.
 

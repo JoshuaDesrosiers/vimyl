@@ -1,5 +1,5 @@
-import { startRun as coreStart, renderScreen, compile, env, find, resolveTap, resolveSwipe, applyAction, dataDiff, screenOf, esc, TRMAP } from "@vimo/core";
-import type { Compiled, RunState, Screen } from "@vimo/core";
+import { startRun as coreStart, renderScreen, compile, env, find, resolveTap, resolveSwipe, applyAction, dataDiff, screenOf, esc, TRMAP } from "@vimyl/core";
+import type { Compiled, RunState, Screen } from "@vimyl/core";
 import { $, app, log, onEffect, render, revealed } from "./store";
 import { commitIfOpen } from "./bar";
 import { ensureFont } from "./fonts";

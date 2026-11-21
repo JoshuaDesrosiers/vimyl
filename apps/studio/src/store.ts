@@ -1,16 +1,17 @@
-import { newState, deserialize, sampleDoc, esc } from "@vimo/core";
-import type { BarMode, EditorState, Effect, Log, RunState, Step } from "@vimo/core";
+import { newState, deserialize, sampleDoc, esc } from "@vimyl/core";
+import type { BarMode, EditorState, Effect, Log, RunState, Step } from "@vimyl/core";
 
 export const $ = <T extends HTMLElement = HTMLElement>(s: string): T => document.querySelector(s) as T;
 export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
-export const SAVEKEY = "vimo-studio-v1";
+export const SAVEKEY = "vimyl-studio-v1";
 /** The mockup's save key. Its saves still load. */
 const OLDKEY = "griddle-type-v2";
-/** Saves made under earlier names (Griddle, Viddle, Viddl). */
+/** Saves made under earlier names (Griddle, Viddle, Viddl, Vimo). */
 const PREVKEY = "griddle-studio-v1";
 const PREVKEY2 = "viddle-studio-v1";
 const PREVKEY3 = "viddl-studio-v1";
+const PREVKEY4 = "vimo-studio-v1";
 
 /** Everything the studio keeps that is not the document. */
 export interface App {
@@ -31,7 +32,7 @@ export interface App {
 }
 
 function boot(): EditorState {
-  for (const key of [SAVEKEY, PREVKEY3, PREVKEY2, PREVKEY, OLDKEY]) {
+  for (const key of [SAVEKEY, PREVKEY4, PREVKEY3, PREVKEY2, PREVKEY, OLDKEY]) {
     try {
       const raw = localStorage.getItem(key);
       if (!raw) continue;

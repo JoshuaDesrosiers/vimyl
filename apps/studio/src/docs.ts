@@ -1,5 +1,5 @@
 import "./docs.css";
-import { catOf } from "@vimo/core";
+import { catOf } from "@vimyl/core";
 
 /* The docs page: renders the Markdown files in the repo's docs/ folder, in the order docs/index.json gives. */
 
@@ -27,7 +27,7 @@ function titleOf(md: string, f: string): string {
 /* ── Markdown: headings, paragraphs, lists, tables, fences, quotes, inline code/bold/italic/links ── */
 
 /** Colors a class expression the way the editor does: each class by its category, operators dimmed. */
-function hiVimo(code: string): string {
+function hiVimyl(code: string): string {
   return code
     .split(/("(?:[^"\\]|\\.)*"|\s+|[()>+]|\*\d+(?=\s|$|\)))/)
     .map((t) => {
@@ -92,7 +92,7 @@ function render(md: string): { html: string; heads: Heading[] } {
       while (i < lines.length && !/^```/.test(lines[i] ?? "")) body.push(lines[i++] ?? "");
       i++;
       const code = body.join("\n");
-      const hl = lang === "vimo" ? hiVimo(code) : esc(code);
+      const hl = lang === "vimyl" ? hiVimyl(code) : esc(code);
       html += `<div class="fence"><span class="flang">${esc(lang || "text")}</span><button class="fcopy" title="Copy" aria-label="Copy"><span class="ms">content_copy</span></button><pre><code>${hl}</code></pre></div>`;
       continue;
     }
@@ -202,7 +202,7 @@ function show(file: string, anchor?: string): void {
   }
   const r = get(page.file);
   $("#dDoc").innerHTML = r.html;
-  document.title = `${page.title} · Vimo Docs`;
+  document.title = `${page.title} · Vimyl Docs`;
   sidebar(page.file);
   const subs = r.heads.filter((h) => h.level === 2 || h.level === 3);
   $("#dToc").innerHTML = subs.length
@@ -361,7 +361,7 @@ addEventListener("keydown", (e) => {
 });
 
 /* theme and the phone menu */
-const THEMEKEY = "vimo-docs-theme";
+const THEMEKEY = "vimyl-docs-theme";
 try {
   const t = localStorage.getItem(THEMEKEY);
   if (t) document.documentElement.dataset.theme = t;

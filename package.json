@@ -1,13 +1,13 @@
 {
-  "name": "vimo",
+  "name": "vimyl",
   "private": true,
   "version": "0.0.0",
-  "description": "Vimo: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
+  "description": "Vimyl: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
   "author": "Joshua Desrosiers",
   "license": "MIT",
   "packageManager": "pnpm@9.14.2",
   "scripts": {
-    "dev": "pnpm --filter @vimo/studio dev",
+    "dev": "pnpm --filter @vimyl/studio dev",
     "build": "pnpm -r build",
     "test": "vitest run",
     "typecheck": "tsc -b"

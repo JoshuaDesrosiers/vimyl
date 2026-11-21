@@ -1,4 +1,4 @@
-import { addAsset, applyImage } from "@vimo/core";
+import { addAsset, applyImage } from "@vimyl/core";
 import { app, dispatch, toast } from "./store";
 
 /** Reads an image file as a data URL, scaling big photos down to 1400px. */

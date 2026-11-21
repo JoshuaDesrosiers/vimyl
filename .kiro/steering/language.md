@@ -2,7 +2,7 @@
 inclusion: always
 ---
 
-# The Vimo Class Language (quick reference)
+# The Vimyl Class Language (quick reference)
 
 The oracle is `design/reference/griddle-type.js`. Function names below are its names, so grep them.
 

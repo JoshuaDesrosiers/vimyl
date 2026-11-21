@@ -1,11 +1,11 @@
 # Requirements: Class Language
 
-The heart of Vimo. It covers turning a typed line into a node tree, and turning a node's classes into CSS declarations plus content, motion and interaction metadata. Everything lives in `packages/core/src/lang`, plus `packages/core/src/data/cond.ts`.
+The heart of Vimyl. It covers turning a typed line into a node tree, and turning a node's classes into CSS declarations plus content, motion and interaction metadata. Everything lives in `packages/core/src/lang`, plus `packages/core/src/data/cond.ts`.
 
 Reference: `design/reference/griddle-type.js`. See `language.md` for the token families.
 
 ## R1 Package scaffold
-1. The system shall provide `packages/core` as `@vimo/core`:
+1. The system shall provide `packages/core` as `@vimyl/core`:
    - `type: module`, `main` and `types` pointing at `./src/index.ts`, `sideEffects: false`;
    - a `tsconfig.json` that extends `../../tsconfig.base.json` with `lib: ["ES2022"]` (no DOM).
 2. `pnpm install`, `pnpm typecheck` and `pnpm vitest run packages/core` shall succeed from the repo root.

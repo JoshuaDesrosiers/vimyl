@@ -1,8 +1,8 @@
 {
-  "name": "@vimo/studio",
+  "name": "@vimyl/studio",
   "private": true,
   "version": "0.0.0",
-  "description": "Vimo's editor: click an element, type classes.",
+  "description": "Vimyl's editor: click an element, type classes.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vimo/core": "workspace:*"
+    "@vimyl/core": "workspace:*"
   },
   "devDependencies": {
     "vite": "5.4.11"

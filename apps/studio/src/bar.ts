@@ -1,5 +1,5 @@
-import { previewBar, commitBar, cancelBar, find, lex, strip, suggest, paint, env, vocabFor, esc } from "@vimo/core";
-import type { BarMode } from "@vimo/core";
+import { previewBar, commitBar, cancelBar, find, lex, strip, suggest, paint, env, vocabFor, esc } from "@vimyl/core";
+import type { BarMode } from "@vimyl/core";
 import { $, app, cur, dispatch, log, render, onRender, onEffect, playIds } from "./store";
 
 const bIn = $<HTMLInputElement>("#bIn");

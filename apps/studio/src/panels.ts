@@ -39,8 +39,8 @@ import {
   runPipeline,
   runCmd,
   targets,
-} from "@vimo/core";
-import type { Theme } from "@vimo/core";
+} from "@vimyl/core";
+import type { Theme } from "@vimyl/core";
 import { $, app, cur, dispatch, log, onRender, render, toast, playIds } from "./store";
 import { insertToken, shownTokens, dropTokenInBar, commitIfOpen } from "./bar";
 import { renameIn, setSel, fit, zoomBy } from "./canvas";
@@ -134,20 +134,20 @@ $("#selbox").addEventListener("click", (e) => {
   dispatch(removeClassAt(app.st, app.st.sel, i));
 });
 
-import { env } from "@vimo/core";
+import { env } from "@vimyl/core";
 const envFor = () => env(cur());
 
 /* ═══ classes panel ═══ */
 const GICO: Record<string, string> = { Kits: "widgets", Canvas: "draw", Interaction: "touch_app", "Data & logic": "database", Patterns: "style", Content: "text_fields", Layout: "view_quilt", "Spacing & size": "straighten", Type: "title", "Color & surface": "palette", Motion: "animation", "States & variants": "toggle_on", "Tailwind colors": "format_color_fill", Yours: "person", Paths: "gesture" };
 const CV: { view: "grid" | "list"; group: "type" | "az"; only: string; shut: Record<string, boolean> } = { view: "grid", group: "type", only: "", shut: {} };
 try {
-  Object.assign(CV, JSON.parse(localStorage.getItem("vimo-cheat") || "{}"));
+  Object.assign(CV, JSON.parse(localStorage.getItem("vimyl-cheat") || "{}"));
 } catch {
   /* no storage */
 }
 const saveCV = (): void => {
   try {
-    localStorage.setItem("vimo-cheat", JSON.stringify(CV));
+    localStorage.setItem("vimyl-cheat", JSON.stringify(CV));
   } catch {
     /* no storage */
   }

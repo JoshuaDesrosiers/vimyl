@@ -15,8 +15,8 @@ import {
   setUrl,
   resetScreenSize,
   setAt,
-} from "@vimo/core";
-import type { EditorState, Screen } from "@vimo/core";
+} from "@vimyl/core";
+import type { EditorState, Screen } from "@vimyl/core";
 import { $, app, clamp, cur, dispatch, log, onRender, animIds, schedRender, onEffect, render, revealed } from "./store";
 import { commitIfOpen, openBar, barField } from "./bar";
 import { ensureFont } from "./fonts";

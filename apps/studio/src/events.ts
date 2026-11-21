@@ -1,5 +1,5 @@
-import { applyAction, bindText, eventActions, keyName } from "@vimo/core";
-import type { Compiled, EventOn, RunState, Screen } from "@vimo/core";
+import { applyAction, bindText, eventActions, keyName } from "@vimyl/core";
+import type { Compiled, EventOn, RunState, Screen } from "@vimyl/core";
 import { $, app } from "./store";
 
 /*

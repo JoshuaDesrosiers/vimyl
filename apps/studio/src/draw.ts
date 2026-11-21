@@ -1,4 +1,4 @@
-import { addDrawnPath, PATHS } from "@vimo/core";
+import { addDrawnPath, PATHS } from "@vimyl/core";
 import { $, app, dispatch, log, toast, onEffect } from "./store";
 import { commitIfOpen } from "./bar";
 
