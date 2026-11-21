@@ -1,0 +1,12 @@
+[
+  { "file": "01-getting-started.md", "title": "Getting started" },
+  { "file": "02-keys.md", "title": "Keys" },
+  { "file": "03-class-language.md", "title": "The class language" },
+  { "file": "04-reference.md", "title": "Class reference" },
+  { "file": "05-kits.md", "title": "Kits" },
+  { "file": "06-data-and-interactions.md", "title": "Data and interactions" },
+  { "file": "07-motion.md", "title": "Motion" },
+  { "file": "08-your-classes.md", "title": "Your classes" },
+  { "file": "09-screens-and-style.md", "title": "Screens and style" },
+  { "file": "10-commands.md", "title": "Commands" }
+]
