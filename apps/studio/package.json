@@ -1,8 +1,8 @@
 {
-  "name": "@viddle/studio",
+  "name": "@viddl/studio",
   "private": true,
   "version": "0.0.0",
-  "description": "Viddle's editor: click an element, type classes.",
+  "description": "Viddl's editor: click an element, type classes.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@viddle/core": "workspace:*"
+    "@viddl/core": "workspace:*"
   },
   "devDependencies": {
     "vite": "5.4.11"

@@ -1,14 +1,15 @@
-import { newState, deserialize, sampleDoc, esc } from "@viddle/core";
-import type { BarMode, EditorState, Effect, Log, RunState, Step } from "@viddle/core";
+import { newState, deserialize, sampleDoc, esc } from "@viddl/core";
+import type { BarMode, EditorState, Effect, Log, RunState, Step } from "@viddl/core";
 
 export const $ = <T extends HTMLElement = HTMLElement>(s: string): T => document.querySelector(s) as T;
 export const clamp = (v: number, a: number, b: number): number => Math.min(b, Math.max(a, v));
 
-export const SAVEKEY = "viddle-studio-v1";
+export const SAVEKEY = "viddl-studio-v1";
 /** The mockup's save key. Its saves still load. */
 const OLDKEY = "griddle-type-v2";
-/** Saves made before the rename to Viddle. */
+/** Saves made under earlier names (Griddle, Viddle). */
 const PREVKEY = "griddle-studio-v1";
+const PREVKEY2 = "viddle-studio-v1";
 
 /** Everything the studio keeps that is not the document. */
 export interface App {
@@ -29,7 +30,7 @@ export interface App {
 }
 
 function boot(): EditorState {
-  for (const key of [SAVEKEY, PREVKEY, OLDKEY]) {
+  for (const key of [SAVEKEY, PREVKEY2, PREVKEY, OLDKEY]) {
     try {
       const raw = localStorage.getItem(key);
       if (!raw) continue;

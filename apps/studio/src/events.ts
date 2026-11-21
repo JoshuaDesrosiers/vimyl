@@ -1,5 +1,5 @@
-import { applyAction, bindText, eventActions, keyName } from "@viddle/core";
-import type { Compiled, EventOn, RunState, Screen } from "@viddle/core";
+import { applyAction, bindText, eventActions, keyName } from "@viddl/core";
+import type { Compiled, EventOn, RunState, Screen } from "@viddl/core";
 import { $, app } from "./store";
 
 /*

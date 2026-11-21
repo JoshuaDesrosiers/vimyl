@@ -7,10 +7,10 @@ inclusion: always
 ## Stack
 - **TypeScript 5.6, strict:** `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`. ES2022 modules.
 - **Monorepo:** pnpm workspaces (`packages/*`, `apps/*`). Node 22+.
-- **`@viddle/core`** (`packages/core`): pure TypeScript with **no DOM and no globals**.
+- **`@viddl/core`** (`packages/core`): pure TypeScript with **no DOM and no globals**.
   - It owns the language, the document, data, commands and HTML/CSS string rendering.
   - Every function gets its context passed in: `{ dark, lofi, dev, w, data, paths, user }`. No module-level mutable state, except the frozen built-in tables.
-- **`@viddle/studio`** (`apps/studio`): Vite and vanilla TypeScript. It is the editor UI and the only place that touches the DOM, `localStorage` or timers. Built last.
+- **`@viddl/studio`** (`apps/studio`): Vite and vanilla TypeScript. It is the editor UI and the only place that touches the DOM, `localStorage` or timers. Built last.
 - **Tests:** Vitest. Tests are example-based and sit next to the source. See `credits.md` for how many.
 
 ## Porting rule

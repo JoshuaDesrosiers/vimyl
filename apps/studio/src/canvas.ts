@@ -15,8 +15,8 @@ import {
   setUrl,
   resetScreenSize,
   setAt,
-} from "@viddle/core";
-import type { EditorState, Screen } from "@viddle/core";
+} from "@viddl/core";
+import type { EditorState, Screen } from "@viddl/core";
 import { $, app, clamp, cur, dispatch, log, onRender, animIds, schedRender, onEffect, render, revealed } from "./store";
 import { commitIfOpen, openBar, barField } from "./bar";
 import { ensureFont } from "./fonts";

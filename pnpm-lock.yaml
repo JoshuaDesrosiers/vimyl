@@ -23,7 +23,7 @@ importers:
 
   apps/studio:
     dependencies:
-      '@viddle/core':
+      '@viddl/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:

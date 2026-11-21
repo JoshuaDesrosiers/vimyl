@@ -1,6 +1,6 @@
 # The class language
 
-Viddle's language is classes: short words that you put on elements, plus a tree expression that builds many elements at once.
+Viddl's language is classes: short words that you put on elements, plus a tree expression that builds many elements at once.
 
 A class is one word such as `col`, `gap-4`, `bg-card` or `click-back`. An element is a list of classes. Small classes do one thing (`p-4`). Big ones stand for a bundle (`btn`, `mobdock`, `@pricing`). A class the language does not know is kept and marked as unknown. It is never thrown away, so you can fix a typo without retyping.
 
@@ -21,7 +21,7 @@ A tree expression is a line of classes joined by operators. Type it in the child
 
 Here is a small gallery screen. The sketch cards repeat four times:
 
-```viddle
+```viddl
 screen > @navbar + (col gap-5 px-5 > "Your sketches" t-sm + (g2 gap-3 > (cardy p-2.5 gap-2 > img-1:1 r-xl + (col px-1 > "Sketch 1" semi t-sm + "Edited today" t-xs fg-mute))*4)) ^ @dock
 ```
 
@@ -60,7 +60,7 @@ Spacing and size classes take a number, `px`, `auto`, a fraction or an arbitrary
 
 The brand colors follow the theme, so they change with the brand and with light or dark:
 
-```viddle
+```viddl
 bg-card fg-mute b-line
 ```
 
@@ -68,7 +68,7 @@ The roles are `sur`, `card`, `ink`, `mute`, `line`, `pri`, `onpri`, `acc` and `o
 
 Tailwind colors work too. Write a palette, a shade from 50 to 950, and an optional opacity:
 
-```viddle
+```viddl
 bg-sky-500 text-slate-600 border-zinc-200 bg-white/10 stroke-violet-400 fill-orange-200
 ```
 
@@ -87,7 +87,7 @@ A variant prefix decides when a class applies. A class with a variant that is of
 | `mob:` `tab:` `desk:` | On phone, tablet or desktop screens |
 | `sm:` `md:` `lg:` `xl:` `2xl:` | When the screen is at least 640, 768, 1024, 1280 or 1536px wide |
 
-```viddle
+```viddl
 col g1 md:g2 lg:g3 px-5 lg:px-16 hov:lift prs:shrink dark:bg-card mob:px-5
 ```
 

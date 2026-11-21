@@ -1,13 +1,13 @@
 {
-  "name": "viddle",
+  "name": "viddl",
   "private": true,
   "version": "0.0.0",
-  "description": "Viddle: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
+  "description": "Viddl: a keystroke-first UI prototyper. Click an element, type short classes, get a working prototype.",
   "author": "Joshua Desrosiers",
   "license": "MIT",
   "packageManager": "pnpm@9.14.2",
   "scripts": {
-    "dev": "pnpm --filter @viddle/studio dev",
+    "dev": "pnpm --filter @viddl/studio dev",
     "build": "pnpm -r build",
     "test": "vitest run",
     "typecheck": "tsc -b"
