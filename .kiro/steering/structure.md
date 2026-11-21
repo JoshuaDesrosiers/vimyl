@@ -5,7 +5,7 @@ inclusion: always
 # Project Structure
 
 ```
-viddl/
+vimo/
 ├── .kiro/
 │   ├── steering/      product, tech, structure, language, credits, roadmap
 │   └── specs/         one folder per spec: requirements.md, design.md, tasks.md
@@ -13,7 +13,7 @@ viddl/
 │   ├── griddle-type.html            working mockup (visual + behaviour reference)
 │   └── reference/griddle-type.js    its script, for grepping
 ├── packages/
-│   └── core/          @viddl/core: language, document, data, commands, render-to-string
+│   └── core/          @vimo/core: language, document, data, commands, render-to-string
 │       └── src/
 │           ├── lang/      lex, parse, build, vocab tables, compile, validate, lorem, colors, themes
 │           ├── data/      conditions, interpolation, actions, prototype run state
@@ -22,10 +22,10 @@ viddl/
 │           ├── render/    screen → { html, css } strings, theme variables
 │           └── index.ts   public API
 └── apps/
-    └── studio/        @viddl/studio: the editor (Vite, vanilla TS), built last
+    └── studio/        @vimo/studio: the editor (Vite, vanilla TS), built last
 ```
 
 ## Naming
 - Files are `kebab-case.ts`. Tests sit next to their source as `*.test.ts`.
 - Types are `PascalCase`. Functions and constants are `camelCase`. Frozen tables keep the reference's `UPPER` names.
-- Package imports use `@viddl/core`. Inside the package, use relative imports.
+- Package imports use `@vimo/core`. Inside the package, use relative imports.

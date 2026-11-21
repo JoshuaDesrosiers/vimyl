@@ -4,7 +4,7 @@ Kits are whole components that you drop in with one word, such as `@navbar` or `
 
 Type a kit as a token in any tree expression. It builds its elements in place, and any extra classes on the same item go onto the kit's root.
 
-```viddl
+```vimo
 screen > @navbar + (col gap-5 px-5 > "Hello {NAME}" t-sm + @cards) ^ @dock
 ```
 

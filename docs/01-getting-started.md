@@ -1,6 +1,6 @@
 # Getting started
 
-Viddl is a keyboard-first prototyper: you click an element, type short classes, and get a clickable prototype without writing code.
+Vimo is a keyboard-first prototyper: you click an element, type short classes, and get a clickable prototype without writing code.
 
 Every element is built from small words called classes, such as `col gap-4 p-6 bg-card r-2xl`. You type them into one bar, and the screen updates as you type. A tree expression builds many elements in one line, and data classes make the result interactive.
 
@@ -19,7 +19,7 @@ The first time you open the editor it loads a sample: a drawing app called Sketc
 1. Click any element, or press `h j k l` to walk the tree. `l` goes to the first child, `h` to the parent, and `j` `k` move between siblings.
 2. Press `Tab` to add a child inside the selection. The bar opens. Type some classes and a quoted text:
 
-   ```viddl
+   ```vimo
    col gap-2 p-4 bg-card r-xl > "Brush" semi + "Size 12" t-xs fg-mute
    ```
 

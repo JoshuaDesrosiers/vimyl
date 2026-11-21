@@ -1,5 +1,5 @@
 {
-  "name": "@viddl/core",
+  "name": "@vimo/core",
   "version": "0.0.0",
   "private": true,
   "type": "module",

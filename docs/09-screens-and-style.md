@@ -34,7 +34,7 @@ Without an address, a desktop screen shows `yoursite.com` followed by the screen
 - Resizing sets the device type from the new width: phone under 600px, tablet under 1024px, desktop above that. A canvas stays a canvas.
 - Inside a `board` or a canvas screen, `at-40,80` places an element at x 40 and y 80. Drag an element that has `at-` to move it. It snaps to 4px, or to 1px while `Alt` is held.
 
-```viddl
+```vimo
 screen rel bg-zinc-800 > (at-170,70 w-[940px] h-[620px] bg-white sh-xl clip > (path-blob w-[300px] h-[280px] fill-orange-200 stroke-transparent at-560,70))
 ```
 
@@ -81,7 +81,7 @@ The themes are `fern`, `ember`, `tide`, `grape`, `plain`, `midnight`, `mono`, `p
 
 Built-in paths are `wave`, `loop`, `zigzag`, `swoosh`, `scribble`, `arrow`, `underline`, `circle`, `star`, `heart`, `blob` and `spark`. Use one as a class:
 
-```viddl
+```vimo
 path-heart sz-14 sw-4 stroke-rose-500 fill-rose-200 loop-pulse
 ```
 

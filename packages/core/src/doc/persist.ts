@@ -117,7 +117,7 @@ export function deserialize(json: string): { ok: true; doc: Doc } | { ok: false;
   } catch {
     return { ok: false, msg: "that isn't valid JSON" };
   }
-  if (!isObj(o)) return { ok: false, msg: "not a Viddl save" };
+  if (!isObj(o)) return { ok: false, msg: "not a Vimo save" };
   if (o["v"] !== undefined && o["v"] !== 1) return { ok: false, msg: `unknown save version ${String(o["v"])}` };
   if (!Array.isArray(o["screens"])) return { ok: false, msg: "the save has no screens list" };
 

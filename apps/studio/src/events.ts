@@ -1,5 +1,5 @@
-import { applyAction, bindText, eventActions, keyName } from "@viddl/core";
-import type { Compiled, EventOn, RunState, Screen } from "@viddl/core";
+import { applyAction, bindText, eventActions, keyName } from "@vimo/core";
+import type { Compiled, EventOn, RunState, Screen } from "@vimo/core";
 import { $, app } from "./store";
 
 /*

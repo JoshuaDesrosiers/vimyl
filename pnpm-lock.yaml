@@ -23,7 +23,7 @@ importers:
 
   apps/studio:
     dependencies:
-      '@viddl/core':
+      '@vimo/core':
         specifier: workspace:*
         version: link:../../packages/core
     devDependencies:

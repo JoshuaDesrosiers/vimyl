@@ -1,4 +1,4 @@
-import { find, moveNode, nameOf } from "@viddl/core";
+import { find, moveNode, nameOf } from "@vimo/core";
 import { $, app, dispatch } from "./store";
 import { commitIfOpen } from "./bar";
 

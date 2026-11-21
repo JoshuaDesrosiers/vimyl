@@ -24,8 +24,8 @@ Markdown docs for people using the studio. The studio renders them on a docs pag
       - the Style tab: themes, brand, colors, fonts, corners, images, paths and drawing;
       - lo-fi and hi-fi, light and dark.
    10. `10-commands.md`: every `:` command from `cmd/commands.ts`'s help list, as one table.
-2. Plain Markdown only: headings, paragraphs, lists, tables, fenced code with `viddl` as the language for class expressions, and inline code. No HTML, no front matter, no images.
-3. Call the product "Viddl". The name may change, so keep it to the title line and the first paragraph of each file where you can.
+2. Plain Markdown only: headings, paragraphs, lists, tables, fenced code with `vimo` as the language for class expressions, and inline code. No HTML, no front matter, no images.
+3. Call the product "Vimo". The name may change, so keep it to the title line and the first paragraph of each file where you can.
 4. Every class and command shown must exist in the code. Check by grepping. Don't invent any.
 5. Do not mention Fernway, the plant shop, or `:e! fernway` anywhere. Examples use the Sketchbook drawing-app sample (its panels, tools, `PANEL`/`GRID`/`PRESSURE` data), or generic UI such as cards, lists, a login form or a settings screen.
 

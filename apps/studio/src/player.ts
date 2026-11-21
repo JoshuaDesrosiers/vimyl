@@ -1,5 +1,5 @@
-import { startRun as coreStart, renderScreen, compile, env, find, resolveTap, resolveSwipe, applyAction, dataDiff, screenOf, esc, TRMAP } from "@viddl/core";
-import type { Compiled, RunState, Screen } from "@viddl/core";
+import { startRun as coreStart, renderScreen, compile, env, find, resolveTap, resolveSwipe, applyAction, dataDiff, screenOf, esc, TRMAP } from "@vimo/core";
+import type { Compiled, RunState, Screen } from "@vimo/core";
 import { $, app, log, onEffect, render, revealed } from "./store";
 import { commitIfOpen } from "./bar";
 import { ensureFont } from "./fonts";

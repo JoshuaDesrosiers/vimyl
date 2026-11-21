@@ -15,8 +15,8 @@ import {
   setUrl,
   resetScreenSize,
   setAt,
-} from "@viddl/core";
-import type { EditorState, Screen } from "@viddl/core";
+} from "@vimo/core";
+import type { EditorState, Screen } from "@vimo/core";
 import { $, app, clamp, cur, dispatch, log, onRender, animIds, schedRender, onEffect, render, revealed } from "./store";
 import { commitIfOpen, openBar, barField } from "./bar";
 import { ensureFont } from "./fonts";
