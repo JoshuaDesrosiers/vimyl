@@ -8,7 +8,6 @@ import {
   resizeScreen,
   devFor,
   dropScreen,
-  normScreens,
   nameOf,
   devIco,
   bpOf,
@@ -483,15 +482,13 @@ vp.addEventListener("pointerup", () => {
     sdrag = null;
     document.body.classList.remove("moving");
     if (d.moved) {
+      // moveScreen keeps the screens' top-left at 40,40, which shifts every screen by the same amount.
+      // Shift the view by that amount too, so the dropped screen stays where it was let go and nothing else moves.
       const r = moveScreen(app.st, d.id, d.x, d.y);
-      // Keep the screens' top-left at 40,40 and shift the view so nothing jumps.
-      const before = r.state.doc.screens.map((x) => [x.x, x.y]);
-      r.state.doc.screens = normScreens(r.state.doc.screens);
-      const a = r.state.doc.screens[0],
-        b = before[0];
-      if (a && b) {
-        app.vp.x += (b[0] as number - a.x) * app.vp.s;
-        app.vp.y += (b[1] as number - a.y) * app.vp.s;
+      const a = r.state.doc.screens.find((x) => x.id === d.id);
+      if (a) {
+        app.vp.x += (d.x - a.x) * app.vp.s;
+        app.vp.y += (d.y - a.y) * app.vp.s;
       }
       dispatch(r);
     }
