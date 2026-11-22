@@ -99,8 +99,8 @@ requestAnimationFrame(() => {
   render();
 });
 
-// Dev-only handle for scripted demos and probes; not in production builds.
-if (import.meta.env.DEV) {
+// Handle for scripted demos and probes: always in dev, and in a build only when the URL has ?demo.
+if (import.meta.env.DEV || new URLSearchParams(location.search).has("demo")) {
   void Promise.all([import("@vimyl/core"), import("./canvas")]).then(([core, canvas]) => {
     Object.assign(window, { __V: { app, dispatch, render, core, setSel: canvas.setSel, fit: canvas.fit } });
   });
