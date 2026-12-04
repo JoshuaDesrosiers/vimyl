@@ -13,3 +13,4 @@ coverage/
 # Playwright
 test-results/
 playwright-report/
+.firebase/
