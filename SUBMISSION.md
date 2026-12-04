@@ -1,7 +1,7 @@
 # Vimyl: Kiroween 2026 submission
 
 **Category:** Frankenstein
-**Live:** https://vyml-type.web.app · **Docs:** https://vyml-type.web.app/docs
+**Live:** https://vyml-type.web.app · **Docs:** https://vyml-type.web.app/docs · **Code:** https://github.com/JoshuaDesrosiers/vimyl
 **Tagline:** Design by typing. Vim, meet design.
 
 ## Inspiration
@@ -72,6 +72,25 @@ The architecture made this work:
 - More starter kits: dashboards, onboarding flows, mobile apps.
 - Import from a screenshot or a sketch, turning it into classes you can edit.
 - A Vim-style plugin system for your own commands and kits.
+
+## How the project meets the Kiro requirement
+
+| Kiro product | Used? | What it does in Vimyl |
+|---|---|---|
+| **Specs** | Yes, 12 | Every feature of the core began as a spec in `.kiro/specs/<name>/`, with EARS `requirements.md`, `design.md` and `tasks.md`. Kiro implemented each one and ticked its tasks. The specs cover: the class language, the data/prototype engine, document commands, the HTML renderer, studio support, the editor, the drawing-app sample, `lazy`, event classes, layer reordering, screen URLs and the docs. |
+| **Steering** | Yes, 6 files | `.kiro/steering/` is loaded on every run (`inclusion: always`). It covers the product, the tech stack, the folder structure, the class-language reference, the roadmap and build order, and `credits.md`, a budget that limits tests to the ones each task names. |
+| **kiro-cli (Kiro's terminal agent)** | Yes | Each spec was run headless: `kiro-cli chat --no-interactive --trust-all-tools --model claude-sonnet-5.5 "Implement the spec .kiro/specs/<name>"`. Kiro wrote the code and its tests, ran `pnpm test` and `pnpm typecheck` once, and set the spec's roadmap status. Follow-up fixes were sent as short kiro-cli prompts. |
+| **Agent hooks** | Earlier version only | The pre-pivot grid editor had six hooks: test-on-save, spec-sync, a11y-check, perf-budget, component-schema and a validator. They were removed when the project pivoted, to keep runs cheap, and they remain in the git history. |
+| **Property-based testing** | No, on purpose | `credits.md` turns it off. Kiro writes only the example tests each `tasks.md` lists: 112 in the core. |
+| **Custom agents, MCP, powers** | No | Not needed. The core is pure TypeScript with no external services. |
+
+**Kiro paired with Claude Code.** Claude Code acted as the orchestrator:
+- It wrote each spec, launched kiro-cli on it, reviewed the diff and committed.
+- It built the studio UI on top of the core Kiro produced.
+
+Splitting the work this way kept each agent's context small:
+- Kiro saw only the steering files and one spec at a time, and grepped the reference instead of reading it whole.
+- Claude Code kept the big picture.
 
 ## Built with
 

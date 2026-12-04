@@ -4,7 +4,7 @@
 
 Vimyl is a keystroke-first UI prototyper. You click an element and type short classes. You grow whole screens in one line. You wire them up with data, then press `:run` and click through a working prototype. No mouse-dragging, no code to write.
 
-**Try it:** https://vyml-type.web.app · **Docs:** https://vyml-type.web.app/docs
+**Try it:** https://vyml-type.web.app · **Docs:** https://vyml-type.web.app/docs · **Code:** https://github.com/JoshuaDesrosiers/vimyl
 
 Built for **Kiroween 2026**, Frankenstein category, with [Kiro](https://kiro.dev). Specs and steering live in [`.kiro/`](.kiro); see [KIRO.md](KIRO.md) for how Kiro built it.
 
